@@ -52,8 +52,8 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'POST' && p === '/api/auth/verify') {
         const { phone, code } = await readJson(req);
         const r = auth.verifyOtp(phone, code, req.headers['user-agent']);
-        res.setHeader('Set-Cookie', auth.cookieHeader(r.token));
-        return json(res, 200, { phone: r.phone, kickedOther: r.kickedOther });
+        res.setHeader('Set-Cookie', auth.cookieHeader(r.token, r.expiresAt));
+        return json(res, 200, { phone: r.phone, expiresAt: r.expiresAt, resetLabel: auth.resetLabel, kickedOther: r.kickedOther });
       }
 
       if (req.method === 'POST' && p === '/api/auth/logout') {
@@ -63,9 +63,9 @@ const server = http.createServer(async (req, res) => {
       }
 
       // ===== Cần đăng nhập =====
-      const phone = auth.authenticate(auth.readToken(req));
+      const { phone, expiresAt } = auth.authenticate(auth.readToken(req));
 
-      if (req.method === 'GET' && p === '/api/me') return json(res, 200, { phone });
+      if (req.method === 'GET' && p === '/api/me') return json(res, 200, { phone, expiresAt, resetLabel: auth.resetLabel });
 
       if (req.method === 'GET' && p === '/api/search') {
         const q = (url.searchParams.get('q') || '').trim().slice(0, 100);

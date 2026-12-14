@@ -15,7 +15,9 @@ Mở http://localhost:3000
 ## Đăng nhập bằng số điện thoại
 - Nhập số điện thoại VN, nhận mã OTP 6 số (hết hạn 5 phút, gửi lại sau 60 giây, sai tối đa 5 lần, tối đa 10 mã/ngày/số).
 - **Mỗi số chỉ 1 phiên**: đăng nhập ở thiết bị mới thì thiết bị cũ tự bị đăng xuất và được báo lý do.
-- Phiên sống 30 ngày, lưu trong cookie HttpOnly.
+- Phiên được lưu (cookie HttpOnly) nên tắt mở lại trình duyệt vẫn còn đăng nhập, nhưng **mỗi ngày lúc 04:00 sáng
+  (giờ VN) mọi phiên hết hạn**, phải đăng nhập lại. Đổi giờ bằng `SESSION_RESET_HOUR` trong `.env`.
+  Nếu đang mở web lúc 04:00, trang tự chuyển về màn đăng nhập và báo lý do.
 - Lịch sử link lưu trên server theo từng số (tối đa 1000 link/số), xem và xóa được ở nút "Lịch sử link".
 - `SMS_MODE=mock` (mặc định): **không gửi SMS thật**, mã hiện ngay trên màn hình. Chỉ dùng để thử; trước khi
   đưa lên mạng phải nối nhà cung cấp SMS trong `lib/sms.js`, nếu không ai cũng đăng nhập được bằng số bất kỳ.

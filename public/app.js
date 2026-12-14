@@ -17,7 +17,8 @@ async function api(path, { method, body } = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && data.code) {
-    showLogin(data.code === 'SESSION_REPLACED' ? data.error : '');
+    // Báo lý do khi bị đá ra hoặc hết hạn; lần đầu vào chưa đăng nhập thì không báo
+    showLogin(data.code === 'NO_SESSION' ? '' : data.error);
     throw Object.assign(new Error(data.error), { handled: true });
   }
   if (!res.ok) throw new Error(data.error || `Lỗi ${res.status}`);
@@ -28,6 +29,7 @@ async function api(path, { method, body } = {}) {
 let resendTimer;
 function showLogin(message) {
   state.phone = null;
+  clearTimeout(expiryTimer);
   $('#appView').hidden = true;
   $('#loginView').hidden = false;
   document.querySelectorAll('dialog[open]').forEach((d) => d.close());
@@ -36,9 +38,20 @@ function showLogin(message) {
   loginMsg(message, true);
   $('#phone').focus();
 }
-function showApp(phone) {
+// Đến giờ reset (4:00 sáng) thì tự kiểm tra lại phiên -> server báo hết hạn -> về màn đăng nhập
+let expiryTimer;
+function scheduleExpiry(expiresAt) {
+  clearTimeout(expiryTimer);
+  if (!expiresAt) return;
+  const ms = Math.max(0, expiresAt - Date.now()) + 2000;
+  expiryTimer = setTimeout(() => api('/api/me').catch(() => {}), Math.min(ms, 2 ** 31 - 1));
+}
+
+function showApp(phone, expiresAt, resetLabel) {
   state.phone = phone;
   $('#userPhone').textContent = fmtPhone(phone);
+  $('#userBtn').title = `Đăng xuất. Phiên tự hết hạn lúc ${resetLabel || '04:00'} sáng ${new Date(expiresAt).toLocaleDateString('vi-VN')}`;
+  scheduleExpiry(expiresAt);
   $('#loginView').hidden = true;
   $('#appView').hidden = false;
   $('#q').focus();
@@ -103,7 +116,7 @@ $('#otpForm').addEventListener('submit', async (e) => {
   try {
     const r = await api('/api/auth/verify', { body: { phone: $('#phone').value, code: $('#otp').value } });
     clearInterval(resendTimer);
-    showApp(r.phone);
+    showApp(r.phone, r.expiresAt, r.resetLabel);
     if (r.kickedOther) toast('Đã đăng xuất phiên trên thiết bị khác');
   } catch (err) {
     loginMsg(err.message, true);
@@ -129,7 +142,7 @@ $('#userBtn').addEventListener('click', async () => {
     el.textContent = mode === 'mock' ? 'DỮ LIỆU GIẢ' : 'LIVE';
     el.className = mode;
   });
-  try { showApp((await api('/api/me')).phone); }
+  try { const me = await api('/api/me'); showApp(me.phone, me.expiresAt, me.resetLabel); }
   catch (e) { if (!e.handled) showLogin(''); }
 })();
 
