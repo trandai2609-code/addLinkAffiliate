@@ -1,0 +1,2 @@
+# addLinkAffiliate
+addLinkAffiliate
