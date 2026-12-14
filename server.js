@@ -11,22 +11,56 @@ const USE_MOCK = !(process.env.SHOPEE_APP_ID && process.env.SHOPEE_SECRET) || pr
 const provider = USE_MOCK ? require('./lib/mock') : require('./lib/shopee');
 const auth = require('./lib/auth');
 const db = require('./lib/db');
+const mail = require('./lib/mail');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
+};
 
 // Cache kết quả tìm kiếm 5 phút để tiết kiệm hạn mức API
 const cache = new Map();
 const CACHE_TTL = 5 * 60 * 1000;
 
-// Giới hạn tốc độ đơn giản theo IP: 30 request / phút
+// Giới hạn tốc độ đơn giản theo IP (mặc định 120 request / phút)
+const RATE_LIMIT = Number(process.env.RATE_LIMIT_PER_MIN) || 120;
 const hits = new Map();
 function rateLimited(ip) {
   const now = Date.now();
   const arr = (hits.get(ip) || []).filter((t) => now - t < 60_000);
   arr.push(now);
   hits.set(ip, arr);
-  return arr.length > 30;
+  return arr.length > RATE_LIMIT;
+}
+setInterval(() => { // dọn IP không còn hoạt động
+  const now = Date.now();
+  for (const [ip, arr] of hits) if (!arr.length || now - arr[arr.length - 1] > 60_000) hits.delete(ip);
+}, 5 * 60 * 1000).unref();
+
+// Thống kê cho trang chủ: số link, chuỗi ngày hoạt động, hoa hồng tiềm năng
+const DAY = 24 * 3600 * 1000;
+const vnDay = (t) => Math.floor((t + 7 * 3600 * 1000) / DAY); // ngày theo giờ VN
+const productIdOf = (l) => l.productId || (String(l.productLink).match(/(\d+)\/?$/) || [])[1] || '';
+function userStats(phone) {
+  const links = db.allLinks(phone);
+  const today = vnDay(Date.now());
+  const days = new Set();
+  let todayN = 0, week = 0, potential = 0;
+  for (const l of links) {
+    const d = vnDay(l.createdAt);
+    days.add(d);
+    if (d === today) todayN++;
+    if (today - d < 7) week++;
+    potential += Math.round((l.price || 0) * (l.commissionRate || 0));
+  }
+  // Chuỗi ngày liên tiếp có tạo link (tính cả hôm qua nếu hôm nay chưa tạo)
+  let streak = 0;
+  for (let d = days.has(today) ? today : today - 1; days.has(d); d--) streak++;
+  return {
+    total: links.length, today: todayN, week, potential, streak, activeToday: days.has(today),
+    linkedIds: [...new Set(links.map(productIdOf).filter(Boolean))],
+  };
 }
 
 const server = http.createServer(async (req, res) => {
@@ -43,10 +77,28 @@ const server = http.createServer(async (req, res) => {
       // ===== Không cần đăng nhập =====
       if (p === '/api/status') return json(res, 200, { mode: USE_MOCK ? 'mock' : 'live', maxDevices: auth.MAX_DEVICES, resetLabel: auth.resetLabel });
 
-      if (req.method === 'POST' && (p === '/api/auth/login' || p === '/api/auth/register')) {
-        const { phone, password } = await readJson(req);
+      if (req.method === 'POST' && p === '/api/auth/forgot') {
+        const { identifier } = await readJson(req);
+        // Link trong email phải dùng địa chỉ cấu hình sẵn (APP_URL), không tin Host do trình duyệt gửi
+        let base = process.env.APP_URL;
+        if (!base) {
+          if (!mail.isMock) throw new Error('Chưa cấu hình APP_URL cho link trong email.');
+          base = `http://${req.headers.host}`; // chỉ dùng khi email ở chế độ giả
+        }
+        return json(res, 200, await auth.requestReset(identifier, base.replace(/\/+$/, ''), mail.sendMail));
+      }
+
+      if (req.method === 'POST' && p === '/api/auth/reset-check') {
+        auth.checkResetToken((await readJson(req)).token);
+        return json(res, 200, { ok: true });
+      }
+
+      if (req.method === 'POST' && (p === '/api/auth/login' || p === '/api/auth/register' || p === '/api/auth/reset')) {
+        const { phone, password, email, token } = await readJson(req);
         const ua = req.headers['user-agent'];
-        const r = p.endsWith('/register') ? await auth.register(phone, password, ua) : await auth.login(phone, password, ua);
+        const r = p.endsWith('/register') ? await auth.register(phone, password, email, ua)
+          : p.endsWith('/reset') ? await auth.resetPassword(token, password, ua)
+          : await auth.login(phone, password, ua);
         res.setHeader('Set-Cookie', auth.cookieHeader(r.token, r.expiresAt));
         return json(res, 200, {
           phone: r.phone, device: r.type, deviceLabel: auth.DEVICE_LABEL[r.type],
@@ -66,8 +118,13 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'GET' && p === '/api/me') {
         return json(res, 200, {
           phone, device: type, deviceLabel: auth.DEVICE_LABEL[type], expiresAt, resetLabel: auth.resetLabel,
-          hasPassword: !!db.getUser(phone)?.passwordHash,
+          hasPassword: !!db.getUser(phone)?.passwordHash, email: db.getUser(phone)?.email || '',
         });
+      }
+
+      if (req.method === 'POST' && p === '/api/account/email') {
+        const { password, email } = await readJson(req);
+        return json(res, 200, await auth.setEmail(phone, password, email));
       }
 
       if (req.method === 'POST' && p === '/api/auth/change-password') {
@@ -89,7 +146,7 @@ const server = http.createServer(async (req, res) => {
         const q = (url.searchParams.get('q') || '').trim().slice(0, 100);
         const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
         const sort = url.searchParams.get('sort') || 'relevance';
-        if (!q) return json(res, 400, { error: 'Thiếu từ khóa.' });
+        // Không có từ khóa = danh sách gợi ý (thường sắp theo hoa hồng)
         const key = `${q.toLowerCase()}|${page}|${sort}`;
         const hit = cache.get(key);
         if (hit && Date.now() - hit.t < CACHE_TTL) return json(res, 200, hit.data);
@@ -110,7 +167,9 @@ const server = http.createServer(async (req, res) => {
           id: crypto.randomUUID(),
           shortLink,
           productLink: body.url,
+          productId: String(pr.id || '').slice(0, 40),
           name: String(pr.name || '').slice(0, 200),
+          discount: Number(pr.discount) || 0,
           price: Number(pr.price) || 0,
           commissionRate: Number(pr.commissionRate) || 0,
           image: typeof pr.image === 'string' && pr.image.length < 4000 ? pr.image : '',
@@ -118,7 +177,40 @@ const server = http.createServer(async (req, res) => {
           createdAt: Date.now(),
         };
         db.addLink(phone, entry);
-        return json(res, 200, { shortLink, entry });
+        return json(res, 200, { shortLink, entry, stats: userStats(phone) });
+      }
+
+      if (req.method === 'GET' && p === '/api/stats') return json(res, 200, userStats(phone));
+
+      // ===== Yêu thích =====
+      if (req.method === 'GET' && p === '/api/favorites') return json(res, 200, { items: db.listFavorites(phone) });
+
+      if (req.method === 'POST' && p === '/api/favorites') {
+        const { product: pr = {} } = await readJson(req);
+        if (!pr.id || !/^https:\/\/([a-z0-9-]+\.)*shopee\.vn\//i.test(pr.productLink || '')) {
+          return json(res, 400, { error: 'Sản phẩm không hợp lệ.' });
+        }
+        const item = {
+          id: String(pr.id).slice(0, 40),
+          name: String(pr.name || '').slice(0, 200),
+          price: Number(pr.price) || 0,
+          priceMax: Number(pr.priceMax) || 0,
+          discount: Number(pr.discount) || 0,
+          commissionRate: Number(pr.commissionRate) || 0,
+          sales: Number(pr.sales) || 0,
+          rating: Number(pr.rating) || 0,
+          shop: String(pr.shop || '').slice(0, 100),
+          image: typeof pr.image === 'string' && pr.image.length < 4000 ? pr.image : '',
+          productLink: pr.productLink,
+          savedAt: Date.now(),
+        };
+        db.addFavorite(phone, item);
+        return json(res, 200, { ok: true, item });
+      }
+
+      if (req.method === 'DELETE' && p.startsWith('/api/favorites/')) {
+        const ok = db.removeFavorite(phone, decodeURIComponent(p.slice('/api/favorites/'.length)));
+        return json(res, ok ? 200 : 404, ok ? { ok: true } : { error: 'Không tìm thấy.' });
       }
 
       if (req.method === 'GET' && p === '/api/links') {
@@ -151,7 +243,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Chạy tại http://localhost:${PORT}  (sản phẩm: ${USE_MOCK ? 'DỮ LIỆU GIẢ' : 'SHOPEE API THẬT'})`);
+  console.log(`Chạy tại http://localhost:${PORT}  (sản phẩm: ${USE_MOCK ? 'DỮ LIỆU GIẢ' : 'SHOPEE API THẬT'}, email: ${mail.isMock ? 'GIẢ' : 'THẬT'})`);
 });
 
 function json(res, status, data) {

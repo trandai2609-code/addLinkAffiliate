@@ -1,161 +1,730 @@
-const $ = (s) => document.querySelector(s);
-const state = { q: '', sort: 'relevance', page: 1, items: [], loading: false, phone: null };
-
-const fmtPrice = (n) => n.toLocaleString('vi-VN') + '₫';
-const fmtSales = (n) => (n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'k' : n);
+'use strict';
+/* =====================================================================
+   LinkDeal – giao diện người dùng (không dùng thư viện)
+   ===================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtPrice = (n) => Math.round(n || 0).toLocaleString('vi-VN') + '₫';
+const fmtMoneyShort = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '').replace('.', ',') + ' tr₫' : fmtPrice(n));
+const fmtSales = (n) => (n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '').replace('.', ',') + 'k' : String(n || 0));
 const fmtPhone = (p) => (p || '').replace(/^\+84/, '0').replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3');
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtTime = (t) => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
+};
 
-// Gọi API; tự quay về màn đăng nhập nếu phiên hết hiệu lực
+const state = {
+  phone: null, me: null, view: 'discover',
+  q: '', sort: 'relevance', cat: '', page: 1, items: [], loading: false, discoverLoaded: false,
+  favs: new Map(), linked: new Set(), stats: null,
+};
+
+/* ===================== Icon (SVG nội tuyến) ===================== */
+const ICONS = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  heart: '<path d="M12 20.5s-7.4-4.5-9.4-9C1.2 8.2 3.2 4.5 6.9 4.5c2 0 3.5 1 5.1 2.9 1.6-1.9 3.1-2.9 5.1-2.9 3.7 0 5.7 3.7 4.3 7-2 4.5-9.4 9-9.4 9z"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  chart: '<path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/>',
+  stack: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+  coin: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
+  phone: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/>',
+  monitor: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5M15 12H3"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+  external: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  text: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"/>',
+};
+const icon = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+const hydrateIcons = (root = document) => $$('i[data-icon]', root).forEach((i) => { if (!i.firstChild) i.innerHTML = icon(i.dataset.icon); });
+
+/* ===================== Gọi API ===================== */
 async function api(path, { method, body } = {}) {
   method = method || (body !== undefined ? 'POST' : 'GET');
   const res = await fetch(path, {
     method,
-    headers: body !== undefined || method === 'POST' ? { 'Content-Type': 'application/json' } : {},
-    body: body !== undefined ? JSON.stringify(body) : method === 'POST' ? '{}' : undefined,
+    headers: method === 'POST' ? { 'Content-Type': 'application/json' } : {},
+    body: method === 'POST' ? JSON.stringify(body ?? {}) : undefined,
     credentials: 'same-origin',
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && data.code) {
-    // Báo lý do khi bị đá ra hoặc hết hạn; lần đầu vào chưa đăng nhập thì không báo
-    showLogin(data.code === 'NO_SESSION' ? '' : data.error);
+    showLogin(data.code === 'NO_SESSION' ? '' : data.error); // báo lý do khi bị đá ra / hết hạn
     throw Object.assign(new Error(data.error), { handled: true });
   }
   if (!res.ok) throw new Error(data.error || `Lỗi ${res.status}`);
   return data;
 }
 
-// ===================== ĐĂNG NHẬP =====================
-function showLogin(message) {
-  state.phone = null;
-  clearTimeout(expiryTimer);
-  $('#appView').hidden = true;
-  $('#loginView').hidden = false;
-  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
-  if (!$('#phone').value) $('#phone').value = localStorage.getItem('last_phone') || '';
-  loginMsg(message, true);
-  $('#phone').focus();
+function busy(btn, on, label) {
+  if (!btn) return;
+  btn.disabled = on;
+  if (on) { btn.dataset.html = btn.innerHTML; btn.innerHTML = `<span class="spinner"></span>${label}`; }
+  else if (btn.dataset.html) btn.innerHTML = btn.dataset.html;
 }
-// Đến giờ reset (4:00 sáng) thì tự kiểm tra lại phiên -> server báo hết hạn -> về màn đăng nhập
-let expiryTimer;
-function scheduleExpiry(expiresAt) {
-  clearTimeout(expiryTimer);
-  if (!expiresAt) return;
-  const ms = Math.max(0, expiresAt - Date.now()) + 2000;
-  expiryTimer = setTimeout(() => api('/api/me').catch(() => {}), Math.min(ms, 2 ** 31 - 1));
-}
-
-// me = { phone, deviceLabel, expiresAt, resetLabel }
-function showApp({ phone, deviceLabel, expiresAt, resetLabel }) {
-  state.phone = phone;
-  $('#userPhone').textContent = fmtPhone(phone);
-  $('#userBtn').title = `Tài khoản (đang dùng trên ${deviceLabel}, phiên hết hạn ${resetLabel} sáng ${new Date(expiresAt).toLocaleDateString('vi-VN')})`;
-  scheduleExpiry(expiresAt);
-  $('#loginView').hidden = true;
-  $('#appView').hidden = false;
-  $('#q').focus();
-}
-function loginMsg(text, isErr) {
-  const el = $('#loginMsg');
+function showMsg(el, text, isErr) {
   el.hidden = !text;
-  el.textContent = text || '';
+  el.innerHTML = text || '';
   el.className = 'msg ' + (isErr ? 'err' : 'ok');
 }
-function busy(btn, on, label) {
-  btn.disabled = on;
-  if (on) { btn.dataset.label = btn.textContent; btn.innerHTML = `<span class="spinner"></span>${label}`; }
-  else btn.textContent = btn.dataset.label || btn.textContent;
+let toastTimer;
+function toast(text, ms = 2600) {
+  const el = $('#toast');
+  el.innerHTML = text;
+  el.hidden = false;
+  el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.hidden = true), ms);
+}
+async function copyText(text, okMsg = 'Đã copy') {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const t = document.createElement('textarea');
+    t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
+  }
+  toast(`${icon('check').replace('<svg', '<svg width="18" height="18"')} ${okMsg}`);
 }
 
-// Chuyển tab Đăng nhập / Đăng ký
-let authMode = 'login';
-function setAuthMode(mode) {
-  authMode = mode;
-  document.querySelectorAll('.tabs [data-mode]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
-  const reg = mode === 'register';
-  $('#confirmRow').hidden = !reg;
-  $('#password2').required = reg;
-  $('#password').autocomplete = reg ? 'new-password' : 'current-password';
-  $('#password').placeholder = reg ? 'Ít nhất 5 ký tự' : '';
-  $('#loginBtn').textContent = reg ? 'Đăng ký' : 'Đăng nhập';
-  $('#forgotHint').hidden = reg;
-  loginMsg('');
-}
-document.querySelectorAll('.tabs [data-mode]').forEach((b) => b.addEventListener('click', () => setAuthMode(b.dataset.mode)));
-// Nút ẩn/hiện cho mọi ô mật khẩu
-const ICON_EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-const ICON_EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
+/* ===================== Ẩn/hiện mật khẩu ===================== */
 function setEye(btn, input) {
   const shown = input.type === 'text';
-  btn.innerHTML = shown ? ICON_EYE_OFF : ICON_EYE;
+  btn.innerHTML = icon(shown ? 'eyeOff' : 'eye');
   btn.setAttribute('aria-label', shown ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
   btn.title = btn.getAttribute('aria-label');
   btn.setAttribute('aria-pressed', String(shown));
 }
-document.querySelectorAll('input[type="password"]').forEach((input) => {
-  const wrap = document.createElement('span');
-  wrap.className = 'pw';
-  input.replaceWith(wrap);
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'eye';
-  wrap.append(input, btn);
-  setEye(btn, input);
-  btn.addEventListener('mousedown', (e) => e.preventDefault()); // giữ con trỏ trong ô
-  btn.addEventListener('click', () => {
-    input.type = input.type === 'password' ? 'text' : 'password';
+function setupPasswordToggles() {
+  $$('input[type="password"]').forEach((input) => {
+    const wrap = document.createElement('span');
+    wrap.className = 'pw';
+    input.replaceWith(wrap);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'eye';
+    wrap.append(input, btn);
     setEye(btn, input);
-    input.focus();
+    btn.addEventListener('mousedown', (e) => e.preventDefault());
+    btn.addEventListener('click', () => { input.type = input.type === 'password' ? 'text' : 'password'; setEye(btn, input); input.focus(); });
+    input.form?.addEventListener('reset', () => { input.type = 'password'; setEye(btn, input); });
   });
-  // Form reset / đăng nhập xong thì ẩn lại
-  input.form?.addEventListener('reset', () => { input.type = 'password'; setEye(btn, input); });
-});
-// Ẩn lại mọi mật khẩu khi rời màn đăng nhập hoặc đóng hộp tài khoản
-function hideAllPasswords() {
-  document.querySelectorAll('.pw input').forEach((i) => { i.type = 'password'; setEye(i.nextElementSibling, i); });
 }
-$('#accountModal').addEventListener('close', hideAllPasswords);
+function hideAllPasswords() { $$('.pw input').forEach((i) => { i.type = 'password'; setEye(i.nextElementSibling, i); }); }
+
+/* =====================================================================
+   ĐĂNG NHẬP / ĐĂNG KÝ / QUÊN MẬT KHẨU
+   ===================================================================== */
+let authMode = 'login';
+let resetToken = null;
+const AUTH_TEXT = {
+  login: ['Chào mừng trở lại 👋', 'Đăng nhập để tiếp tục săn deal.'],
+  register: ['Tạo tài khoản miễn phí ✨', 'Chỉ mất 30 giây để bắt đầu.'],
+  forgot: ['Quên mật khẩu? 🔑', 'Nhập số điện thoại hoặc email đã đăng ký. Chúng tôi sẽ gửi link đặt lại mật khẩu tới email của bạn.'],
+  reset: ['Đặt mật khẩu mới 🔒', 'Chọn mật khẩu mới cho tài khoản của bạn.'],
+};
+function setAuthMode(mode) {
+  authMode = mode;
+  const L = mode === 'login', R = mode === 'register';
+  $('#loginPane').hidden = !(L || R);
+  $('#forgotForm').hidden = mode !== 'forgot';
+  $('#resetForm').hidden = mode !== 'reset';
+  $$('.tabs [data-mode]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
+  $('#confirmRow').hidden = !R;
+  $('#emailRow').hidden = !R;
+  $('#password').autocomplete = R ? 'new-password' : 'current-password';
+  $('#password').placeholder = R ? 'Ít nhất 5 ký tự' : '';
+  $('#loginBtn').textContent = R ? 'Tạo tài khoản' : 'Đăng nhập';
+  $('#forgotHint').hidden = !L;
+  [$('#authTitle').textContent, $('#authSub').textContent] = AUTH_TEXT[mode];
+  $$('#loginMsg, #forgotMsg, #resetMsg').forEach((el) => (el.hidden = true));
+}
+$$('.tabs [data-mode]').forEach((b) => b.addEventListener('click', () => setAuthMode(b.dataset.mode)));
+$('#forgotLink').addEventListener('click', (e) => {
+  e.preventDefault();
+  $('#forgotId').value = $('#phone').value;
+  setAuthMode('forgot');
+  $('#forgotId').focus();
+});
+$$('.backToLogin').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); setAuthMode('login'); }));
+
+function showLogin(message) {
+  state.phone = null;
+  clearTimeout(expiryTimer);
+  document.title = 'LinkDeal – Đăng nhập';
+  $('#appView').hidden = true;
+  $('#loginView').hidden = false;
+  $$('dialog[open]').forEach((d) => d.close());
+  if (!$('#phone').value) $('#phone').value = store.get('last_phone', '');
+  setAuthMode('login');
+  if (message) showMsg($('#loginMsg'), esc(message), true);
+  ($('#phone').value ? $('#password') : $('#phone')).focus();
+}
 
 $('#phoneForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const reg = authMode === 'register';
-  if (reg && $('#password').value !== $('#password2').value) return loginMsg('Hai mật khẩu không khớp.', true);
+  const msg = (t) => showMsg($('#loginMsg'), esc(t), true);
+  if (!$('#phone').value.trim()) return msg('Vui lòng nhập số điện thoại.');
+  if (!$('#password').value) return msg('Vui lòng nhập mật khẩu.');
+  if (reg) {
+    if ($('#password').value.length < 5) return msg('Mật khẩu phải có ít nhất 5 ký tự.');
+    if ($('#password').value !== $('#password2').value) return msg('Hai mật khẩu không khớp.');
+    if (!$('#email').value.trim() || !$('#email').checkValidity()) return msg('Vui lòng nhập email hợp lệ để lấy lại mật khẩu khi quên.');
+  }
   const btn = $('#loginBtn');
-  busy(btn, true, reg ? 'Đang đăng ký…' : 'Đang đăng nhập…');
-  loginMsg('');
+  busy(btn, true, reg ? 'Đang tạo tài khoản…' : 'Đang đăng nhập…');
+  $('#loginMsg').hidden = true;
   try {
     const r = await api(reg ? '/api/auth/register' : '/api/auth/login', {
-      body: { phone: $('#phone').value, password: $('#password').value },
+      body: { phone: $('#phone').value, password: $('#password').value, email: reg ? $('#email').value : undefined },
     });
-    localStorage.setItem('last_phone', $('#phone').value.trim());
+    store.set('last_phone', $('#phone').value.trim());
     $('#password').value = ''; $('#password2').value = '';
     hideAllPasswords();
-    setAuthMode('login');
-    showApp(r);
-    if (reg) toast('Đăng ký thành công');
-    else if (r.kickedOther) toast(`Đã đủ số thiết bị tối đa, đã đăng xuất ${r.kicked.join(', ')}`);
+    await showApp(r);
+    if (reg) toast('🎉 Tạo tài khoản thành công! Bắt đầu săn deal nào.');
+    else if (r.kickedOther) toast(`Đã đủ số thiết bị tối đa, đã đăng xuất ${esc(r.kicked.join(', '))}`, 4000);
   } catch (err) {
-    loginMsg(err.message, true);
-    if (/chưa đăng ký/.test(err.message)) setAuthMode('register'), loginMsg(err.message, true);
-    if (/đã được đăng ký/.test(err.message)) setAuthMode('login'), loginMsg(err.message, true);
-  } finally {
     busy(btn, false);
+    if (/chưa đăng ký/.test(err.message)) setAuthMode('register');
+    else if (/đã được đăng ký/.test(err.message)) setAuthMode('login');
+    msg(err.message);
+    return;
+  }
+  busy(btn, false);
+});
+
+$('#forgotForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const el = $('#forgotMsg');
+  if (!$('#forgotId').value.trim()) return showMsg(el, 'Vui lòng nhập số điện thoại hoặc email.', true);
+  const btn = $('#forgotBtn');
+  busy(btn, true, 'Đang gửi…');
+  try {
+    const r = await api('/api/auth/forgot', { body: { identifier: $('#forgotId').value } });
+    showMsg(el, esc(r.message) + (r.devLink
+      ? `<br><br><b>Chế độ thử:</b> email chưa gửi thật. <a href="${esc(r.devLink)}">Bấm vào đây để mở link đặt lại</a>.`
+      : ''), false);
+  } catch (err) {
+    showMsg(el, esc(err.message), true);
+  } finally { busy(btn, false); }
+});
+
+$('#resetForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const el = $('#resetMsg');
+  if ($('#resetPw').value.length < 5) return showMsg(el, 'Mật khẩu phải có ít nhất 5 ký tự.', true);
+  if ($('#resetPw').value !== $('#resetPw2').value) return showMsg(el, 'Hai mật khẩu không khớp.', true);
+  const btn = $('#resetBtn');
+  busy(btn, true, 'Đang lưu…');
+  try {
+    const r = await api('/api/auth/reset', { body: { token: resetToken, password: $('#resetPw').value } });
+    resetToken = null;
+    $('#resetForm').reset();
+    await showApp(r);
+    toast('🔒 Đã đặt mật khẩu mới. Các thiết bị khác đã được đăng xuất.', 4000);
+  } catch (err) {
+    showMsg(el, esc(err.message), true);
+  } finally { busy(btn, false); }
+});
+
+// Hết hạn lúc 04:00: đến giờ thì kiểm tra lại phiên -> server báo hết hạn -> về màn đăng nhập
+let expiryTimer;
+function scheduleExpiry(expiresAt) {
+  clearTimeout(expiryTimer);
+  if (!expiresAt) return;
+  expiryTimer = setTimeout(() => api('/api/me').catch(() => {}), Math.min(Math.max(0, expiresAt - Date.now()) + 2000, 2 ** 31 - 1));
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.phone) {
+    api('/api/me').then(() => api('/api/stats')).then(renderStats).catch(() => {});
   }
 });
 
-// ===================== TÀI KHOẢN =====================
-$('#userBtn').addEventListener('click', async () => {
+/* =====================================================================
+   VÀO ỨNG DỤNG
+   ===================================================================== */
+function greeting() {
+  const h = new Date().getHours();
+  return h < 11 ? 'Chào buổi sáng ☀️' : h < 14 ? 'Chào buổi trưa 🌤️' : h < 18 ? 'Chào buổi chiều 🌇' : 'Chào buổi tối 🌙';
+}
+async function showApp(me) {
+  state.me = me;
+  state.phone = me.phone;
+  const short = fmtPhone(me.phone);
+  $('#userPhone').textContent = short;
+  $('#avatar').textContent = me.phone.slice(-2);
+  $('#greet').textContent = `${greeting()}, ${short}`;
+  scheduleExpiry(me.expiresAt);
+  $('#loginView').hidden = true;
+  $('#appView').hidden = false;
+  document.title = 'LinkDeal – Tạo link affiliate trong 1 chạm';
+  await Promise.all([
+    api('/api/stats').then(renderStats).catch(() => {}),
+    api('/api/favorites').then((r) => { state.favs = new Map(r.items.map((p) => [p.id, p])); updateFavCount(); }).catch(() => {}),
+  ]);
+  route();
+  // Nhắc thêm email nếu chưa có (để lấy lại mật khẩu)
+  api('/api/me').then((m) => {
+    state.me = { ...state.me, ...m };
+    if (!m.email && !sessionStorage.getItem('email_nudged')) {
+      sessionStorage.setItem('email_nudged', '1');
+      setTimeout(() => toast('📧 Thêm email trong mục Tài khoản để lấy lại mật khẩu khi quên.', 5000), 1200);
+    }
+  }).catch(() => {});
+}
+
+/* ===================== Điều hướng ===================== */
+const VIEWS = ['discover', 'favorites', 'history'];
+function route() {
+  if (!state.phone) return;
+  let v = location.hash.slice(1);
+  if (!VIEWS.includes(v)) v = 'discover';
+  state.view = v;
+  VIEWS.forEach((x) => ($(`#view-${x}`).hidden = x !== v));
+  $$('a[data-view]').forEach((a) => a.classList.toggle('active', a.dataset.view === v));
+  if (v === 'discover' && !state.discoverLoaded) loadSuggestions();
+  if (v === 'favorites') renderFavs();
+  if (v === 'history') openHistory();
+  window.scrollTo({ top: 0 });
+}
+window.addEventListener('hashchange', () => {
+  if (/^#reset=/.test(location.hash)) return location.reload(); // dán link đặt lại khi app đang mở
+  route();
+});
+
+/* ===================== Thống kê ===================== */
+function countUp(el, to, fmt = String) {
+  const from = Number(el.dataset.v || 0);
+  el.dataset.v = to;
+  if (from === to) { el.textContent = fmt(to); return; }
+  const t0 = performance.now(), dur = 700;
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(Math.round(from + (to - from) * e));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function renderStats(s) {
+  if (!s) return;
+  state.stats = s;
+  state.linked = new Set(s.linkedIds);
+  countUp($('[data-stat="today"]'), s.today);
+  countUp($('[data-stat="week"]'), s.week);
+  countUp($('[data-stat="total"]'), s.total);
+  countUp($('[data-stat="potential"]'), s.potential, fmtMoneyShort);
+  const el = $('#streak');
+  el.hidden = false;
+  el.classList.toggle('cold', !s.activeToday);
+  el.textContent = s.streak && s.activeToday ? `🔥 Chuỗi ${s.streak} ngày liên tiếp`
+    : s.streak ? `🔥 ${s.streak} ngày · tạo 1 link hôm nay để giữ chuỗi`
+    : '✨ Tạo link đầu tiên hôm nay để bắt đầu chuỗi';
+}
+
+/* ===================== Khám phá: danh mục, tìm kiếm ===================== */
+const CATS = [
+  ['Gợi ý', '✨', ''], ['Điện tử', '🎧', 'Điện tử'], ['Thời trang', '👕', 'Thời trang'], ['Làm đẹp', '💄', 'Làm đẹp'],
+  ['Nhà cửa', '🏠', 'Nhà cửa'], ['Giày dép', '👟', 'Giày dép'], ['Túi ví', '👜', 'Túi ví'], ['Thể thao', '🏃', 'Thể thao'],
+  ['Thực phẩm', '☕', 'Thực phẩm'], ['Đồ chơi', '🧸', 'Đồ chơi'], ['Phụ kiện', '📱', 'Phụ kiện'],
+];
+function renderCats() {
+  $('#cats').innerHTML = CATS.map(([label, emo, q]) =>
+    `<button type="button" class="chip ${state.cat === q && !state.q ? 'on' : ''}" data-cat="${esc(q)}">${emo} ${esc(label)}</button>`).join('');
+}
+$('#cats').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cat]');
+  if (!b) return;
+  state.cat = b.dataset.cat;
+  $('#q').value = '';
+  if (!state.cat) return loadSuggestions();
+  runSearch('', { cat: state.cat });
+});
+
+function getRecent() { return store.get('recent_q', []); }
+function addRecent(q) { store.set('recent_q', [q, ...getRecent().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 8)); renderRecent(); }
+function renderRecent() {
+  const list = getRecent();
+  $('#recentChips').innerHTML = list.length
+    ? `<span class="recent-label">Gần đây:</span>` + list.map((q) =>
+      `<span class="chip" data-q="${esc(q)}">${esc(q)}<span class="x" data-del="${esc(q)}" title="Xóa">×</span></span>`).join('')
+    : '';
+}
+$('#recentChips').addEventListener('click', (e) => {
+  const del = e.target.closest('[data-del]');
+  if (del) { store.set('recent_q', getRecent().filter((x) => x !== del.dataset.del)); return renderRecent(); }
+  const c = e.target.closest('[data-q]');
+  if (c) { $('#q').value = c.dataset.q; runSearch(c.dataset.q); }
+});
+
+$('#searchForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const q = $('#q').value.trim();
+  if (!q) return loadSuggestions();
+  runSearch(q);
+});
+$('#sort').addEventListener('change', () => {
+  state.sort = $('#sort').value;
+  state.q || state.cat ? runSearch(state.q, { cat: state.cat }) : loadSuggestions();
+});
+$('#moreBtn').addEventListener('click', () => { state.page++; search(); });
+document.addEventListener('keydown', (e) => { // phím "/" để tìm nhanh
+  if (e.key === '/' && state.phone && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !$('dialog[open]')) {
+    e.preventDefault(); location.hash = '#discover'; $('#q').focus();
+  }
+});
+
+function loadSuggestions() {
+  state.discoverLoaded = true;
+  Object.assign(state, { q: '', cat: '', page: 1, items: [] });
+  renderCats();
+  search();
+}
+function runSearch(q, { cat = '' } = {}) {
+  Object.assign(state, { q, cat: q ? '' : cat, page: 1, items: [], sort: $('#sort').value });
+  if (q) addRecent(q);
+  renderCats();
+  if (location.hash !== '#discover' && location.hash !== '') location.hash = '#discover';
+  search();
+}
+
+async function search() {
+  if (state.loading) return;
+  state.loading = true;
+  const keyword = state.q || state.cat;
+  // Gợi ý mặc định: sắp theo hoa hồng cao nhất
+  const sort = !keyword && state.sort === 'relevance' ? 'commission' : state.sort;
+  $('#resultTitle').textContent = state.q ? `Kết quả cho “${state.q}”` : state.cat ? `${CATS.find((c) => c[2] === state.cat)?.[1] || ''} ${state.cat}` : '🔥 Gợi ý hoa hồng cao hôm nay';
+  $('#moreBtn').hidden = true;
+  if (state.page === 1) {
+    $('#status').textContent = '';
+    $('#grid').innerHTML = '<div class="skeleton"></div>'.repeat(8);
+  } else { $('#moreBtn').hidden = false; busy($('#moreBtn'), true, 'Đang tải…'); }
+  try {
+    const data = await api(`/api/search?q=${encodeURIComponent(keyword)}&page=${state.page}&sort=${sort}`);
+    const start = state.items.length;
+    state.items.push(...data.items);
+    if (state.page === 1) $('#grid').innerHTML = '';
+    if (!state.items.length) {
+      $('#grid').innerHTML = emptyHTML('🔍', `Không tìm thấy sản phẩm cho “${esc(keyword)}”`, 'Thử từ khóa ngắn hơn, hoặc xem các gợi ý hoa hồng cao.', 'Xem gợi ý', 'suggest');
+    } else {
+      $('#grid').insertAdjacentHTML('beforeend', data.items.map((p, i) => cardHTML(p, start + i, 'r')).join(''));
+    }
+    $('#status').textContent = state.items.length ? `${state.items.length} sản phẩm` : '';
+    $('#moreBtn').hidden = !data.hasNextPage;
+  } catch (err) {
+    if (!err.handled) $('#grid').innerHTML = emptyHTML('⚠️', 'Không tải được sản phẩm', esc(err.message), 'Thử lại', 'retry');
+  } finally {
+    state.loading = false;
+    busy($('#moreBtn'), false);
+  }
+}
+
+function emptyHTML(emoji, title, text, btnLabel, act) {
+  return `<div class="empty"><div class="big">${emoji}</div><h3>${title}</h3><p>${text}</p>${btnLabel ? `<button type="button" class="btn primary" data-empty="${act}">${btnLabel}</button>` : ''}</div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-empty]');
+  if (!b) return;
+  const act = b.dataset.empty;
+  if (act === 'suggest') { $('#q').value = ''; loadSuggestions(); }
+  if (act === 'retry') search();
+  if (act === 'discover') { location.hash = '#discover'; setTimeout(() => $('#q').focus(), 50); }
+});
+
+/* ===================== Thẻ sản phẩm ===================== */
+function cardHTML(p, i, src) {
+  const fav = state.favs.has(p.id), done = state.linked.has(p.id);
+  const earn = Math.round(p.price * p.commissionRate);
+  return `<article class="card" tabindex="0" data-src="${src}" data-i="${i}" data-id="${esc(p.id)}" style="animation-delay:${(i % 20) * 25}ms">
+    <div class="thumb">
+      <img src="${esc(p.image)}" alt="" loading="lazy" />
+      <div class="tags">
+        ${p.discount ? `<span class="tag">-${p.discount}%</span>` : ''}
+        ${p.commissionRate >= 0.1 ? '<span class="tag hot">Hoa hồng cao</span>' : ''}
+        ${done ? '<span class="tag done">✓ Đã tạo link</span>' : ''}
+      </div>
+      <button type="button" class="icon-btn fav ${fav ? 'on' : ''}" data-fav aria-pressed="${fav}" aria-label="${fav ? 'Bỏ yêu thích' : 'Lưu vào yêu thích'}">${icon('heart')}</button>
+    </div>
+    <div class="info">
+      <div class="name">${esc(p.name)}</div>
+      <div class="price">${fmtPrice(p.price)}</div>
+      <span class="pill pill-amber">Hoa hồng ${(p.commissionRate * 100).toFixed(1).replace('.0', '')}%</span>
+      <div class="earn">Bạn nhận ~<b>${fmtPrice(earn)}</b>/đơn</div>
+      <div class="meta"><span><span class="star">★</span> ${p.rating || '–'}</span><span>Đã bán ${fmtSales(p.sales)}</span></div>
+    </div>
+  </article>`;
+}
+const favList = () => [...state.favs.values()];
+function productOf(card) { return card.dataset.src === 'f' ? favList()[card.dataset.i] : state.items[card.dataset.i]; }
+
+function onGridClick(e) {
+  const card = e.target.closest('.card');
+  if (!card) return;
+  const p = productOf(card);
+  if (!p) return;
+  const favBtn = e.target.closest('[data-fav]');
+  if (favBtn) return toggleFav(p);
+  openProduct(p);
+}
+function onGridKey(e) {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('card')) { e.preventDefault(); openProduct(productOf(e.target)); }
+}
+['#grid', '#favGrid'].forEach((s) => { $(s).addEventListener('click', onGridClick); $(s).addEventListener('keydown', onGridKey); });
+
+/* ===================== Yêu thích ===================== */
+function updateFavCount() {
+  const n = state.favs.size || '';
+  $('#favCountTop').textContent = n;
+  $('#favCountBottom').textContent = n;
+}
+function syncFavButtons(id) {
+  const on = state.favs.has(id);
+  $$(`.card[data-id="${CSS.escape(id)}"] [data-fav], [data-fav-modal="${CSS.escape(id)}"]`).forEach((b) => {
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    if (b.dataset.favModal) b.innerHTML = `${icon('heart')} ${on ? 'Đã lưu' : 'Lưu'}`;
+  });
+}
+async function toggleFav(p) {
+  const was = state.favs.has(p.id);
+  // Cập nhật giao diện trước cho nhanh, lỗi thì hoàn lại
+  if (was) state.favs.delete(p.id); else state.favs = new Map([[p.id, { ...p, savedAt: Date.now() }], ...state.favs]);
+  updateFavCount(); syncFavButtons(p.id);
+  if (state.view === 'favorites') renderFavs();
+  try {
+    if (was) await api(`/api/favorites/${encodeURIComponent(p.id)}`, { method: 'DELETE' });
+    else await api('/api/favorites', { body: { product: p } });
+    toast(was ? 'Đã bỏ khỏi Yêu thích' : '❤️ Đã lưu vào Yêu thích');
+  } catch (err) {
+    if (was) state.favs.set(p.id, p); else state.favs.delete(p.id);
+    updateFavCount(); syncFavButtons(p.id);
+    if (state.view === 'favorites') renderFavs();
+    if (!err.handled) toast('Lỗi: ' + esc(err.message));
+  }
+}
+function renderFavs() {
+  const list = favList();
+  $('#favGrid').innerHTML = list.length
+    ? list.map((p, i) => cardHTML(p, i, 'f')).join('')
+    : emptyHTML('💚', 'Chưa có sản phẩm yêu thích', 'Bấm ♥ trên sản phẩm để lưu lại và tạo link sau.', 'Khám phá sản phẩm', 'discover');
+}
+
+/* ===================== Popup sản phẩm & tạo link ===================== */
+function caption(p, link) {
+  return `🔥 ${p.name}\n💰 Giá chỉ ${fmtPrice(p.price)}${p.discount ? ` (giảm ${p.discount}%)` : ''}\n👉 Mua ngay: ${link}`;
+}
+function getSubIds() { return store.get('aff_subids', []); }
+function openProduct(p) {
+  const earn = Math.round(p.price * p.commissionRate);
+  const fav = state.favs.has(p.id);
+  const subs = getSubIds();
+  $('#modalBody').innerHTML = `
+    <div class="p-top">
+      <img src="${esc(p.image)}" alt="" />
+      <div>
+        <div class="p-name">${esc(p.name)}</div>
+        <div class="p-price">
+          <span class="price">${fmtPrice(p.price)}${p.priceMax > p.price ? ' – ' + fmtPrice(p.priceMax) : ''}</span>
+          ${p.discount ? `<span class="pill pill-teal">-${p.discount}%</span>` : ''}
+        </div>
+        <div class="p-meta">${p.shop ? `<span>🏪 ${esc(p.shop)}</span>` : ''}<span><span class="star">★</span> ${p.rating || '–'}</span><span>Đã bán ${fmtSales(p.sales)}</span></div>
+        <button type="button" class="btn ghost sm fav ${fav ? 'on' : ''}" data-fav-modal="${esc(p.id)}" style="margin-top:10px">${icon('heart')} ${fav ? 'Đã lưu' : 'Lưu'}</button>
+      </div>
+    </div>
+    <div class="earn-box"><span class="ico">💰</span><div><b>~${fmtPrice(earn)}</b><span>Hoa hồng ước tính mỗi đơn (${(p.commissionRate * 100).toFixed(1).replace('.0', '')}%)</span></div></div>
+    ${state.linked.has(p.id) ? '<p class="small muted">✓ Bạn đã tạo link cho sản phẩm này trước đây (xem trong Lịch sử).</p>' : ''}
+    <label class="field">Sub ID <span class="muted">(tùy chọn – để biết đơn đến từ đâu)</span>
+      <input id="subId" maxlength="50" placeholder="vd: facebook, tiktok, zalo_nhom1" value="${esc(subs[0] || '')}" autocomplete="off" />
+    </label>
+    <div class="subid-chips">${['facebook', 'tiktok', 'zalo', ...subs].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 6)
+      .map((s) => `<button type="button" class="chip" data-sub="${esc(s)}">#${esc(s)}</button>`).join('')}</div>
+    <div class="actions">
+      <button class="btn ghost" value="cancel">Để sau</button>
+      <button id="confirmBtn" type="button" class="btn primary lg">${icon('link').replace('<svg', '<svg width="18" height="18"')} Tạo link affiliate</button>
+    </div>`;
+  $('#modal').showModal();
+  $('#confirmBtn').focus();
+  $('#confirmBtn').addEventListener('click', () => createLink(p));
+  $('[data-fav-modal]').addEventListener('click', () => toggleFav(p));
+  $('.subid-chips').addEventListener('click', (e) => { const c = e.target.closest('[data-sub]'); if (c) $('#subId').value = c.dataset.sub; });
+}
+
+async function createLink(p) {
+  const btn = $('#confirmBtn');
+  const subId = $('#subId').value.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 50);
+  if (subId) store.set('aff_subids', [subId, ...getSubIds().filter((s) => s !== subId)].slice(0, 6));
+  busy(btn, true, 'Đang tạo link…');
+  try {
+    const r = await api('/api/link', {
+      body: { url: p.productLink, subId, product: { id: p.id, name: p.name, price: p.price, discount: p.discount, commissionRate: p.commissionRate, image: p.image } },
+    });
+    renderStats(r.stats);
+    markLinked(p.id);
+    showResult(p, r.shortLink);
+  } catch (err) {
+    if (err.handled) return;
+    busy(btn, false);
+    toast('Lỗi: ' + esc(err.message));
+  }
+}
+function markLinked(id) {
+  $$(`.card[data-id="${CSS.escape(id)}"] .tags`).forEach((t) => {
+    if (!t.querySelector('.done')) t.insertAdjacentHTML('beforeend', '<span class="tag done">✓ Đã tạo link</span>');
+  });
+}
+
+function showResult(p, link) {
+  const s = state.stats;
+  const cap = caption(p, link);
+  $('#modalBody').innerHTML = `
+    <div class="success">
+      <div class="check">${icon('check')}</div>
+      <h2>Link đã sẵn sàng!</h2>
+      <p class="muted small">Đã lưu vào lịch sử${s ? ` · Link thứ ${s.today} hôm nay${s.streak > 1 ? ` · 🔥 chuỗi ${s.streak} ngày` : ''}` : ''}</p>
+      <div class="linkbox">
+        <input id="linkOut" readonly value="${esc(link)}" aria-label="Link affiliate" />
+        <button type="button" class="btn primary sm" data-act="copy">${icon('copy').replace('<svg', '<svg width="16" height="16"')} Copy</button>
+      </div>
+      <div class="share-grid">
+        <button type="button" class="btn ghost" data-act="caption">${icon('text')}Copy kèm nội dung</button>
+        <button type="button" class="btn ghost" data-act="share">${icon('share')}Chia sẻ</button>
+        <button type="button" class="btn ghost" data-act="open">${icon('external')}Mở link</button>
+      </div>
+      <div class="caption">${esc(cap)}</div>
+      <div class="actions">
+        <button class="btn ghost" value="cancel">Xong</button>
+        <button type="button" class="btn primary" data-act="next">Tìm sản phẩm khác</button>
+      </div>
+    </div>`;
+  $('#modalBody .success').addEventListener('click', async (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'copy') copyText(link, 'Đã copy link');
+    if (act === 'caption') copyText(cap, 'Đã copy link kèm nội dung, dán để đăng bài');
+    if (act === 'open') window.open(link, '_blank', 'noopener');
+    if (act === 'share') {
+      if (navigator.share) { try { await navigator.share({ title: p.name, text: cap }); } catch { /* người dùng hủy */ } }
+      else copyText(cap, 'Đã copy nội dung để chia sẻ');
+    }
+    if (act === 'next') { $('#modal').close(); location.hash = '#discover'; setTimeout(() => $('#q').focus(), 50); }
+  });
+  copyText(link, 'Đã tự động copy link'); // tiện: copy luôn
+}
+
+/* ===================== Lịch sử link ===================== */
+const hist = { offset: 0, items: [], total: 0 };
+async function openHistory() {
+  Object.assign(hist, { offset: 0, items: [], total: 0 });
+  $('#historyList').innerHTML = '<div class="skeleton" style="height:80px"></div>'.repeat(3);
+  await loadHistory();
+}
+async function loadHistory() {
+  busy($('#historyMore'), true, 'Đang tải…');
+  try {
+    const r = await api(`/api/links?offset=${hist.offset}&limit=40`);
+    hist.items.push(...r.items);
+    hist.offset += r.items.length;
+    hist.total = r.total;
+    renderHistory();
+  } catch (e) {
+    if (!e.handled) $('#historyList').innerHTML = emptyHTML('⚠️', 'Không tải được lịch sử', esc(e.message));
+  } finally { busy($('#historyMore'), false); }
+}
+function dayLabel(t) {
+  const d = new Date(t), today = new Date();
+  const diff = Math.round((new Date(today.toDateString()) - new Date(d.toDateString())) / 864e5);
+  return diff === 0 ? 'Hôm nay' : diff === 1 ? 'Hôm qua' : d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit' });
+}
+function renderHistory() {
+  const f = $('#historyFilter').value.trim().toLowerCase();
+  const list = f ? hist.items.filter((h) => `${h.name} ${h.subId} ${h.shortLink}`.toLowerCase().includes(f)) : hist.items;
+  $('#historyTotal').textContent = hist.total ? `(${hist.total})` : '';
+  $('#historyMore').hidden = hist.offset >= hist.total;
+  if (!hist.items.length) {
+    $('#historyList').innerHTML = emptyHTML('🔗', 'Chưa có link nào', 'Tạo link đầu tiên của bạn – chỉ mất 1 chạm.', 'Khám phá sản phẩm', 'discover');
+    return;
+  }
+  if (!list.length) { $('#historyList').innerHTML = emptyHTML('🔍', 'Không có link khớp bộ lọc', ''); return; }
+  let last = '';
+  $('#historyList').innerHTML = list.map((h, i) => {
+    const day = dayLabel(h.createdAt);
+    const sep = day !== last ? `<div class="day-sep">${day}</div>` : '';
+    last = day;
+    return `${sep}<div class="hrow" data-id="${esc(h.id)}" style="animation-delay:${Math.min(i, 12) * 20}ms">
+      ${h.image ? `<img src="${esc(h.image)}" alt="" loading="lazy" />` : '<div class="noimg"></div>'}
+      <div class="hbody">
+        <div class="hname">${esc(h.name || h.productLink)}</div>
+        <a class="hlink" href="${esc(h.shortLink)}" target="_blank" rel="noopener">${icon('link').replace('<svg', '<svg width="14" height="14"')}${esc(h.shortLink.replace(/^https?:\/\//, ''))}</a>
+        <div class="hmeta"><span>${fmtTime(h.createdAt)}</span>${h.subId ? `<span>#${esc(h.subId)}</span>` : ''}${h.price ? `<span>${fmtPrice(h.price)}</span>` : ''}${h.commissionRate ? `<span>~${fmtPrice(h.price * h.commissionRate)}/đơn</span>` : ''}</div>
+      </div>
+      <div class="hact">
+        <button type="button" class="btn ghost sm" data-act="copy">${icon('copy').replace('<svg', '<svg width="15" height="15"')} Copy</button>
+        <button type="button" class="btn ghost sm" data-act="caption">${icon('text').replace('<svg', '<svg width="15" height="15"')} Nội dung</button>
+        <button type="button" class="btn ghost sm danger" data-act="del" aria-label="Xóa">${icon('trash').replace('<svg', '<svg width="15" height="15"')}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+$('#historyFilter').addEventListener('input', renderHistory);
+$('#historyMore').addEventListener('click', loadHistory);
+$('#historyList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const h = hist.items.find((x) => x.id === btn.closest('.hrow').dataset.id);
+  if (!h) return;
+  if (btn.dataset.act === 'copy') return copyText(h.shortLink, 'Đã copy link');
+  if (btn.dataset.act === 'caption') return copyText(caption(h, h.shortLink), 'Đã copy link kèm nội dung');
+  if (!confirm('Xóa link này khỏi lịch sử?')) return;
+  try {
+    await api(`/api/links/${encodeURIComponent(h.id)}`, { method: 'DELETE' });
+    hist.items = hist.items.filter((x) => x !== h);
+    hist.offset--; hist.total--;
+    renderHistory();
+    api('/api/stats').then(renderStats).catch(() => {});
+    toast('Đã xóa link');
+  } catch (err) { if (!err.handled) toast('Lỗi: ' + esc(err.message)); }
+});
+
+/* =====================================================================
+   TÀI KHOẢN
+   ===================================================================== */
+async function openAccount() {
   const me = await api('/api/me').catch(() => null);
   if (!me) return;
-  $('#accountInfo').innerHTML = `Số điện thoại: <b>${esc(fmtPhone(me.phone))}</b><br>
-    Đang dùng trên: ${esc(me.deviceLabel)}<br>
-    Phiên hết hạn: ${esc(me.resetLabel)} sáng ${new Date(me.expiresAt).toLocaleDateString('vi-VN')}`;
+  state.me = { ...state.me, ...me };
+  $('#accAvatar').textContent = me.phone.slice(-2);
+  $('#accPhone').textContent = fmtPhone(me.phone);
+  $('#accountInfo').textContent = `Phiên hết hạn lúc ${me.resetLabel} sáng ${new Date(me.expiresAt).toLocaleDateString('vi-VN')}`;
+  $('#emailForm').reset();
+  $('#emailInput').value = me.email || '';
+  $('#emailNote').innerHTML = me.email
+    ? `Link đặt lại mật khẩu sẽ được gửi tới <b>${esc(me.email)}</b>.`
+    : '⚠️ Bạn chưa có email. Thêm email để lấy lại mật khẩu khi quên.';
+  $('#emailPwRow').hidden = !me.hasPassword;
+  $('#emailMsg').hidden = true;
   $('#pwForm').reset();
   setPwMode(me.hasPassword);
   $('#pwMsg').hidden = true;
   $('#accountModal').showModal();
   loadDevices();
-});
+}
+$('#userBtn').addEventListener('click', openAccount);
+$('#userBtnBottom').addEventListener('click', openAccount);
+$('#accountModal').addEventListener('close', hideAllPasswords);
 
 async function loadDevices() {
   $('#deviceList').innerHTML = '<p class="muted small">Đang tải…</p>';
@@ -164,18 +733,15 @@ async function loadDevices() {
     $('#deviceCount').textContent = `(${r.items.length}/${r.max})`;
     $('#deviceList').innerHTML = r.items.map((d) => `
       <div class="device">
-        <span class="dicon">${d.type === 'mobile' ? '📱' : '💻'}</span>
-        <div class="dbody">
-          <div>${esc(d.name)} ${d.current ? '<span class="badge">Thiết bị này</span>' : ''}</div>
-          <div class="t">Đăng nhập ${new Date(d.createdAt).toLocaleString('vi-VN')}</div>
-        </div>
-        ${d.current ? '' : `<button type="button" class="ghost sm danger" data-logout="${esc(d.id)}">Đăng xuất</button>`}
+        <span class="dico">${icon(d.type === 'mobile' ? 'phone' : 'monitor')}</span>
+        <div><div>${esc(d.name)} ${d.current ? '<span class="pill pill-teal">Thiết bị này</span>' : ''}</div>
+          <div class="t">Đăng nhập ${new Date(d.createdAt).toLocaleString('vi-VN')}</div></div>
+        ${d.current ? '' : `<button type="button" class="btn ghost sm danger" data-logout="${esc(d.id)}">Đăng xuất</button>`}
       </div>`).join('');
   } catch (e) {
     if (!e.handled) $('#deviceList').innerHTML = `<p class="err small">Lỗi: ${esc(e.message)}</p>`;
   }
 }
-
 $('#deviceList').addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-logout]');
   if (!btn || !confirm('Đăng xuất thiết bị này?')) return;
@@ -183,254 +749,96 @@ $('#deviceList').addEventListener('click', async (e) => {
     await api('/api/devices/logout', { body: { id: btn.dataset.logout } });
     toast('Đã đăng xuất thiết bị');
     loadDevices();
-  } catch (err) { if (!err.handled) toast('Lỗi: ' + err.message); }
+  } catch (err) { if (!err.handled) toast('Lỗi: ' + esc(err.message)); }
 });
 
-// Tài khoản chưa có mật khẩu (tạo trước khi có tính năng này): "Đặt mật khẩu", không hỏi mật khẩu hiện tại
+$('#emailForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const el = $('#emailMsg');
+  if (!$('#emailInput').value.trim() || !$('#emailInput').checkValidity()) return showMsg(el, 'Email không hợp lệ.', true);
+  if (state.me?.hasPassword && !$('#emailPw').value) return showMsg(el, 'Nhập mật khẩu hiện tại để xác nhận.', true);
+  const btn = $('#emailBtn');
+  busy(btn, true, 'Đang lưu…');
+  try {
+    const r = await api('/api/account/email', { body: { email: $('#emailInput').value, password: $('#emailPw').value } });
+    state.me.email = r.email;
+    $('#emailPw').value = '';
+    $('#emailNote').innerHTML = `Link đặt lại mật khẩu sẽ được gửi tới <b>${esc(r.email)}</b>.`;
+    showMsg(el, 'Đã lưu email.', false);
+  } catch (err) {
+    if (!err.handled) showMsg(el, esc(err.message), true);
+  } finally { busy(btn, false); }
+});
+
+// Tài khoản cũ chưa có mật khẩu: "Đặt mật khẩu", không hỏi mật khẩu hiện tại
 function setPwMode(hasPassword) {
   $('#pwTitle').textContent = hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu (tài khoản chưa có mật khẩu)';
   $('#oldPwRow').hidden = !hasPassword;
   $('#oldPw').required = hasPassword;
   $('#pwBtn').textContent = hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu';
 }
-
 $('#pwForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const msg = (t, err) => { $('#pwMsg').hidden = false; $('#pwMsg').textContent = t; $('#pwMsg').className = 'msg ' + (err ? 'err' : 'ok'); };
-  if ($('#newPw').value !== $('#newPw2').value) return msg('Hai mật khẩu mới không khớp.', true);
+  const el = $('#pwMsg');
+  if ($('#newPw').value.length < 5) return showMsg(el, 'Mật khẩu mới phải có ít nhất 5 ký tự.', true);
+  if ($('#newPw').value !== $('#newPw2').value) return showMsg(el, 'Hai mật khẩu mới không khớp.', true);
   const btn = $('#pwBtn');
-  busy(btn, true, 'Đang đổi…');
+  busy(btn, true, 'Đang lưu…');
   try {
     const r = await api('/api/auth/change-password', { body: { oldPassword: $('#oldPw').value, newPassword: $('#newPw').value } });
     $('#pwForm').reset();
-    msg('Đã lưu mật khẩu mới.' + (r.loggedOutOthers ? ' Các thiết bị khác đã bị đăng xuất.' : ''));
-    loadDevices();
+    showMsg(el, 'Đã lưu mật khẩu mới.' + (r.loggedOutOthers ? ' Các thiết bị khác đã bị đăng xuất.' : ''), false);
     busy(btn, false);
+    state.me.hasPassword = true;
+    $('#emailPwRow').hidden = false;
     setPwMode(true);
+    loadDevices();
   } catch (err) {
     busy(btn, false);
-    if (!err.handled) msg(err.message, true);
+    if (!err.handled) showMsg(el, esc(err.message), true);
   }
 });
 
 $('#logoutBtn').addEventListener('click', async () => {
   if (!confirm(`Đăng xuất khỏi ${fmtPhone(state.phone)}?`)) return;
   await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
-  state.items = []; $('#grid').innerHTML = ''; $('#q').value = '';
-  $('#status').textContent = 'Nhập từ khóa để tìm sản phẩm.';
-  $('#moreBtn').hidden = true;
+  Object.assign(state, { items: [], q: '', cat: '', discoverLoaded: false, favs: new Map(), linked: new Set() });
+  $('#grid').innerHTML = ''; $('#q').value = '';
   showLogin('');
 });
 
-// Khởi động: kiểm tra phiên hiện tại
+/* =====================================================================
+   KHỞI ĐỘNG
+   ===================================================================== */
 (async () => {
+  hydrateIcons();
+  setupPasswordToggles();
+  renderCats();
+  renderRecent();
   fetch('/api/status').then((r) => r.json()).then(({ mode, maxDevices, resetLabel }) => {
     const el = $('#mode');
-    el.textContent = mode === 'mock' ? 'DỮ LIỆU GIẢ' : 'LIVE';
-    el.className = mode;
-    // Câu hướng dẫn theo đúng cấu hình server (MAX_DEVICES, giờ reset)
-    $('#rulesHint').textContent = `Mỗi tài khoản đăng nhập tối đa ${maxDevices} thiết bị cùng lúc. `
-      + `Đăng nhập thiết bị thứ ${maxDevices + 1} sẽ đăng xuất thiết bị đăng nhập lâu nhất. `
-      + `Phiên tự hết hạn lúc ${resetLabel} sáng mỗi ngày.`;
-  });
-  try { showApp(await api('/api/me')); }
+    el.textContent = mode === 'mock' ? 'DEMO' : '';
+    el.className = 'mode ' + mode;
+    $('#rulesHint').textContent = `Mỗi tài khoản đăng nhập tối đa ${maxDevices} thiết bị cùng lúc; thiết bị thứ ${maxDevices + 1} sẽ đăng xuất thiết bị đăng nhập lâu nhất. Phiên tự hết hạn lúc ${resetLabel} sáng mỗi ngày.`;
+  }).catch(() => {});
+
+  // Mở từ link "đặt lại mật khẩu" trong email
+  const m = location.hash.match(/^#reset=([\w-]+)/);
+  if (m) {
+    resetToken = m[1];
+    history.replaceState(null, '', location.pathname); // xóa mã khỏi thanh địa chỉ
+    showLogin('');
+    try {
+      await api('/api/auth/reset-check', { body: { token: resetToken } });
+      setAuthMode('reset');
+      $('#resetPw').focus();
+    } catch (err) {
+      setAuthMode('forgot');
+      showMsg($('#forgotMsg'), esc(err.message), true);
+    }
+    return;
+  }
+
+  try { await showApp(await api('/api/me')); }
   catch (e) { if (!e.handled) showLogin(''); }
 })();
-
-// Quay lại tab: kiểm tra phiên còn không (có thể bị đăng nhập ở máy khác)
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.phone) api('/api/me').catch(() => {});
-});
-
-// ===================== TÌM KIẾM =====================
-$('#searchForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const q = $('#q').value.trim();
-  if (!q) return;
-  Object.assign(state, { q, sort: $('#sort').value, page: 1, items: [] });
-  search();
-});
-$('#sort').addEventListener('change', () => { if (state.q) $('#searchForm').requestSubmit(); });
-$('#moreBtn').addEventListener('click', () => { state.page++; search(); });
-
-async function search() {
-  if (state.loading) return;
-  state.loading = true;
-  $('#moreBtn').hidden = true;
-  if (state.page === 1) {
-    $('#status').textContent = 'Đang tìm…';
-    $('#grid').innerHTML = '<div class="skeleton"></div>'.repeat(8);
-  } else {
-    $('#moreBtn').hidden = false; $('#moreBtn').disabled = true;
-  }
-  try {
-    const data = await api(`/api/search?q=${encodeURIComponent(state.q)}&page=${state.page}&sort=${state.sort}`);
-    state.items.push(...data.items);
-    render();
-    $('#status').textContent = state.items.length
-      ? `${state.items.length} sản phẩm cho “${state.q}”. Bấm vào sản phẩm để tạo link affiliate.`
-      : `Không có sản phẩm nào cho “${state.q}”.`;
-    $('#moreBtn').hidden = !data.hasNextPage;
-  } catch (err) {
-    if (!err.handled) $('#status').innerHTML = `<span class="err">Lỗi: ${esc(err.message)}</span>`;
-    if (state.page === 1) $('#grid').innerHTML = '';
-  } finally {
-    state.loading = false;
-    $('#moreBtn').disabled = false;
-  }
-}
-
-function render() {
-  $('#grid').innerHTML = state.items.map((p, i) => `
-    <button class="card" data-i="${i}" type="button">
-      <img src="${esc(p.image)}" alt="" loading="lazy" />
-      <div class="info">
-        <div class="name">${esc(p.name)}</div>
-        <div><span class="price">${fmtPrice(p.price)}</span>${p.discount ? `<span class="disc">-${p.discount}%</span>` : ''}</div>
-        <span class="badge">Hoa hồng ${(p.commissionRate * 100).toFixed(1)}%</span>
-        <div class="meta"><span>★ ${p.rating}</span><span>Đã bán ${fmtSales(p.sales)}</span></div>
-      </div>
-    </button>`).join('');
-}
-
-$('#grid').addEventListener('click', (e) => {
-  const card = e.target.closest('.card');
-  if (card) openConfirm(state.items[card.dataset.i]);
-});
-
-// ===================== POPUP TẠO LINK =====================
-function productHeader(p) {
-  return `<div class="prod">
-    <img src="${esc(p.image)}" alt="" />
-    <div>
-      <div class="name">${esc(p.name)}</div>
-      <div class="price">${fmtPrice(p.price)}${p.priceMax > p.price ? ' – ' + fmtPrice(p.priceMax) : ''}</div>
-      <div class="meta" style="gap:10px;justify-content:flex-start"><span>${esc(p.shop)}</span><span>Hoa hồng ~${fmtPrice(Math.round(p.price * p.commissionRate))}</span></div>
-    </div>
-  </div>`;
-}
-
-function openConfirm(p) {
-  $('#modalBody').innerHTML = `
-    <h2>Tạo link affiliate?</h2>
-    ${productHeader(p)}
-    <label class="field">Sub ID (tùy chọn, để theo dõi nguồn: facebook, tiktok…)
-      <input id="subId" maxlength="50" placeholder="vd: fb_group" value="${esc(localStorage.getItem('aff_subid') || '')}" />
-    </label>
-    <div class="actions">
-      <button class="ghost" value="cancel">Hủy</button>
-      <button id="confirmBtn" type="button">Tạo link</button>
-    </div>`;
-  $('#modal').showModal();
-  $('#confirmBtn').focus();
-  $('#confirmBtn').addEventListener('click', () => createLink(p));
-}
-
-async function createLink(p) {
-  const btn = $('#confirmBtn');
-  const subId = $('#subId').value.trim();
-  localStorage.setItem('aff_subid', subId);
-  busy(btn, true, 'Đang tạo…');
-  try {
-    const data = await api('/api/link', {
-      body: { url: p.productLink, subId, product: { name: p.name, price: p.price, commissionRate: p.commissionRate, image: p.image } },
-    });
-    showResult(p, data.shortLink);
-  } catch (err) {
-    if (err.handled) return;
-    busy(btn, false);
-    btn.textContent = 'Thử lại';
-    toast('Lỗi: ' + err.message);
-  }
-}
-
-function showResult(p, link) {
-  $('#modalBody').innerHTML = `
-    <h2 class="ok">✓ Đã tạo link</h2>
-    ${productHeader(p)}
-    <div class="linkbox">
-      <input id="linkOut" readonly value="${esc(link)}" />
-      <button id="copyBtn" type="button">Copy</button>
-    </div>
-    <p class="muted small">Đã lưu vào lịch sử của ${esc(fmtPhone(state.phone))}.</p>
-    <div class="actions">
-      <a href="${esc(link)}" target="_blank" rel="noopener"><button class="ghost" type="button">Mở link</button></a>
-      <button value="cancel">Xong</button>
-    </div>`;
-  $('#linkOut').select();
-  $('#copyBtn').addEventListener('click', () => copy(link));
-}
-
-async function copy(text) {
-  try { await navigator.clipboard.writeText(text); }
-  catch { const i = document.createElement('textarea'); i.value = text; document.body.append(i); i.select(); document.execCommand('copy'); i.remove(); }
-  toast('Đã copy link');
-}
-
-// ===================== LỊCH SỬ (lưu trên server) =====================
-const hist = { offset: 0, items: [] };
-
-$('#historyBtn').addEventListener('click', async () => {
-  Object.assign(hist, { offset: 0, items: [] });
-  $('#historyList').innerHTML = '<p class="status">Đang tải…</p>';
-  $('#historyTotal').textContent = '';
-  $('#historyMore').hidden = true;
-  $('#historyModal').showModal();
-  loadHistory();
-});
-$('#historyMore').addEventListener('click', loadHistory);
-
-async function loadHistory() {
-  try {
-    const r = await api(`/api/links?offset=${hist.offset}&limit=30`);
-    hist.items.push(...r.items);
-    hist.offset += r.items.length;
-    $('#historyTotal').textContent = r.total ? `(${r.total})` : '';
-    $('#historyMore').hidden = hist.offset >= r.total;
-    renderHistory();
-  } catch (e) {
-    if (!e.handled) $('#historyList').innerHTML = `<p class="err">Lỗi: ${esc(e.message)}</p>`;
-  }
-}
-
-function renderHistory() {
-  $('#historyList').innerHTML = hist.items.length
-    ? hist.items.map((h) => `<div class="hist" data-id="${esc(h.id)}">
-        ${h.image ? `<img src="${esc(h.image)}" alt="" />` : '<div></div>'}
-        <div class="hbody">
-          <div class="hname">${esc(h.name || h.productLink)}</div>
-          <a href="${esc(h.shortLink)}" target="_blank" rel="noopener">${esc(h.shortLink)}</a>
-          <div class="t">${new Date(h.createdAt).toLocaleString('vi-VN')}${h.subId ? ' · ' + esc(h.subId) : ''}</div>
-        </div>
-        <div class="hact">
-          <button type="button" class="ghost sm" data-act="copy">Copy</button>
-          <button type="button" class="ghost sm danger" data-act="del" title="Xóa">✕</button>
-        </div>
-      </div>`).join('')
-    : '<p class="status">Chưa có link nào.</p>';
-}
-
-$('#historyList').addEventListener('click', async (e) => {
-  const btn = e.target.closest('button[data-act]');
-  if (!btn) return;
-  const row = btn.closest('.hist');
-  const item = hist.items.find((h) => h.id === row.dataset.id);
-  if (btn.dataset.act === 'copy') return copy(item.shortLink);
-  if (!confirm('Xóa link này khỏi lịch sử?')) return;
-  try {
-    await api(`/api/links/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
-    hist.items = hist.items.filter((h) => h !== item);
-    hist.offset--;
-    const total = Number(($('#historyTotal').textContent.match(/\d+/) || [0])[0]) - 1;
-    $('#historyTotal').textContent = total > 0 ? `(${total})` : '';
-    renderHistory();
-  } catch (err) { if (!err.handled) toast('Lỗi: ' + err.message); }
-});
-
-let toastTimer;
-function toast(msg) {
-  const el = $('#toast');
-  el.textContent = msg; el.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (el.hidden = true), 2500);
-}

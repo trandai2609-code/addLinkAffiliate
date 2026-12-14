@@ -2,100 +2,225 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tạo link affiliate</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>LinkDeal – Tạo link affiliate trong 1 chạm</title>
+  <meta name="description" content="Tìm sản phẩm hoa hồng cao và tạo link affiliate rút gọn trong 1 chạm." />
+  <meta name="theme-color" content="#0b7a6e" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0d1514" media="(prefers-color-scheme: dark)" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="LinkDeal" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <!-- ===== Đăng nhập ===== -->
-  <section id="loginView" class="login" hidden>
-    <div class="login-card">
-      <div class="brand">Link<span>Deal</span></div>
-      <p class="muted">Đăng nhập bằng số điện thoại để tạo và lưu link affiliate.</p>
-
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" data-mode="login" aria-selected="true">Đăng nhập</button>
-        <button type="button" role="tab" data-mode="register" aria-selected="false">Đăng ký</button>
+  <!-- ======================= ĐĂNG NHẬP ======================= -->
+  <section id="loginView" class="auth" hidden>
+    <div class="auth-hero">
+      <div class="logo logo-light"><span class="logo-mark"></span><span>Link<b>Deal</b></span></div>
+      <h1>Tìm deal hot.<br /><span>Tạo link trong 1 chạm.</span></h1>
+      <ul class="perks">
+        <li><i data-icon="spark"></i><div><b>Gợi ý hoa hồng cao mỗi ngày</b><span>Biết ngay sản phẩm nào đáng chia sẻ nhất.</span></div></li>
+        <li><i data-icon="link"></i><div><b>Link rút gọn + nội dung đăng sẵn</b><span>Copy một lần, dán thẳng lên Facebook, Zalo, TikTok.</span></div></li>
+        <li><i data-icon="chart"></i><div><b>Lịch sử &amp; thống kê đồng bộ</b><span>Dùng trên điện thoại và máy tính, không mất link nào.</span></div></li>
+      </ul>
+      <div class="hero-card" aria-hidden="true">
+        <div class="hc-img">🎧</div>
+        <div class="hc-body">
+          <div class="hc-name">Tai nghe Bluetooth chống ồn</div>
+          <div class="hc-row"><b>489.000₫</b><span class="pill pill-amber">Hoa hồng 12%</span></div>
+          <div class="hc-link"><i data-icon="check"></i> s.shopee.vn/AbC123 · đã copy</div>
+        </div>
       </div>
+    </div>
 
-      <form id="phoneForm">
-        <label class="field">Số điện thoại
-          <input id="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="0912 345 678" required />
-        </label>
-        <label class="field">Mật khẩu
-          <input id="password" type="password" autocomplete="current-password" minlength="5" required />
-        </label>
-        <label class="field" id="confirmRow" hidden>Nhập lại mật khẩu
-          <input id="password2" type="password" autocomplete="new-password" minlength="5" />
-        </label>
-        <button id="loginBtn" type="submit" class="block">Đăng nhập</button>
-      </form>
-      <p id="forgotHint" class="muted small">Quên mật khẩu? Liên hệ quản trị viên để đặt lại.</p>
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div class="logo auth-logo-mobile"><span class="logo-mark"></span><span>Link<b>Deal</b></span></div>
+        <h2 id="authTitle">Chào mừng trở lại 👋</h2>
+        <p class="muted" id="authSub">Đăng nhập để tiếp tục săn deal.</p>
 
-      <p id="loginMsg" class="msg" hidden></p>
-      <p id="rulesHint" class="muted small">Mỗi tài khoản đăng nhập tối đa 4 thiết bị cùng lúc. Đăng nhập thiết bị thứ 5 sẽ đăng xuất thiết bị đăng nhập lâu nhất. Phiên tự hết hạn lúc 04:00 sáng mỗi ngày.</p>
+        <!-- Quên mật khẩu -->
+        <form id="forgotForm" hidden novalidate>
+          <label class="field">Số điện thoại hoặc email đã đăng ký
+            <span class="input-icon"><i data-icon="mail"></i>
+              <input id="forgotId" autocomplete="username" placeholder="0912 345 678 hoặc ban@gmail.com" required />
+            </span>
+          </label>
+          <p id="forgotMsg" class="msg" hidden></p>
+          <button id="forgotBtn" type="submit" class="btn primary block lg">Gửi link đặt lại</button>
+          <p class="center small"><a href="#" class="backToLogin">← Quay lại đăng nhập</a></p>
+        </form>
+
+        <!-- Đặt mật khẩu mới từ link trong email -->
+        <form id="resetForm" hidden novalidate>
+          <label class="field">Mật khẩu mới (ít nhất 5 ký tự)
+            <input id="resetPw" type="password" autocomplete="new-password" minlength="5" required />
+          </label>
+          <label class="field">Nhập lại mật khẩu mới
+            <input id="resetPw2" type="password" autocomplete="new-password" minlength="5" required />
+          </label>
+          <p id="resetMsg" class="msg" hidden></p>
+          <button id="resetBtn" type="submit" class="btn primary block lg">Đặt mật khẩu &amp; đăng nhập</button>
+          <p class="center small"><a href="#" class="backToLogin">← Quay lại đăng nhập</a></p>
+        </form>
+
+        <div id="loginPane">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" data-mode="login" aria-selected="true">Đăng nhập</button>
+          <button type="button" role="tab" data-mode="register" aria-selected="false">Đăng ký</button>
+        </div>
+
+        <form id="phoneForm" novalidate>
+          <label class="field">Số điện thoại
+            <span class="input-icon"><i data-icon="phone"></i>
+              <input id="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="0912 345 678" required />
+            </span>
+          </label>
+          <label class="field">Mật khẩu
+            <input id="password" type="password" autocomplete="current-password" minlength="5" required />
+          </label>
+          <label class="field" id="confirmRow" hidden>Nhập lại mật khẩu
+            <input id="password2" type="password" autocomplete="new-password" minlength="5" />
+          </label>
+          <label class="field" id="emailRow" hidden>Email <span class="muted">(để lấy lại mật khẩu khi quên)</span>
+            <span class="input-icon"><i data-icon="mail"></i>
+              <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="ban@gmail.com" />
+            </span>
+          </label>
+          <p id="loginMsg" class="msg" hidden></p>
+          <button id="loginBtn" type="submit" class="btn primary block lg">Đăng nhập</button>
+        </form>
+        <p id="forgotHint" class="small center"><a href="#" id="forgotLink">Quên mật khẩu?</a></p>
+        </div>
+        <p id="rulesHint" class="muted small center rules"></p>
+      </div>
     </div>
   </section>
 
-  <!-- ===== Ứng dụng ===== -->
-  <div id="appView" hidden>
-    <header class="top">
-      <div class="wrap">
-        <div class="brand">Link<span>Deal</span> <small id="mode"></small></div>
-        <form id="searchForm" class="search" role="search">
-          <input id="q" type="search" placeholder="Tìm sản phẩm, ví dụ: tai nghe bluetooth" autocomplete="off" required />
-          <select id="sort" aria-label="Sắp xếp">
-            <option value="relevance">Liên quan</option>
-            <option value="sales">Bán chạy</option>
-            <option value="commission">Hoa hồng cao</option>
-            <option value="price_asc">Giá thấp → cao</option>
-            <option value="price_desc">Giá cao → thấp</option>
-          </select>
-          <button type="submit">Tìm</button>
-        </form>
-        <div class="user">
-          <button id="historyBtn" class="ghost" type="button">Lịch sử link</button>
-          <button id="userBtn" class="ghost" type="button" title="Tài khoản"><span id="userPhone"></span> ▾</button>
-        </div>
+  <!-- ======================= ỨNG DỤNG ======================= -->
+  <div id="appView" class="app" hidden>
+    <header class="topbar">
+      <div class="wrap topbar-in">
+        <a class="logo" href="#discover"><span class="logo-mark"></span><span>Link<b>Deal</b></span><small id="mode" class="mode"></small></a>
+        <nav class="topnav" aria-label="Điều hướng">
+          <a href="#discover" data-view="discover"><i data-icon="compass"></i>Khám phá</a>
+          <a href="#favorites" data-view="favorites"><i data-icon="heart"></i>Yêu thích <span class="count" id="favCountTop"></span></a>
+          <a href="#history" data-view="history"><i data-icon="clock"></i>Lịch sử link</a>
+        </nav>
+        <button id="userBtn" class="user-btn" type="button" aria-label="Tài khoản">
+          <span class="avatar" id="avatar"></span><span class="user-phone" id="userPhone"></span><i data-icon="chev"></i>
+        </button>
       </div>
     </header>
 
-    <main class="wrap">
-      <p id="status" class="status">Nhập từ khóa để tìm sản phẩm.</p>
-      <div id="grid" class="grid"></div>
-      <div class="more"><button id="moreBtn" class="ghost" hidden>Xem thêm</button></div>
+    <main class="wrap main">
+      <!-- ---------- KHÁM PHÁ ---------- -->
+      <section id="view-discover" class="view" data-view="discover">
+        <div class="hero">
+          <div class="hero-top">
+            <div>
+              <p class="greet" id="greet">Xin chào</p>
+              <h1>Hôm nay bạn muốn chia sẻ gì?</h1>
+            </div>
+            <div class="streak" id="streak" hidden></div>
+          </div>
+          <form id="searchForm" class="searchbar" role="search">
+            <i data-icon="search"></i>
+            <input id="q" type="search" placeholder="Tìm sản phẩm: tai nghe, áo thun, kem chống nắng…" autocomplete="off" enterkeyhint="search" />
+            <select id="sort" aria-label="Sắp xếp">
+              <option value="relevance">Liên quan</option>
+              <option value="commission">Hoa hồng cao</option>
+              <option value="sales">Bán chạy</option>
+              <option value="price_asc">Giá thấp → cao</option>
+              <option value="price_desc">Giá cao → thấp</option>
+            </select>
+            <button type="submit" class="btn accent">Tìm</button>
+          </form>
+          <div class="chips recent" id="recentChips"></div>
+        </div>
+
+        <div class="stats" id="stats">
+          <div class="stat"><span class="stat-ico teal"><i data-icon="link"></i></span><div><b data-stat="today">0</b><span>Link hôm nay</span></div></div>
+          <div class="stat"><span class="stat-ico blue"><i data-icon="chart"></i></span><div><b data-stat="week">0</b><span>7 ngày qua</span></div></div>
+          <div class="stat"><span class="stat-ico violet"><i data-icon="stack"></i></span><div><b data-stat="total">0</b><span>Tổng số link</span></div></div>
+          <div class="stat" title="Tổng hoa hồng nếu mỗi link bạn tạo ra được 1 đơn"><span class="stat-ico amber"><i data-icon="coin"></i></span><div><b data-stat="potential">0₫</b><span>Hoa hồng tiềm năng</span></div></div>
+        </div>
+
+        <div class="cats" id="cats"></div>
+
+        <div class="section-head">
+          <h2 id="resultTitle">🔥 Gợi ý hoa hồng cao hôm nay</h2>
+          <span id="status" class="muted small"></span>
+        </div>
+        <div id="grid" class="grid"></div>
+        <div class="more"><button id="moreBtn" class="btn ghost" hidden>Xem thêm sản phẩm</button></div>
+      </section>
+
+      <!-- ---------- YÊU THÍCH ---------- -->
+      <section id="view-favorites" class="view" data-view="favorites" hidden>
+        <div class="page-head">
+          <div><h1>Yêu thích</h1><p class="muted">Sản phẩm bạn đã lưu để tạo link sau.</p></div>
+        </div>
+        <div id="favGrid" class="grid"></div>
+      </section>
+
+      <!-- ---------- LỊCH SỬ ---------- -->
+      <section id="view-history" class="view" data-view="history" hidden>
+        <div class="page-head">
+          <div><h1>Lịch sử link <span class="muted" id="historyTotal"></span></h1><p class="muted">Đồng bộ trên mọi thiết bị của bạn.</p></div>
+          <label class="filter"><i data-icon="search"></i><input id="historyFilter" type="search" placeholder="Lọc theo tên, sub ID…" /></label>
+        </div>
+        <div id="historyList" class="history"></div>
+        <div class="more"><button id="historyMore" type="button" class="btn ghost" hidden>Xem thêm</button></div>
+      </section>
     </main>
+
+    <!-- Thanh điều hướng dưới (điện thoại) -->
+    <nav class="bottomnav" aria-label="Điều hướng">
+      <a href="#discover" data-view="discover"><i data-icon="compass"></i><span>Khám phá</span></a>
+      <a href="#favorites" data-view="favorites"><i data-icon="heart"></i><span>Yêu thích</span><em class="count" id="favCountBottom"></em></a>
+      <a href="#history" data-view="history"><i data-icon="clock"></i><span>Lịch sử</span></a>
+      <button type="button" id="userBtnBottom"><i data-icon="user"></i><span>Tài khoản</span></button>
+    </nav>
   </div>
 
-  <!-- Popup xác nhận / kết quả -->
-  <dialog id="modal">
+  <!-- Popup sản phẩm / tạo link -->
+  <dialog id="modal" class="sheet">
     <form method="dialog" class="modal">
-      <button class="close" value="cancel" aria-label="Đóng">×</button>
+      <button class="close" value="cancel" aria-label="Đóng"><i data-icon="x"></i></button>
       <div id="modalBody"></div>
     </form>
   </dialog>
 
-  <!-- Lịch sử -->
-  <dialog id="historyModal">
-    <form method="dialog" class="modal">
-      <button class="close" value="cancel" aria-label="Đóng">×</button>
-      <h2>Lịch sử link <small id="historyTotal" class="muted"></small></h2>
-      <div id="historyList" class="history"></div>
-      <div class="more"><button id="historyMore" type="button" class="ghost" hidden>Xem thêm</button></div>
-    </form>
-  </dialog>
-
   <!-- Tài khoản -->
-  <dialog id="accountModal">
+  <dialog id="accountModal" class="sheet">
     <form method="dialog" class="modal">
-      <button class="close" value="cancel" aria-label="Đóng">×</button>
-      <h2>Tài khoản</h2>
-      <p id="accountInfo" class="muted"></p>
+      <button class="close" value="cancel" aria-label="Đóng"><i data-icon="x"></i></button>
+      <div class="acc-head">
+        <span class="avatar lg" id="accAvatar"></span>
+        <div><h2 id="accPhone"></h2><p id="accountInfo" class="muted small"></p></div>
+      </div>
       <h3 class="sub">Thiết bị đang đăng nhập <small id="deviceCount" class="muted"></small></h3>
       <div id="deviceList" class="devices"></div>
     </form>
+    <form id="emailForm" class="modal pwform" novalidate>
+      <h3 class="sub">Email lấy lại mật khẩu</h3>
+      <p id="emailNote" class="small muted"></p>
+      <label class="field">Email
+        <span class="input-icon"><i data-icon="mail"></i>
+          <input id="emailInput" type="email" inputmode="email" autocomplete="email" placeholder="ban@gmail.com" required />
+        </span>
+      </label>
+      <label class="field" id="emailPwRow">Mật khẩu hiện tại (để xác nhận)
+        <input id="emailPw" type="password" autocomplete="current-password" />
+      </label>
+      <p id="emailMsg" class="msg" hidden></p>
+      <div class="actions"><button id="emailBtn" type="submit" class="btn primary">Lưu email</button></div>
+    </form>
     <form id="pwForm" class="modal pwform">
-      <h3 id="pwTitle">Đổi mật khẩu</h3>
+      <h3 class="sub" id="pwTitle">Đổi mật khẩu</h3>
       <label class="field" id="oldPwRow">Mật khẩu hiện tại
         <input id="oldPw" type="password" autocomplete="current-password" required />
       </label>
@@ -107,13 +232,13 @@
       </label>
       <p id="pwMsg" class="msg" hidden></p>
       <div class="actions">
-        <button id="logoutBtn" type="button" class="ghost danger">Đăng xuất</button>
-        <button id="pwBtn" type="submit">Đổi mật khẩu</button>
+        <button id="logoutBtn" type="button" class="btn ghost danger"><i data-icon="logout"></i>Đăng xuất</button>
+        <button id="pwBtn" type="submit" class="btn primary">Đổi mật khẩu</button>
       </div>
     </form>
   </dialog>
 
-  <div id="toast" class="toast" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <script src="/app.js"></script>
 </body>
 </html>
