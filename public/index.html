@@ -33,7 +33,7 @@
       <p id="forgotHint" class="muted small">Quên mật khẩu? Liên hệ quản trị viên để đặt lại.</p>
 
       <p id="loginMsg" class="msg" hidden></p>
-      <p class="muted small">Mỗi tài khoản dùng được trên 1 điện thoại và 1 máy tính. Đăng nhập trên thiết bị mới sẽ đăng xuất thiết bị cũ cùng loại. Phiên tự hết hạn lúc 04:00 sáng mỗi ngày.</p>
+      <p class="muted small">Mỗi tài khoản đăng nhập tối đa 2 thiết bị cùng lúc. Đăng nhập thiết bị thứ 3 sẽ đăng xuất thiết bị đăng nhập lâu nhất. Phiên tự hết hạn lúc 04:00 sáng mỗi ngày.</p>
     </div>
   </section>
 
@@ -91,6 +91,8 @@
       <button class="close" value="cancel" aria-label="Đóng">×</button>
       <h2>Tài khoản</h2>
       <p id="accountInfo" class="muted"></p>
+      <h3 class="sub">Thiết bị đang đăng nhập <small id="deviceCount" class="muted"></small></h3>
+      <div id="deviceList" class="devices"></div>
     </form>
     <form id="pwForm" class="modal pwform">
       <h3 id="pwTitle">Đổi mật khẩu</h3>

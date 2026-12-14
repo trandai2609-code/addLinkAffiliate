@@ -84,6 +84,11 @@ dialog::backdrop { background: rgba(15,23,42,.45); }
 .eye { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); padding: 6px 10px; line-height: 0; border-radius: 6px; }
 .eye:hover { color: var(--accent); filter: none; }
 .eye:focus-visible { outline: 2px solid var(--accent); }
+h3.sub { margin: 14px 0 6px; font-size: 15px; }
+.devices { display: flex; flex-direction: column; gap: 6px; }
+.device { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+.dicon { font-size: 20px; text-align: center; }
+.device .t { color: var(--muted); font-size: 12px; }
 .pwform { border-top: 1px solid var(--line); padding-top: 4px; }
 .pwform h3 { margin: 12px 0 4px; font-size: 15px; }
 .block { width: 100%; margin-top: 8px; padding: 11px; }

@@ -46,8 +46,7 @@ async function run() {
   } else {
     db.upsertUser(phone, { passwordHash: undefined, passwordChangedAt: Date.now() });
   }
-  db.deleteSession(phone, 'mobile');
-  db.deleteSession(phone, 'desktop');
+  db.clearSessions(phone);
   db.flush();
   console.log(newPassword
     ? `Đã đặt mật khẩu tạm cho ${phone}. Người dùng nên đổi lại trong mục Tài khoản.`

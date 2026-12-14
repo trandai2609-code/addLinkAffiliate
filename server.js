@@ -50,7 +50,7 @@ const server = http.createServer(async (req, res) => {
         res.setHeader('Set-Cookie', auth.cookieHeader(r.token, r.expiresAt));
         return json(res, 200, {
           phone: r.phone, device: r.type, deviceLabel: auth.DEVICE_LABEL[r.type],
-          expiresAt: r.expiresAt, resetLabel: auth.resetLabel, kickedOther: r.kickedOther,
+          expiresAt: r.expiresAt, resetLabel: auth.resetLabel, kickedOther: r.kickedOther, kicked: r.kicked,
         });
       }
 
@@ -61,7 +61,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       // ===== Cần đăng nhập =====
-      const { phone, type, expiresAt } = auth.authenticate(auth.readToken(req));
+      const { phone, sessionId, type, expiresAt } = auth.authenticate(auth.readToken(req));
 
       if (req.method === 'GET' && p === '/api/me') {
         return json(res, 200, {
@@ -72,7 +72,17 @@ const server = http.createServer(async (req, res) => {
 
       if (req.method === 'POST' && p === '/api/auth/change-password') {
         const { oldPassword, newPassword } = await readJson(req);
-        return json(res, 200, await auth.changePassword(phone, type, oldPassword, newPassword));
+        return json(res, 200, await auth.changePassword(phone, sessionId, oldPassword, newPassword));
+      }
+
+      if (req.method === 'GET' && p === '/api/devices') {
+        return json(res, 200, { max: auth.MAX_DEVICES, items: auth.listDevices(phone, sessionId) });
+      }
+
+      if (req.method === 'POST' && p === '/api/devices/logout') {
+        const { id } = await readJson(req);
+        auth.logoutDevice(phone, sessionId, String(id || ''));
+        return json(res, 200, { ok: true });
       }
 
       if (req.method === 'GET' && p === '/api/search') {

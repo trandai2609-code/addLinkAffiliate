@@ -24,8 +24,11 @@ Mở http://localhost:3000
   node scripts/reset-password.js 0912345678 matkhautam  # đặt mật khẩu tạm
   ```
   Lịch sử link được giữ nguyên.
-- **Mỗi tài khoản tối đa 1 điện thoại + 1 máy tính** cùng lúc (phân biệt theo User-Agent của trình duyệt; máy tính bảng
-  tính là điện thoại). Đăng nhập trên điện thoại mới thì điện thoại cũ bị đăng xuất, máy tính vẫn giữ (và ngược lại).
+- **Mỗi tài khoản tối đa 2 thiết bị cùng lúc**, loại nào cũng được (2 máy tính, 2 điện thoại, hoặc 1 + 1).
+  Đăng nhập thiết bị thứ 3 thì thiết bị đăng nhập lâu nhất bị đăng xuất và được báo lý do. Đổi số lượng bằng
+  `MAX_DEVICES` trong `.env`.
+- Hộp Tài khoản liệt kê các thiết bị đang đăng nhập (vd "iPhone · Safari", "Windows · Chrome") và cho đăng xuất
+  thiết bị kia từ xa. Đổi mật khẩu thì mọi thiết bị khác bị đăng xuất.
 - Phiên được lưu (cookie HttpOnly) nên tắt mở lại trình duyệt vẫn còn đăng nhập, nhưng **mỗi ngày lúc 04:00 sáng
   (giờ VN) mọi phiên hết hạn**, phải đăng nhập lại. Đổi giờ bằng `SESSION_RESET_HOUR` trong `.env`.
   Nếu đang mở web lúc 04:00, trang tự chuyển về màn đăng nhập và báo lý do.

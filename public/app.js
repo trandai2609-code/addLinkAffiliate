@@ -133,7 +133,7 @@ $('#phoneForm').addEventListener('submit', async (e) => {
     setAuthMode('login');
     showApp(r);
     if (reg) toast('Đăng ký thành công');
-    else if (r.kickedOther) toast(`Đã đăng xuất ${r.deviceLabel} cũ của tài khoản này`);
+    else if (r.kickedOther) toast(`Đã đủ 2 thiết bị, đã đăng xuất ${r.kicked.join(', ')}`);
   } catch (err) {
     loginMsg(err.message, true);
     if (/chưa đăng ký/.test(err.message)) setAuthMode('register'), loginMsg(err.message, true);
@@ -154,6 +154,36 @@ $('#userBtn').addEventListener('click', async () => {
   setPwMode(me.hasPassword);
   $('#pwMsg').hidden = true;
   $('#accountModal').showModal();
+  loadDevices();
+});
+
+async function loadDevices() {
+  $('#deviceList').innerHTML = '<p class="muted small">Đang tải…</p>';
+  try {
+    const r = await api('/api/devices');
+    $('#deviceCount').textContent = `(${r.items.length}/${r.max})`;
+    $('#deviceList').innerHTML = r.items.map((d) => `
+      <div class="device">
+        <span class="dicon">${d.type === 'mobile' ? '📱' : '💻'}</span>
+        <div class="dbody">
+          <div>${esc(d.name)} ${d.current ? '<span class="badge">Thiết bị này</span>' : ''}</div>
+          <div class="t">Đăng nhập ${new Date(d.createdAt).toLocaleString('vi-VN')}</div>
+        </div>
+        ${d.current ? '' : `<button type="button" class="ghost sm danger" data-logout="${esc(d.id)}">Đăng xuất</button>`}
+      </div>`).join('');
+  } catch (e) {
+    if (!e.handled) $('#deviceList').innerHTML = `<p class="err small">Lỗi: ${esc(e.message)}</p>`;
+  }
+}
+
+$('#deviceList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-logout]');
+  if (!btn || !confirm('Đăng xuất thiết bị này?')) return;
+  try {
+    await api('/api/devices/logout', { body: { id: btn.dataset.logout } });
+    toast('Đã đăng xuất thiết bị');
+    loadDevices();
+  } catch (err) { if (!err.handled) toast('Lỗi: ' + err.message); }
 });
 
 // Tài khoản chưa có mật khẩu (tạo trước khi có tính năng này): "Đặt mật khẩu", không hỏi mật khẩu hiện tại
@@ -173,7 +203,8 @@ $('#pwForm').addEventListener('submit', async (e) => {
   try {
     const r = await api('/api/auth/change-password', { body: { oldPassword: $('#oldPw').value, newPassword: $('#newPw').value } });
     $('#pwForm').reset();
-    msg('Đã lưu mật khẩu mới.' + (r.loggedOutOther ? ' Thiết bị còn lại đã bị đăng xuất.' : ''));
+    msg('Đã lưu mật khẩu mới.' + (r.loggedOutOthers ? ' Các thiết bị khác đã bị đăng xuất.' : ''));
+    loadDevices();
     busy(btn, false);
     setPwMode(true);
   } catch (err) {
