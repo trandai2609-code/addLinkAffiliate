@@ -13,7 +13,7 @@ Mở http://localhost:3000
   Khi có key, đối chiếu tên field trong `lib/shopee.js` với tài liệu Open API trong trang affiliate.
 
 ## Đăng nhập bằng số điện thoại
-- **Đăng ký**: số điện thoại VN + mật khẩu (ít nhất 6 ký tự). **Đăng nhập**: số + mật khẩu. Không dùng OTP.
+- **Đăng ký**: số điện thoại VN + mật khẩu (ít nhất 5 ký tự). **Đăng nhập**: số + mật khẩu. Không dùng OTP.
 - Mật khẩu lưu dạng băm scrypt có salt, không lưu mật khẩu gốc.
 - Sai mật khẩu 5 lần liên tiếp thì số đó bị khóa đăng nhập 15 phút.
 - **Đổi mật khẩu**: bấm số điện thoại ở góc trên, mở hộp Tài khoản. Đổi xong thì thiết bị còn lại bị đăng xuất.

@@ -76,7 +76,7 @@ function setAuthMode(mode) {
   $('#confirmRow').hidden = !reg;
   $('#password2').required = reg;
   $('#password').autocomplete = reg ? 'new-password' : 'current-password';
-  $('#password').placeholder = reg ? 'Ít nhất 6 ký tự' : '';
+  $('#password').placeholder = reg ? 'Ít nhất 5 ký tự' : '';
   $('#loginBtn').textContent = reg ? 'Đăng ký' : 'Đăng nhập';
   $('#forgotHint').hidden = reg;
   loginMsg('');
