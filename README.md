@@ -24,8 +24,8 @@ Mở http://localhost:3000
   node scripts/reset-password.js 0912345678 matkhautam  # đặt mật khẩu tạm
   ```
   Lịch sử link được giữ nguyên.
-- **Mỗi tài khoản tối đa 2 thiết bị cùng lúc**, loại nào cũng được (2 máy tính, 2 điện thoại, hoặc 1 + 1).
-  Đăng nhập thiết bị thứ 3 thì thiết bị đăng nhập lâu nhất bị đăng xuất và được báo lý do. Đổi số lượng bằng
+- **Mỗi tài khoản tối đa 4 thiết bị cùng lúc**, loại nào cũng được (máy tính, điện thoại, máy tính bảng).
+  Đăng nhập thiết bị thứ 5 trở đi thì thiết bị đăng nhập lâu nhất bị đăng xuất và được báo lý do. Đổi số lượng bằng
   `MAX_DEVICES` trong `.env`.
 - Hộp Tài khoản liệt kê các thiết bị đang đăng nhập (vd "iPhone · Safari", "Windows · Chrome") và cho đăng xuất
   thiết bị kia từ xa. Đổi mật khẩu thì mọi thiết bị khác bị đăng xuất.

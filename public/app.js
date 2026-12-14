@@ -133,7 +133,7 @@ $('#phoneForm').addEventListener('submit', async (e) => {
     setAuthMode('login');
     showApp(r);
     if (reg) toast('Đăng ký thành công');
-    else if (r.kickedOther) toast(`Đã đủ 2 thiết bị, đã đăng xuất ${r.kicked.join(', ')}`);
+    else if (r.kickedOther) toast(`Đã đủ số thiết bị tối đa, đã đăng xuất ${r.kicked.join(', ')}`);
   } catch (err) {
     loginMsg(err.message, true);
     if (/chưa đăng ký/.test(err.message)) setAuthMode('register'), loginMsg(err.message, true);
@@ -224,10 +224,14 @@ $('#logoutBtn').addEventListener('click', async () => {
 
 // Khởi động: kiểm tra phiên hiện tại
 (async () => {
-  fetch('/api/status').then((r) => r.json()).then(({ mode }) => {
+  fetch('/api/status').then((r) => r.json()).then(({ mode, maxDevices, resetLabel }) => {
     const el = $('#mode');
     el.textContent = mode === 'mock' ? 'DỮ LIỆU GIẢ' : 'LIVE';
     el.className = mode;
+    // Câu hướng dẫn theo đúng cấu hình server (MAX_DEVICES, giờ reset)
+    $('#rulesHint').textContent = `Mỗi tài khoản đăng nhập tối đa ${maxDevices} thiết bị cùng lúc. `
+      + `Đăng nhập thiết bị thứ ${maxDevices + 1} sẽ đăng xuất thiết bị đăng nhập lâu nhất. `
+      + `Phiên tự hết hạn lúc ${resetLabel} sáng mỗi ngày.`;
   });
   try { showApp(await api('/api/me')); }
   catch (e) { if (!e.handled) showLogin(''); }

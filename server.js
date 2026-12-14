@@ -41,7 +41,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       // ===== Không cần đăng nhập =====
-      if (p === '/api/status') return json(res, 200, { mode: USE_MOCK ? 'mock' : 'live' });
+      if (p === '/api/status') return json(res, 200, { mode: USE_MOCK ? 'mock' : 'live', maxDevices: auth.MAX_DEVICES, resetLabel: auth.resetLabel });
 
       if (req.method === 'POST' && (p === '/api/auth/login' || p === '/api/auth/register')) {
         const { phone, password } = await readJson(req);
