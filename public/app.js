@@ -49,7 +49,7 @@ function scheduleExpiry(expiresAt) {
 function showApp({ phone, deviceLabel, expiresAt, resetLabel }) {
   state.phone = phone;
   $('#userPhone').textContent = fmtPhone(phone);
-  $('#userBtn').title = `Đăng nhập trên ${deviceLabel}. Phiên tự hết hạn lúc ${resetLabel} sáng ${new Date(expiresAt).toLocaleDateString('vi-VN')}. Bấm để đăng xuất.`;
+  $('#userBtn').title = `Tài khoản (đang dùng trên ${deviceLabel}, phiên hết hạn ${resetLabel} sáng ${new Date(expiresAt).toLocaleDateString('vi-VN')})`;
   scheduleExpiry(expiresAt);
   $('#loginView').hidden = true;
   $('#appView').hidden = false;
@@ -67,24 +67,92 @@ function busy(btn, on, label) {
   else btn.textContent = btn.dataset.label || btn.textContent;
 }
 
+// Chuyển tab Đăng nhập / Đăng ký
+let authMode = 'login';
+function setAuthMode(mode) {
+  authMode = mode;
+  document.querySelectorAll('.tabs [data-mode]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
+  const reg = mode === 'register';
+  $('#confirmRow').hidden = !reg;
+  $('#password2').required = reg;
+  $('#password').autocomplete = reg ? 'new-password' : 'current-password';
+  $('#password').placeholder = reg ? 'Ít nhất 6 ký tự' : '';
+  $('#loginBtn').textContent = reg ? 'Đăng ký' : 'Đăng nhập';
+  $('#forgotHint').hidden = reg;
+  loginMsg('');
+}
+document.querySelectorAll('.tabs [data-mode]').forEach((b) => b.addEventListener('click', () => setAuthMode(b.dataset.mode)));
+document.querySelectorAll('.eye').forEach((b) => b.addEventListener('click', () => {
+  const i = document.getElementById(b.dataset.for);
+  i.type = i.type === 'password' ? 'text' : 'password';
+}));
+
 $('#phoneForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const reg = authMode === 'register';
+  if (reg && $('#password').value !== $('#password2').value) return loginMsg('Hai mật khẩu không khớp.', true);
   const btn = $('#loginBtn');
-  busy(btn, true, 'Đang đăng nhập…');
+  busy(btn, true, reg ? 'Đang đăng ký…' : 'Đang đăng nhập…');
   loginMsg('');
   try {
-    const r = await api('/api/auth/login', { body: { phone: $('#phone').value } });
+    const r = await api(reg ? '/api/auth/register' : '/api/auth/login', {
+      body: { phone: $('#phone').value, password: $('#password').value },
+    });
     localStorage.setItem('last_phone', $('#phone').value.trim());
+    $('#password').value = ''; $('#password2').value = '';
+    setAuthMode('login');
     showApp(r);
-    if (r.kickedOther) toast(`Đã đăng xuất ${r.deviceLabel} cũ của số này`);
+    if (reg) toast('Đăng ký thành công');
+    else if (r.kickedOther) toast(`Đã đăng xuất ${r.deviceLabel} cũ của tài khoản này`);
   } catch (err) {
     loginMsg(err.message, true);
+    if (/chưa đăng ký/.test(err.message)) setAuthMode('register'), loginMsg(err.message, true);
+    if (/đã được đăng ký/.test(err.message)) setAuthMode('login'), loginMsg(err.message, true);
   } finally {
     busy(btn, false);
   }
 });
 
+// ===================== TÀI KHOẢN =====================
 $('#userBtn').addEventListener('click', async () => {
+  const me = await api('/api/me').catch(() => null);
+  if (!me) return;
+  $('#accountInfo').innerHTML = `Số điện thoại: <b>${esc(fmtPhone(me.phone))}</b><br>
+    Đang dùng trên: ${esc(me.deviceLabel)}<br>
+    Phiên hết hạn: ${esc(me.resetLabel)} sáng ${new Date(me.expiresAt).toLocaleDateString('vi-VN')}`;
+  $('#pwForm').reset();
+  setPwMode(me.hasPassword);
+  $('#pwMsg').hidden = true;
+  $('#accountModal').showModal();
+});
+
+// Tài khoản chưa có mật khẩu (tạo trước khi có tính năng này): "Đặt mật khẩu", không hỏi mật khẩu hiện tại
+function setPwMode(hasPassword) {
+  $('#pwTitle').textContent = hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu (tài khoản chưa có mật khẩu)';
+  $('#oldPwRow').hidden = !hasPassword;
+  $('#oldPw').required = hasPassword;
+  $('#pwBtn').textContent = hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu';
+}
+
+$('#pwForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = (t, err) => { $('#pwMsg').hidden = false; $('#pwMsg').textContent = t; $('#pwMsg').className = 'msg ' + (err ? 'err' : 'ok'); };
+  if ($('#newPw').value !== $('#newPw2').value) return msg('Hai mật khẩu mới không khớp.', true);
+  const btn = $('#pwBtn');
+  busy(btn, true, 'Đang đổi…');
+  try {
+    const r = await api('/api/auth/change-password', { body: { oldPassword: $('#oldPw').value, newPassword: $('#newPw').value } });
+    $('#pwForm').reset();
+    msg('Đã lưu mật khẩu mới.' + (r.loggedOutOther ? ' Thiết bị còn lại đã bị đăng xuất.' : ''));
+    busy(btn, false);
+    setPwMode(true);
+  } catch (err) {
+    busy(btn, false);
+    if (!err.handled) msg(err.message, true);
+  }
+});
+
+$('#logoutBtn').addEventListener('click', async () => {
   if (!confirm(`Đăng xuất khỏi ${fmtPhone(state.phone)}?`)) return;
   await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
   state.items = []; $('#grid').innerHTML = ''; $('#q').value = '';

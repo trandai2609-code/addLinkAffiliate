@@ -43,9 +43,10 @@ const server = http.createServer(async (req, res) => {
       // ===== Không cần đăng nhập =====
       if (p === '/api/status') return json(res, 200, { mode: USE_MOCK ? 'mock' : 'live' });
 
-      if (req.method === 'POST' && p === '/api/auth/login') {
-        const { phone } = await readJson(req);
-        const r = auth.login(phone, req.headers['user-agent']);
+      if (req.method === 'POST' && (p === '/api/auth/login' || p === '/api/auth/register')) {
+        const { phone, password } = await readJson(req);
+        const ua = req.headers['user-agent'];
+        const r = p.endsWith('/register') ? await auth.register(phone, password, ua) : await auth.login(phone, password, ua);
         res.setHeader('Set-Cookie', auth.cookieHeader(r.token, r.expiresAt));
         return json(res, 200, {
           phone: r.phone, device: r.type, deviceLabel: auth.DEVICE_LABEL[r.type],
@@ -63,7 +64,15 @@ const server = http.createServer(async (req, res) => {
       const { phone, type, expiresAt } = auth.authenticate(auth.readToken(req));
 
       if (req.method === 'GET' && p === '/api/me') {
-        return json(res, 200, { phone, device: type, deviceLabel: auth.DEVICE_LABEL[type], expiresAt, resetLabel: auth.resetLabel });
+        return json(res, 200, {
+          phone, device: type, deviceLabel: auth.DEVICE_LABEL[type], expiresAt, resetLabel: auth.resetLabel,
+          hasPassword: !!db.getUser(phone)?.passwordHash,
+        });
+      }
+
+      if (req.method === 'POST' && p === '/api/auth/change-password') {
+        const { oldPassword, newPassword } = await readJson(req);
+        return json(res, 200, await auth.changePassword(phone, type, oldPassword, newPassword));
       }
 
       if (req.method === 'GET' && p === '/api/search') {

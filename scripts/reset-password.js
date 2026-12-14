@@ -1,0 +1,56 @@
+// Đặt lại mật khẩu cho người dùng quên mật khẩu (dành cho quản trị viên).
+//
+//   node scripts/reset-password.js 0912345678            -> xóa mật khẩu; người dùng vào "Đăng ký" để đặt mật khẩu mới
+//   node scripts/reset-password.js 0912345678 matkhau123 -> đặt mật khẩu tạm, báo lại cho người dùng
+//
+// Lịch sử link được giữ nguyên. Mọi thiết bị đang đăng nhập số này sẽ bị đăng xuất.
+// PHẢI DỪNG SERVER trước khi chạy, vì server giữ dữ liệu trong bộ nhớ và sẽ ghi đè.
+const fs = require('fs');
+const net = require('net');
+const path = require('path');
+
+// Đọc .env để dùng đúng DATA_DIR / PORT như server
+const envFile = path.join(__dirname, '..', '.env');
+if (fs.existsSync(envFile)) {
+  for (const line of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  }
+}
+
+const [rawPhone, newPassword] = process.argv.slice(2);
+if (!rawPhone) {
+  console.log('Cách dùng: node scripts/reset-password.js <số điện thoại> [mật khẩu tạm]');
+  process.exit(1);
+}
+
+const port = Number(process.env.PORT) || 3000;
+const sock = net.connect(port, '127.0.0.1');
+sock.on('connect', () => {
+  sock.destroy();
+  console.error(`Server đang chạy ở cổng ${port}. Hãy dừng server rồi chạy lại lệnh này.`);
+  process.exit(1);
+});
+sock.on('error', () => run().catch((e) => { console.error(e.message); process.exit(1); }));
+
+async function run() {
+  const db = require('../lib/db');
+  const auth = require('../lib/auth');
+  const phone = auth.normalizePhone(rawPhone);
+  if (!phone) throw new Error('Số điện thoại không hợp lệ.');
+  if (!db.getUser(phone)) throw new Error(`Không có tài khoản ${phone}.`);
+
+  if (newPassword) {
+    if (newPassword.length < auth.MIN_PASSWORD) throw new Error(`Mật khẩu phải có ít nhất ${auth.MIN_PASSWORD} ký tự.`);
+    db.upsertUser(phone, { passwordHash: await auth.hashPassword(newPassword), passwordChangedAt: Date.now() });
+  } else {
+    db.upsertUser(phone, { passwordHash: undefined, passwordChangedAt: Date.now() });
+  }
+  db.deleteSession(phone, 'mobile');
+  db.deleteSession(phone, 'desktop');
+  db.flush();
+  console.log(newPassword
+    ? `Đã đặt mật khẩu tạm cho ${phone}. Người dùng nên đổi lại trong mục Tài khoản.`
+    : `Đã xóa mật khẩu của ${phone}. Người dùng vào tab "Đăng ký" để đặt mật khẩu mới (lịch sử link vẫn giữ).`);
+  process.exit(0);
+}

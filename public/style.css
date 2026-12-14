@@ -76,6 +76,14 @@ dialog::backdrop { background: rgba(15,23,42,.45); }
 .login-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 28px 24px; width: min(380px, 100%); box-shadow: 0 10px 30px rgba(0,0,0,.06); }
 .login-card .brand { font-size: 26px; margin-bottom: 4px; }
 .login-card .field input { font-size: 16px; padding: 11px 12px; }
+.tabs { display: flex; border-bottom: 1px solid var(--line); margin: 14px 0 6px; }
+.tabs button { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: 8px; font-weight: 600; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.pw { position: relative; display: block; }
+.pw input { padding-right: 40px !important; }
+.eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); margin-top: 2px; background: none; border: none; color: var(--muted); padding: 4px 8px; }
+.pwform { border-top: 1px solid var(--line); padding-top: 4px; }
+.pwform h3 { margin: 12px 0 4px; font-size: 15px; }
 .block { width: 100%; margin-top: 8px; padding: 11px; }
 .msg { font-size: 14px; margin: 12px 0 0; }
 .login a { color: var(--accent); }

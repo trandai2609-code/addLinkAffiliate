@@ -13,15 +13,30 @@
       <div class="brand">Link<span>Deal</span></div>
       <p class="muted">Đăng nhập bằng số điện thoại để tạo và lưu link affiliate.</p>
 
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-mode="login" aria-selected="true">Đăng nhập</button>
+        <button type="button" role="tab" data-mode="register" aria-selected="false">Đăng ký</button>
+      </div>
+
       <form id="phoneForm">
         <label class="field">Số điện thoại
-          <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0912 345 678" required />
+          <input id="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="0912 345 678" required />
+        </label>
+        <label class="field">Mật khẩu
+          <span class="pw">
+            <input id="password" type="password" autocomplete="current-password" minlength="6" required />
+            <button type="button" class="eye" data-for="password" aria-label="Hiện mật khẩu">👁</button>
+          </span>
+        </label>
+        <label class="field" id="confirmRow" hidden>Nhập lại mật khẩu
+          <input id="password2" type="password" autocomplete="new-password" minlength="6" />
         </label>
         <button id="loginBtn" type="submit" class="block">Đăng nhập</button>
       </form>
+      <p id="forgotHint" class="muted small">Quên mật khẩu? Liên hệ quản trị viên để đặt lại.</p>
 
       <p id="loginMsg" class="msg" hidden></p>
-      <p class="muted small">Mỗi số dùng được trên 1 điện thoại và 1 máy tính. Đăng nhập trên thiết bị mới sẽ đăng xuất thiết bị cũ cùng loại. Phiên tự hết hạn lúc 04:00 sáng mỗi ngày.</p>
+      <p class="muted small">Mỗi tài khoản dùng được trên 1 điện thoại và 1 máy tính. Đăng nhập trên thiết bị mới sẽ đăng xuất thiết bị cũ cùng loại. Phiên tự hết hạn lúc 04:00 sáng mỗi ngày.</p>
     </div>
   </section>
 
@@ -43,7 +58,7 @@
         </form>
         <div class="user">
           <button id="historyBtn" class="ghost" type="button">Lịch sử link</button>
-          <button id="userBtn" class="ghost" type="button" title="Đăng xuất"><span id="userPhone"></span> ⎋</button>
+          <button id="userBtn" class="ghost" type="button" title="Tài khoản"><span id="userPhone"></span> ▾</button>
         </div>
       </div>
     </header>
@@ -70,6 +85,32 @@
       <h2>Lịch sử link <small id="historyTotal" class="muted"></small></h2>
       <div id="historyList" class="history"></div>
       <div class="more"><button id="historyMore" type="button" class="ghost" hidden>Xem thêm</button></div>
+    </form>
+  </dialog>
+
+  <!-- Tài khoản -->
+  <dialog id="accountModal">
+    <form method="dialog" class="modal">
+      <button class="close" value="cancel" aria-label="Đóng">×</button>
+      <h2>Tài khoản</h2>
+      <p id="accountInfo" class="muted"></p>
+    </form>
+    <form id="pwForm" class="modal pwform">
+      <h3 id="pwTitle">Đổi mật khẩu</h3>
+      <label class="field" id="oldPwRow">Mật khẩu hiện tại
+        <input id="oldPw" type="password" autocomplete="current-password" required />
+      </label>
+      <label class="field">Mật khẩu mới (ít nhất 6 ký tự)
+        <input id="newPw" type="password" autocomplete="new-password" minlength="6" required />
+      </label>
+      <label class="field">Nhập lại mật khẩu mới
+        <input id="newPw2" type="password" autocomplete="new-password" minlength="6" required />
+      </label>
+      <p id="pwMsg" class="msg" hidden></p>
+      <div class="actions">
+        <button id="logoutBtn" type="button" class="ghost danger">Đăng xuất</button>
+        <button id="pwBtn" type="submit">Đổi mật khẩu</button>
+      </div>
     </form>
   </dialog>
 
