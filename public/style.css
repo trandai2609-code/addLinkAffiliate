@@ -67,4 +67,23 @@ dialog::backdrop { background: rgba(15,23,42,.45); }
 .skeleton { background: #fff; border-radius: 10px; height: 290px; border: 1px solid var(--line); animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .5; } }
 
+/* Điện thoại */
+@media (max-width: 640px) {
+  .top .wrap { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+  .brand { flex: 1; font-size: 18px; }
+  #historyBtn { padding: 6px 10px; font-size: 13px; }
+  .search { order: 3; flex-basis: 100%; min-width: 0; flex-wrap: wrap; }
+  .search input { flex: 1 1 100%; font-size: 16px; } /* 16px để iPhone không tự zoom */
+  .search select { flex: 1; height: 40px; font-size: 14px; }
+  .search button { flex: 0 0 auto; }
+  .grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .card .info { padding: 8px; }
+  .card .name { font-size: 13px; }
+  .status { font-size: 13px; margin: 12px 0; }
+  dialog { width: 100vw; max-width: 100vw; margin: auto auto 0; border-radius: 14px 14px 0 0; }
+  .actions button, .actions a { flex: 1; }
+  .actions a button { width: 100%; }
+  .linkbox input { font-size: 16px; min-width: 0; }
+}
+
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; z-index: 100; }
