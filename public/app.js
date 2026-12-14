@@ -1,18 +1,144 @@
 const $ = (s) => document.querySelector(s);
-const state = { q: '', sort: 'relevance', page: 1, items: [], loading: false };
-const HISTORY_KEY = 'aff_history';
+const state = { q: '', sort: 'relevance', page: 1, items: [], loading: false, phone: null };
 
 const fmtPrice = (n) => n.toLocaleString('vi-VN') + '₫';
 const fmtSales = (n) => (n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'k' : n);
+const fmtPhone = (p) => (p || '').replace(/^\+84/, '0').replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// Hiển thị chế độ mock / live
-fetch('/api/status').then((r) => r.json()).then(({ mode }) => {
-  const el = $('#mode');
-  el.textContent = mode === 'mock' ? 'DỮ LIỆU GIẢ' : 'LIVE';
-  el.className = mode;
+// Gọi API; tự quay về màn đăng nhập nếu phiên hết hiệu lực
+async function api(path, { method, body } = {}) {
+  method = method || (body !== undefined ? 'POST' : 'GET');
+  const res = await fetch(path, {
+    method,
+    headers: body !== undefined || method === 'POST' ? { 'Content-Type': 'application/json' } : {},
+    body: body !== undefined ? JSON.stringify(body) : method === 'POST' ? '{}' : undefined,
+    credentials: 'same-origin',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && data.code) {
+    showLogin(data.code === 'SESSION_REPLACED' ? data.error : '');
+    throw Object.assign(new Error(data.error), { handled: true });
+  }
+  if (!res.ok) throw new Error(data.error || `Lỗi ${res.status}`);
+  return data;
+}
+
+// ===================== ĐĂNG NHẬP =====================
+let resendTimer;
+function showLogin(message) {
+  state.phone = null;
+  $('#appView').hidden = true;
+  $('#loginView').hidden = false;
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  $('#phoneForm').hidden = false;
+  $('#otpForm').hidden = true;
+  loginMsg(message, true);
+  $('#phone').focus();
+}
+function showApp(phone) {
+  state.phone = phone;
+  $('#userPhone').textContent = fmtPhone(phone);
+  $('#loginView').hidden = true;
+  $('#appView').hidden = false;
+  $('#q').focus();
+}
+function loginMsg(text, isErr) {
+  const el = $('#loginMsg');
+  el.hidden = !text;
+  el.textContent = text || '';
+  el.className = 'msg ' + (isErr ? 'err' : 'ok');
+}
+function busy(btn, on, label) {
+  btn.disabled = on;
+  if (on) { btn.dataset.label = btn.textContent; btn.innerHTML = `<span class="spinner"></span>${label}`; }
+  else btn.textContent = btn.dataset.label || btn.textContent;
+}
+
+async function sendOtp() {
+  const btn = $('#otpForm').hidden ? $('#sendOtpBtn') : $('#resendBtn');
+  busy(btn, true, 'Đang gửi…');
+  loginMsg('');
+  try {
+    const r = await api('/api/auth/request-otp', { body: { phone: $('#phone').value } });
+    $('#otpPhone').textContent = fmtPhone(r.phone);
+    $('#phoneForm').hidden = true;
+    $('#otpForm').hidden = false;
+    $('#devCode').hidden = !r.devCode;
+    if (r.devCode) $('#devCode').innerHTML = `Chế độ thử: SMS không gửi thật. Mã của bạn là <b>${esc(r.devCode)}</b>`;
+    $('#otp').value = '';
+    $('#otp').focus();
+    startResendCountdown(r.resendIn || 60);
+  } catch (e) {
+    loginMsg(e.message, true);
+  } finally {
+    busy(btn, false);
+    if (btn === $('#resendBtn')) btn.disabled = true;
+  }
+}
+function startResendCountdown(sec) {
+  clearInterval(resendTimer);
+  const btn = $('#resendBtn');
+  btn.disabled = true;
+  const tick = () => {
+    btn.textContent = sec > 0 ? `Gửi lại mã (${sec}s)` : 'Gửi lại mã';
+    btn.dataset.label = 'Gửi lại mã';
+    if (sec-- <= 0) { clearInterval(resendTimer); btn.disabled = false; }
+  };
+  tick();
+  resendTimer = setInterval(tick, 1000);
+}
+
+$('#phoneForm').addEventListener('submit', (e) => { e.preventDefault(); sendOtp(); });
+$('#resendBtn').addEventListener('click', sendOtp);
+$('#changePhone').addEventListener('click', (e) => { e.preventDefault(); showLogin(''); });
+$('#otp').addEventListener('input', (e) => {
+  e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+  if (e.target.value.length === 6) $('#otpForm').requestSubmit();
+});
+$('#otpForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('#verifyBtn');
+  busy(btn, true, 'Đang kiểm tra…');
+  try {
+    const r = await api('/api/auth/verify', { body: { phone: $('#phone').value, code: $('#otp').value } });
+    clearInterval(resendTimer);
+    showApp(r.phone);
+    if (r.kickedOther) toast('Đã đăng xuất phiên trên thiết bị khác');
+  } catch (err) {
+    loginMsg(err.message, true);
+    $('#otp').select();
+  } finally {
+    busy(btn, false);
+  }
 });
 
+$('#userBtn').addEventListener('click', async () => {
+  if (!confirm(`Đăng xuất khỏi ${fmtPhone(state.phone)}?`)) return;
+  await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+  state.items = []; $('#grid').innerHTML = ''; $('#q').value = '';
+  $('#status').textContent = 'Nhập từ khóa để tìm sản phẩm.';
+  $('#moreBtn').hidden = true;
+  showLogin('');
+});
+
+// Khởi động: kiểm tra phiên hiện tại
+(async () => {
+  fetch('/api/status').then((r) => r.json()).then(({ mode }) => {
+    const el = $('#mode');
+    el.textContent = mode === 'mock' ? 'DỮ LIỆU GIẢ' : 'LIVE';
+    el.className = mode;
+  });
+  try { showApp((await api('/api/me')).phone); }
+  catch (e) { if (!e.handled) showLogin(''); }
+})();
+
+// Quay lại tab: kiểm tra phiên còn không (có thể bị đăng nhập ở máy khác)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.phone) api('/api/me').catch(() => {});
+});
+
+// ===================== TÌM KIẾM =====================
 $('#searchForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const q = $('#q').value.trim();
@@ -34,9 +160,7 @@ async function search() {
     $('#moreBtn').hidden = false; $('#moreBtn').disabled = true;
   }
   try {
-    const res = await fetch(`/api/search?q=${encodeURIComponent(state.q)}&page=${state.page}&sort=${state.sort}`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
+    const data = await api(`/api/search?q=${encodeURIComponent(state.q)}&page=${state.page}&sort=${state.sort}`);
     state.items.push(...data.items);
     render();
     $('#status').textContent = state.items.length
@@ -44,7 +168,7 @@ async function search() {
       : `Không có sản phẩm nào cho “${state.q}”.`;
     $('#moreBtn').hidden = !data.hasNextPage;
   } catch (err) {
-    $('#status').innerHTML = `<span class="err">Lỗi: ${esc(err.message)}</span>`;
+    if (!err.handled) $('#status').innerHTML = `<span class="err">Lỗi: ${esc(err.message)}</span>`;
     if (state.page === 1) $('#grid').innerHTML = '';
   } finally {
     state.loading = false;
@@ -70,7 +194,7 @@ $('#grid').addEventListener('click', (e) => {
   if (card) openConfirm(state.items[card.dataset.i]);
 });
 
-// ===== Popup =====
+// ===================== POPUP TẠO LINK =====================
 function productHeader(p) {
   return `<div class="prod">
     <img src="${esc(p.image)}" alt="" />
@@ -102,20 +226,15 @@ async function createLink(p) {
   const btn = $('#confirmBtn');
   const subId = $('#subId').value.trim();
   localStorage.setItem('aff_subid', subId);
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span>Đang tạo…';
+  busy(btn, true, 'Đang tạo…');
   try {
-    const res = await fetch('/api/link', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: p.productLink, subId }),
+    const data = await api('/api/link', {
+      body: { url: p.productLink, subId, product: { name: p.name, price: p.price, commissionRate: p.commissionRate, image: p.image } },
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
-    saveHistory({ name: p.name, link: data.shortLink, subId, t: Date.now() });
     showResult(p, data.shortLink);
   } catch (err) {
-    btn.disabled = false;
+    if (err.handled) return;
+    busy(btn, false);
     btn.textContent = 'Thử lại';
     toast('Lỗi: ' + err.message);
   }
@@ -129,6 +248,7 @@ function showResult(p, link) {
       <input id="linkOut" readonly value="${esc(link)}" />
       <button id="copyBtn" type="button">Copy</button>
     </div>
+    <p class="muted small">Đã lưu vào lịch sử của ${esc(fmtPhone(state.phone))}.</p>
     <div class="actions">
       <a href="${esc(link)}" target="_blank" rel="noopener"><button class="ghost" type="button">Mở link</button></a>
       <button value="cancel">Xong</button>
@@ -139,26 +259,68 @@ function showResult(p, link) {
 
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); }
-  catch { $('#linkOut')?.select(); document.execCommand('copy'); }
+  catch { const i = document.createElement('textarea'); i.value = text; document.body.append(i); i.select(); document.execCommand('copy'); i.remove(); }
   toast('Đã copy link');
 }
 
-// ===== Lịch sử =====
-function getHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch { return []; } }
-function saveHistory(entry) {
-  const list = [entry, ...getHistory().filter((h) => h.link !== entry.link)].slice(0, 100);
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+// ===================== LỊCH SỬ (lưu trên server) =====================
+const hist = { offset: 0, items: [] };
+
+$('#historyBtn').addEventListener('click', async () => {
+  Object.assign(hist, { offset: 0, items: [] });
+  $('#historyList').innerHTML = '<p class="status">Đang tải…</p>';
+  $('#historyTotal').textContent = '';
+  $('#historyMore').hidden = true;
+  $('#historyModal').showModal();
+  loadHistory();
+});
+$('#historyMore').addEventListener('click', loadHistory);
+
+async function loadHistory() {
+  try {
+    const r = await api(`/api/links?offset=${hist.offset}&limit=30`);
+    hist.items.push(...r.items);
+    hist.offset += r.items.length;
+    $('#historyTotal').textContent = r.total ? `(${r.total})` : '';
+    $('#historyMore').hidden = hist.offset >= r.total;
+    renderHistory();
+  } catch (e) {
+    if (!e.handled) $('#historyList').innerHTML = `<p class="err">Lỗi: ${esc(e.message)}</p>`;
+  }
 }
-$('#historyBtn').addEventListener('click', () => {
-  const list = getHistory();
-  $('#historyList').innerHTML = list.length
-    ? list.map((h) => `<div class="hist">
-        <div>${esc(h.name)}</div>
-        <a href="${esc(h.link)}" target="_blank" rel="noopener">${esc(h.link)}</a>
-        <div class="t">${new Date(h.t).toLocaleString('vi-VN')}${h.subId ? ' · ' + esc(h.subId) : ''}</div>
+
+function renderHistory() {
+  $('#historyList').innerHTML = hist.items.length
+    ? hist.items.map((h) => `<div class="hist" data-id="${esc(h.id)}">
+        ${h.image ? `<img src="${esc(h.image)}" alt="" />` : '<div></div>'}
+        <div class="hbody">
+          <div class="hname">${esc(h.name || h.productLink)}</div>
+          <a href="${esc(h.shortLink)}" target="_blank" rel="noopener">${esc(h.shortLink)}</a>
+          <div class="t">${new Date(h.createdAt).toLocaleString('vi-VN')}${h.subId ? ' · ' + esc(h.subId) : ''}</div>
+        </div>
+        <div class="hact">
+          <button type="button" class="ghost sm" data-act="copy">Copy</button>
+          <button type="button" class="ghost sm danger" data-act="del" title="Xóa">✕</button>
+        </div>
       </div>`).join('')
     : '<p class="status">Chưa có link nào.</p>';
-  $('#historyModal').showModal();
+}
+
+$('#historyList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const row = btn.closest('.hist');
+  const item = hist.items.find((h) => h.id === row.dataset.id);
+  if (btn.dataset.act === 'copy') return copy(item.shortLink);
+  if (!confirm('Xóa link này khỏi lịch sử?')) return;
+  try {
+    await api(`/api/links/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+    hist.items = hist.items.filter((h) => h !== item);
+    hist.offset--;
+    const total = Number(($('#historyTotal').textContent.match(/\d+/) || [0])[0]) - 1;
+    $('#historyTotal').textContent = total > 0 ? `(${total})` : '';
+    renderHistory();
+  } catch (err) { if (!err.handled) toast('Lỗi: ' + err.message); }
 });
 
 let toastTimer;
@@ -166,5 +328,5 @@ function toast(msg) {
   const el = $('#toast');
   el.textContent = msg; el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (el.hidden = true), 2000);
+  toastTimer = setTimeout(() => (el.hidden = true), 2500);
 }

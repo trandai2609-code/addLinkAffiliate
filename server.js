@@ -2,12 +2,16 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 loadEnv(path.join(__dirname, '.env'));
 
 const PORT = Number(process.env.PORT) || 3000;
 const USE_MOCK = !(process.env.SHOPEE_APP_ID && process.env.SHOPEE_SECRET) || process.env.USE_MOCK === '1';
 const provider = USE_MOCK ? require('./lib/mock') : require('./lib/shopee');
+const auth = require('./lib/auth');
+const db = require('./lib/db');
+const sms = require('./lib/sms');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
@@ -28,12 +32,43 @@ function rateLimited(ip) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
+  const p = url.pathname;
   try {
-    if (url.pathname.startsWith('/api/')) {
+    if (p.startsWith('/api/')) {
       if (rateLimited(req.socket.remoteAddress)) return json(res, 429, { error: 'Quá nhiều yêu cầu, thử lại sau 1 phút.' });
+      // Chặn gửi form từ trang khác: mọi POST phải là JSON
+      if (req.method === 'POST' && !String(req.headers['content-type']).startsWith('application/json')) {
+        return json(res, 415, { error: 'Yêu cầu không hợp lệ.' });
+      }
 
-      if (req.method === 'GET' && url.pathname === '/api/search') {
-        const q = (url.searchParams.get('q') || '').trim();
+      // ===== Không cần đăng nhập =====
+      if (p === '/api/status') return json(res, 200, { mode: USE_MOCK ? 'mock' : 'live', smsMock: sms.isMock });
+
+      if (req.method === 'POST' && p === '/api/auth/request-otp') {
+        const { phone } = await readJson(req);
+        return json(res, 200, await auth.requestOtp(phone));
+      }
+
+      if (req.method === 'POST' && p === '/api/auth/verify') {
+        const { phone, code } = await readJson(req);
+        const r = auth.verifyOtp(phone, code, req.headers['user-agent']);
+        res.setHeader('Set-Cookie', auth.cookieHeader(r.token));
+        return json(res, 200, { phone: r.phone, kickedOther: r.kickedOther });
+      }
+
+      if (req.method === 'POST' && p === '/api/auth/logout') {
+        auth.logout(auth.readToken(req));
+        res.setHeader('Set-Cookie', auth.cookieHeader(null));
+        return json(res, 200, { ok: true });
+      }
+
+      // ===== Cần đăng nhập =====
+      const phone = auth.authenticate(auth.readToken(req));
+
+      if (req.method === 'GET' && p === '/api/me') return json(res, 200, { phone });
+
+      if (req.method === 'GET' && p === '/api/search') {
+        const q = (url.searchParams.get('q') || '').trim().slice(0, 100);
         const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
         const sort = url.searchParams.get('sort') || 'relevance';
         if (!q) return json(res, 400, { error: 'Thiếu từ khóa.' });
@@ -45,47 +80,71 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, data);
       }
 
-      if (req.method === 'POST' && url.pathname === '/api/link') {
+      if (req.method === 'POST' && p === '/api/link') {
         const body = await readJson(req);
         if (!body.url || !/^https:\/\/([a-z0-9-]+\.)*shopee\.vn\//i.test(body.url)) {
           return json(res, 400, { error: 'Link sản phẩm không hợp lệ.' });
         }
         const subId = String(body.subId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 50);
         const shortLink = await provider.generateShortLink({ originUrl: body.url, subIds: subId ? [subId] : [] });
-        return json(res, 200, { shortLink });
+        const pr = body.product || {};
+        const entry = {
+          id: crypto.randomUUID(),
+          shortLink,
+          productLink: body.url,
+          name: String(pr.name || '').slice(0, 200),
+          price: Number(pr.price) || 0,
+          commissionRate: Number(pr.commissionRate) || 0,
+          image: typeof pr.image === 'string' && pr.image.length < 4000 ? pr.image : '',
+          subId,
+          createdAt: Date.now(),
+        };
+        db.addLink(phone, entry);
+        return json(res, 200, { shortLink, entry });
       }
 
-      if (url.pathname === '/api/status') return json(res, 200, { mode: USE_MOCK ? 'mock' : 'live' });
+      if (req.method === 'GET' && p === '/api/links') {
+        const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
+        const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 50));
+        return json(res, 200, db.listLinks(phone, { offset, limit }));
+      }
+
+      if (req.method === 'DELETE' && p.startsWith('/api/links/')) {
+        const ok = db.deleteLink(phone, decodeURIComponent(p.slice('/api/links/'.length)));
+        return json(res, ok ? 200 : 404, ok ? { ok: true } : { error: 'Không tìm thấy link.' });
+      }
+
       return json(res, 404, { error: 'Không tìm thấy.' });
     }
 
     // File tĩnh
-    let file = path.normalize(path.join(PUBLIC_DIR, url.pathname === '/' ? 'index.html' : url.pathname));
+    const file = path.normalize(path.join(PUBLIC_DIR, p === '/' ? 'index.html' : p));
     if (!file.startsWith(PUBLIC_DIR)) return json(res, 403, { error: 'Forbidden' });
     fs.readFile(file, (err, buf) => {
       if (err) return json(res, 404, { error: 'Không tìm thấy.' });
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
       res.end(buf);
     });
   } catch (e) {
+    if (e instanceof auth.AuthError) return json(res, e.status, { error: e.message, code: e.code });
     console.error(e);
     json(res, 502, { error: e.message || 'Lỗi máy chủ.' });
   }
 });
 
 server.listen(PORT, () => {
-  console.log(`Chạy tại http://localhost:${PORT}  (chế độ: ${USE_MOCK ? 'DỮ LIỆU GIẢ' : 'SHOPEE API THẬT'})`);
+  console.log(`Chạy tại http://localhost:${PORT}  (sản phẩm: ${USE_MOCK ? 'DỮ LIỆU GIẢ' : 'SHOPEE API THẬT'}, SMS: ${sms.isMock ? 'GIẢ' : 'THẬT'})`);
 });
 
 function json(res, status, data) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(data));
 }
 
 function readJson(req) {
   return new Promise((resolve, reject) => {
     let raw = '';
-    req.on('data', (c) => { raw += c; if (raw.length > 10_000) req.destroy(); });
+    req.on('data', (c) => { raw += c; if (raw.length > 20_000) req.destroy(); });
     req.on('end', () => { try { resolve(JSON.parse(raw || '{}')); } catch { reject(new Error('JSON không hợp lệ.')); } });
     req.on('error', reject);
   });

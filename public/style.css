@@ -67,11 +67,39 @@ dialog::backdrop { background: rgba(15,23,42,.45); }
 .skeleton { background: #fff; border-radius: 10px; height: 290px; border: 1px solid var(--line); animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .5; } }
 
+[hidden] { display: none !important; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; margin: 8px 0 0; }
+
+/* Đăng nhập */
+.login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.login-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 28px 24px; width: min(380px, 100%); box-shadow: 0 10px 30px rgba(0,0,0,.06); }
+.login-card .brand { font-size: 26px; margin-bottom: 4px; }
+.login-card .field input { font-size: 16px; padding: 11px 12px; }
+#otp { letter-spacing: 8px; text-align: center; font-size: 22px; font-variant-numeric: tabular-nums; }
+.block { width: 100%; margin-top: 8px; padding: 11px; }
+.devcode { background: #fef3c7; color: #92400e; padding: 8px 10px; border-radius: 8px; font-size: 13px; }
+.msg { font-size: 14px; margin: 12px 0 0; }
+.login a { color: var(--accent); }
+
+.user { display: flex; gap: 8px; }
+#userBtn { white-space: nowrap; }
+
+/* Lịch sử */
+.history { max-height: 60vh; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+.hist { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; }
+.hist img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; }
+.hbody { min-width: 0; }
+.hname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hact { display: flex; gap: 4px; }
+button.sm { padding: 4px 8px; font-size: 12px; }
+button.danger { color: #b91c1c; border-color: #fca5a5; }
+
 /* Điện thoại */
 @media (max-width: 640px) {
   .top .wrap { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
   .brand { flex: 1; font-size: 18px; }
-  #historyBtn { padding: 6px 10px; font-size: 13px; }
+  #historyBtn, #userBtn { padding: 6px 10px; font-size: 13px; }
   .search { order: 3; flex-basis: 100%; min-width: 0; flex-wrap: wrap; }
   .search input { flex: 1 1 100%; font-size: 16px; } /* 16px để iPhone không tự zoom */
   .search select { flex: 1; height: 40px; font-size: 14px; }

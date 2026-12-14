@@ -7,29 +7,62 @@
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <header class="top">
-    <div class="wrap">
-      <div class="brand">Link<span>Deal</span> <small id="mode"></small></div>
-      <form id="searchForm" class="search" role="search">
-        <input id="q" type="search" placeholder="Tìm sản phẩm, ví dụ: tai nghe bluetooth" autocomplete="off" required />
-        <select id="sort" aria-label="Sắp xếp">
-          <option value="relevance">Liên quan</option>
-          <option value="sales">Bán chạy</option>
-          <option value="commission">Hoa hồng cao</option>
-          <option value="price_asc">Giá thấp → cao</option>
-          <option value="price_desc">Giá cao → thấp</option>
-        </select>
-        <button type="submit">Tìm</button>
-      </form>
-      <button id="historyBtn" class="ghost" type="button">Lịch sử link</button>
-    </div>
-  </header>
+  <!-- ===== Đăng nhập ===== -->
+  <section id="loginView" class="login" hidden>
+    <div class="login-card">
+      <div class="brand">Link<span>Deal</span></div>
+      <p class="muted">Đăng nhập bằng số điện thoại để tạo và lưu link affiliate.</p>
 
-  <main class="wrap">
-    <p id="status" class="status">Nhập từ khóa để tìm sản phẩm.</p>
-    <div id="grid" class="grid"></div>
-    <div class="more"><button id="moreBtn" class="ghost" hidden>Xem thêm</button></div>
-  </main>
+      <form id="phoneForm">
+        <label class="field">Số điện thoại
+          <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0912 345 678" required />
+        </label>
+        <button id="sendOtpBtn" type="submit" class="block">Gửi mã OTP</button>
+      </form>
+
+      <form id="otpForm" hidden>
+        <p class="muted">Đã gửi mã 6 số tới <b id="otpPhone"></b>. <a href="#" id="changePhone">Đổi số</a></p>
+        <p id="devCode" class="devcode" hidden></p>
+        <label class="field">Mã OTP
+          <input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" placeholder="______" required />
+        </label>
+        <button id="verifyBtn" type="submit" class="block">Đăng nhập</button>
+        <button id="resendBtn" type="button" class="ghost block" disabled>Gửi lại mã</button>
+      </form>
+
+      <p id="loginMsg" class="msg" hidden></p>
+    </div>
+  </section>
+
+  <!-- ===== Ứng dụng ===== -->
+  <div id="appView" hidden>
+    <header class="top">
+      <div class="wrap">
+        <div class="brand">Link<span>Deal</span> <small id="mode"></small></div>
+        <form id="searchForm" class="search" role="search">
+          <input id="q" type="search" placeholder="Tìm sản phẩm, ví dụ: tai nghe bluetooth" autocomplete="off" required />
+          <select id="sort" aria-label="Sắp xếp">
+            <option value="relevance">Liên quan</option>
+            <option value="sales">Bán chạy</option>
+            <option value="commission">Hoa hồng cao</option>
+            <option value="price_asc">Giá thấp → cao</option>
+            <option value="price_desc">Giá cao → thấp</option>
+          </select>
+          <button type="submit">Tìm</button>
+        </form>
+        <div class="user">
+          <button id="historyBtn" class="ghost" type="button">Lịch sử link</button>
+          <button id="userBtn" class="ghost" type="button" title="Đăng xuất"><span id="userPhone"></span> ⎋</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <p id="status" class="status">Nhập từ khóa để tìm sản phẩm.</p>
+      <div id="grid" class="grid"></div>
+      <div class="more"><button id="moreBtn" class="ghost" hidden>Xem thêm</button></div>
+    </main>
+  </div>
 
   <!-- Popup xác nhận / kết quả -->
   <dialog id="modal">
@@ -43,8 +76,9 @@
   <dialog id="historyModal">
     <form method="dialog" class="modal">
       <button class="close" value="cancel" aria-label="Đóng">×</button>
-      <h2>Lịch sử link đã tạo</h2>
-      <div id="historyList"></div>
+      <h2>Lịch sử link <small id="historyTotal" class="muted"></small></h2>
+      <div id="historyList" class="history"></div>
+      <div class="more"><button id="historyMore" type="button" class="ghost" hidden>Xem thêm</button></div>
     </form>
   </dialog>
 
