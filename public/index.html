@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tạo link affiliate</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <div class="brand">Link<span>Deal</span> <small id="mode"></small></div>
+      <form id="searchForm" class="search" role="search">
+        <input id="q" type="search" placeholder="Tìm sản phẩm, ví dụ: tai nghe bluetooth" autocomplete="off" required />
+        <select id="sort" aria-label="Sắp xếp">
+          <option value="relevance">Liên quan</option>
+          <option value="sales">Bán chạy</option>
+          <option value="commission">Hoa hồng cao</option>
+          <option value="price_asc">Giá thấp → cao</option>
+          <option value="price_desc">Giá cao → thấp</option>
+        </select>
+        <button type="submit">Tìm</button>
+      </form>
+      <button id="historyBtn" class="ghost" type="button">Lịch sử link</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p id="status" class="status">Nhập từ khóa để tìm sản phẩm.</p>
+    <div id="grid" class="grid"></div>
+    <div class="more"><button id="moreBtn" class="ghost" hidden>Xem thêm</button></div>
+  </main>
+
+  <!-- Popup xác nhận / kết quả -->
+  <dialog id="modal">
+    <form method="dialog" class="modal">
+      <button class="close" value="cancel" aria-label="Đóng">×</button>
+      <div id="modalBody"></div>
+    </form>
+  </dialog>
+
+  <!-- Lịch sử -->
+  <dialog id="historyModal">
+    <form method="dialog" class="modal">
+      <button class="close" value="cancel" aria-label="Đóng">×</button>
+      <h2>Lịch sử link đã tạo</h2>
+      <div id="historyList"></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>
