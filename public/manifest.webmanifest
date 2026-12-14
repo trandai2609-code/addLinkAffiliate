@@ -1,7 +1,7 @@
 {
-  "name": "LinkDeal – Tạo link affiliate",
+  "name": "LinkDeal – Mua sắm được hoàn tiền",
   "short_name": "LinkDeal",
-  "description": "Tìm sản phẩm hoa hồng cao và tạo link affiliate trong 1 chạm.",
+  "description": "Mua sắm Shopee qua LinkDeal để được hoàn tiền mỗi đơn.",
   "start_url": "/#discover",
   "scope": "/",
   "display": "standalone",

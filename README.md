@@ -44,16 +44,26 @@ Mở http://localhost:3000
   Nếu đang mở web lúc 04:00, trang tự chuyển về màn đăng nhập và báo lý do.
 - Lịch sử link lưu trên server theo từng số (tối đa 1000 link/số), xem và xóa được ở nút "Lịch sử link".
 
+## Mô hình hoàn tiền
+- App dành cho **người mua**: tìm sản phẩm, tạo link mua hàng, mua qua link để được hoàn tiền.
+- Người dùng **không thấy % hoa hồng**, chỉ thấy số tiền được hoàn và giá thực trả sau hoàn.
+  Server bỏ `commissionRate` khỏi mọi dữ liệu gửi ra trình duyệt.
+- Tiền hoàn = giá × % hoa hồng × `CASHBACK_SHARE` (mặc định `0.5`, tức hoàn 50% hoa hồng), làm tròn xuống 100₫.
+  Ví dụ hoa hồng 5% của đơn 200.000₫ là 10.000₫ → hoàn cho người mua 5.000₫.
+- Mỗi tài khoản có một mã riêng (vd `u3fa9c...`) tự gắn vào **Sub ID** của link. Trong báo cáo đơn hàng của
+  Shopee Affiliate, cột Sub ID cho biết đơn thuộc tài khoản nào để chuyển tiền hoàn. Mã giữ nguyên khi đổi số.
+- Việc đối soát đơn và chuyển tiền hoàn hiện làm thủ công; app chỉ hiện số tiền hoàn **dự kiến**.
+
 ## Giao diện & tính năng giữ chân người dùng
 - 3 mục: **Khám phá**, **Yêu thích**, **Lịch sử** (thanh trên ở máy tính, thanh dưới ở điện thoại). Có chế độ tối
   theo máy, cài được như app (PWA) qua "Thêm vào màn hình chính".
-- **Khám phá**: gợi ý sản phẩm hoa hồng cao ngay khi mở, danh mục nhanh, lịch sử tìm kiếm gần đây, phím `/` để tìm.
-  Mỗi thẻ hiện % hoa hồng, số tiền ước tính/đơn, nhãn "Hoa hồng cao" và "Đã tạo link".
-- **Bảng thống kê**: link hôm nay, 7 ngày, tổng, hoa hồng tiềm năng; **chuỗi ngày liên tiếp** 🔥 nhắc quay lại mỗi ngày.
-- **Yêu thích** ♥: lưu sản phẩm để tạo link sau, đồng bộ mọi thiết bị.
-- **Tạo link**: Sub ID gợi ý sẵn (facebook, tiktok, zalo + các Sub ID đã dùng), tự copy link, nút "Copy kèm nội dung"
-  (tên, giá, % giảm, link, dán là đăng bài được) và "Chia sẻ" (menu chia sẻ của điện thoại).
-- **Lịch sử**: nhóm theo ngày, lọc theo tên/Sub ID, copy link hoặc copy kèm nội dung.
+- **Khám phá**: gợi ý sản phẩm hoàn tiền nhiều ngay khi mở, danh mục nhanh, lịch sử tìm kiếm gần đây, phím `/` để tìm.
+  Mỗi thẻ hiện số tiền hoàn, giá sau hoàn, nhãn "Hoàn tiền cao" và "Đã tạo link".
+- **Bảng thống kê**: link hôm nay, 7 ngày, tổng, tiền hoàn dự kiến; **chuỗi ngày liên tiếp** 🔥 nhắc quay lại mỗi ngày.
+- **Yêu thích** ♥: lưu sản phẩm để mua sau, đồng bộ mọi thiết bị.
+- **Tạo link**: popup hiện số tiền hoàn và 3 bước để được hoàn; sau khi tạo có nút "Mua ngay trên Shopee",
+  copy link, "Gửi cho bạn bè" và "Copy kèm nội dung".
+- **Lịch sử**: nhóm theo ngày, lọc theo tên, copy link, hiện tiền hoàn của từng link.
 
 ## Cấu trúc
 - `server.js`: server HTTP và API (đăng nhập, tìm kiếm, tạo link, yêu thích, thống kê), cache 5 phút,

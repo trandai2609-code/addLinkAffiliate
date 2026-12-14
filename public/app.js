@@ -133,7 +133,7 @@ function hideAllPasswords() { $$('.pw input').forEach((i) => { i.type = 'passwor
 let authMode = 'login';
 let resetToken = null;
 const AUTH_TEXT = {
-  login: ['Chào mừng trở lại 👋', 'Đăng nhập để tiếp tục săn deal.'],
+  login: ['Chào mừng trở lại 👋', 'Đăng nhập để mua sắm và nhận tiền hoàn.'],
   register: ['Tạo tài khoản miễn phí ✨', 'Chỉ mất 30 giây để bắt đầu.'],
   forgot: ['Quên mật khẩu? 🔑', 'Nhập số điện thoại hoặc email đã đăng ký. Chúng tôi sẽ gửi link đặt lại mật khẩu tới email của bạn.'],
   reset: ['Đặt mật khẩu mới 🔒', 'Chọn mật khẩu mới cho tài khoản của bạn.'],
@@ -198,7 +198,7 @@ $('#phoneForm').addEventListener('submit', async (e) => {
     $('#password').value = ''; $('#password2').value = '';
     hideAllPasswords();
     await showApp(r);
-    if (reg) toast('🎉 Tạo tài khoản thành công! Bắt đầu săn deal nào.');
+    if (reg) toast('🎉 Tạo tài khoản thành công! Mua qua LinkDeal để được hoàn tiền.');
     else if (r.kickedOther) toast(`Đã đủ số thiết bị tối đa, đã đăng xuất ${esc(r.kicked.join(', '))}`, 4000);
   } catch (err) {
     busy(btn, false);
@@ -274,7 +274,7 @@ async function showApp(me) {
   scheduleExpiry(me.expiresAt);
   $('#loginView').hidden = true;
   $('#appView').hidden = false;
-  document.title = 'LinkDeal – Tạo link affiliate trong 1 chạm';
+  document.title = 'LinkDeal – Mua sắm Shopee được hoàn tiền';
   await Promise.all([
     api('/api/stats').then(renderStats).catch(() => {}),
     api('/api/favorites').then((r) => { state.favs = new Map(r.items.map((p) => [p.id, p])); updateFavCount(); }).catch(() => {}),
@@ -329,7 +329,7 @@ function renderStats(s) {
   countUp($('[data-stat="today"]'), s.today);
   countUp($('[data-stat="week"]'), s.week);
   countUp($('[data-stat="total"]'), s.total);
-  countUp($('[data-stat="potential"]'), s.potential, fmtMoneyShort);
+  countUp($('[data-stat="cashback"]'), s.cashback || 0, fmtMoneyShort);
   const el = $('#streak');
   el.hidden = false;
   el.classList.toggle('cold', !s.activeToday);
@@ -408,9 +408,9 @@ async function search() {
   if (state.loading) return;
   state.loading = true;
   const keyword = state.q || state.cat;
-  // Gợi ý mặc định: sắp theo hoa hồng cao nhất
-  const sort = !keyword && state.sort === 'relevance' ? 'commission' : state.sort;
-  $('#resultTitle').textContent = state.q ? `Kết quả cho “${state.q}”` : state.cat ? `${CATS.find((c) => c[2] === state.cat)?.[1] || ''} ${state.cat}` : '🔥 Gợi ý hoa hồng cao hôm nay';
+  // Gợi ý mặc định: sắp theo hoàn tiền nhiều nhất
+  const sort = !keyword && state.sort === 'relevance' ? 'cashback' : state.sort;
+  $('#resultTitle').textContent = state.q ? `Kết quả cho “${state.q}”` : state.cat ? `${CATS.find((c) => c[2] === state.cat)?.[1] || ''} ${state.cat}` : '💰 Hoàn tiền nhiều hôm nay';
   $('#moreBtn').hidden = true;
   if (state.page === 1) {
     $('#status').textContent = '';
@@ -422,7 +422,7 @@ async function search() {
     state.items.push(...data.items);
     if (state.page === 1) $('#grid').innerHTML = '';
     if (!state.items.length) {
-      $('#grid').innerHTML = emptyHTML('🔍', `Không tìm thấy sản phẩm cho “${esc(keyword)}”`, 'Thử từ khóa ngắn hơn, hoặc xem các gợi ý hoa hồng cao.', 'Xem gợi ý', 'suggest');
+      $('#grid').innerHTML = emptyHTML('🔍', `Không tìm thấy sản phẩm cho “${esc(keyword)}”`, 'Thử từ khóa ngắn hơn, hoặc xem các sản phẩm hoàn tiền nhiều.', 'Xem gợi ý', 'suggest');
     } else {
       $('#grid').insertAdjacentHTML('beforeend', data.items.map((p, i) => cardHTML(p, start + i, 'r')).join(''));
     }
@@ -451,13 +451,13 @@ document.addEventListener('click', (e) => {
 /* ===================== Thẻ sản phẩm ===================== */
 function cardHTML(p, i, src) {
   const fav = state.favs.has(p.id), done = state.linked.has(p.id);
-  const earn = Math.round(p.price * p.commissionRate);
+  const cb = p.cashback || 0;
   return `<article class="card" tabindex="0" data-src="${src}" data-i="${i}" data-id="${esc(p.id)}" style="animation-delay:${(i % 20) * 25}ms">
     <div class="thumb">
       <img src="${esc(p.image)}" alt="" loading="lazy" />
       <div class="tags">
         ${p.discount ? `<span class="tag">-${p.discount}%</span>` : ''}
-        ${p.commissionRate >= 0.1 ? '<span class="tag hot">Hoa hồng cao</span>' : ''}
+        ${p.price && cb / p.price >= 0.04 ? '<span class="tag hot">Hoàn tiền cao</span>' : ''}
         ${done ? '<span class="tag done">✓ Đã tạo link</span>' : ''}
       </div>
       <button type="button" class="icon-btn fav ${fav ? 'on' : ''}" data-fav aria-pressed="${fav}" aria-label="${fav ? 'Bỏ yêu thích' : 'Lưu vào yêu thích'}">${icon('heart')}</button>
@@ -465,8 +465,8 @@ function cardHTML(p, i, src) {
     <div class="info">
       <div class="name">${esc(p.name)}</div>
       <div class="price">${fmtPrice(p.price)}</div>
-      <span class="pill pill-amber">Hoa hồng ${(p.commissionRate * 100).toFixed(1).replace('.0', '')}%</span>
-      <div class="earn">Bạn nhận ~<b>${fmtPrice(earn)}</b>/đơn</div>
+      ${cb ? `<span class="pill pill-amber">💰 Hoàn ${fmtPrice(cb)}</span>
+      <div class="earn">Chỉ còn ~<b>${fmtPrice(p.price - cb)}</b> sau hoàn</div>` : '<div class="earn">Chưa có hoàn tiền</div>'}
       <div class="meta"><span><span class="star">★</span> ${p.rating || '–'}</span><span>Đã bán ${fmtSales(p.sales)}</span></div>
     </div>
   </article>`;
@@ -531,11 +531,9 @@ function renderFavs() {
 function caption(p, link) {
   return `🔥 ${p.name}\n💰 Giá chỉ ${fmtPrice(p.price)}${p.discount ? ` (giảm ${p.discount}%)` : ''}\n👉 Mua ngay: ${link}`;
 }
-function getSubIds() { return store.get('aff_subids', []); }
 function openProduct(p) {
-  const earn = Math.round(p.price * p.commissionRate);
+  const cb = p.cashback || 0;
   const fav = state.favs.has(p.id);
-  const subs = getSubIds();
   $('#modalBody').innerHTML = `
     <div class="p-top">
       <img src="${esc(p.image)}" alt="" />
@@ -549,32 +547,30 @@ function openProduct(p) {
         <button type="button" class="btn ghost sm fav ${fav ? 'on' : ''}" data-fav-modal="${esc(p.id)}" style="margin-top:10px">${icon('heart')} ${fav ? 'Đã lưu' : 'Lưu'}</button>
       </div>
     </div>
-    <div class="earn-box"><span class="ico">💰</span><div><b>~${fmtPrice(earn)}</b><span>Hoa hồng ước tính mỗi đơn (${(p.commissionRate * 100).toFixed(1).replace('.0', '')}%)</span></div></div>
+    ${cb ? `<div class="earn-box"><span class="ico">💰</span><div><b>Hoàn lại ~${fmtPrice(cb)}</b><span>khi mua qua link LinkDeal · giá thực trả chỉ còn ~${fmtPrice(p.price - cb)}</span></div></div>`
+      : '<div class="earn-box"><span class="ico">🛒</span><div><b>Sản phẩm chưa có hoàn tiền</b><span>Bạn vẫn có thể tạo link để mua như bình thường.</span></div></div>'}
+    <ol class="how small muted">
+      <li>Bấm <b>Tạo link mua hàng</b> rồi <b>Mua ngay trên Shopee</b>.</li>
+      <li>Đặt hàng trong cùng lần mở link (không thoát ra tìm lại sản phẩm).</li>
+      <li>Tiền hoàn được ghi nhận khi đơn giao thành công, không hoàn/hủy.</li>
+    </ol>
     ${state.linked.has(p.id) ? '<p class="small muted">✓ Bạn đã tạo link cho sản phẩm này trước đây (xem trong Lịch sử).</p>' : ''}
-    <label class="field">Sub ID <span class="muted">(tùy chọn – để biết đơn đến từ đâu)</span>
-      <input id="subId" maxlength="50" placeholder="vd: facebook, tiktok, zalo_nhom1" value="${esc(subs[0] || '')}" autocomplete="off" />
-    </label>
-    <div class="subid-chips">${['facebook', 'tiktok', 'zalo', ...subs].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 6)
-      .map((s) => `<button type="button" class="chip" data-sub="${esc(s)}">#${esc(s)}</button>`).join('')}</div>
     <div class="actions">
       <button class="btn ghost" value="cancel">Để sau</button>
-      <button id="confirmBtn" type="button" class="btn primary lg">${icon('link').replace('<svg', '<svg width="18" height="18"')} Tạo link affiliate</button>
+      <button id="confirmBtn" type="button" class="btn primary lg">${icon('link').replace('<svg', '<svg width="18" height="18"')} Tạo link mua hàng</button>
     </div>`;
   $('#modal').showModal();
   $('#confirmBtn').focus();
   $('#confirmBtn').addEventListener('click', () => createLink(p));
   $('[data-fav-modal]').addEventListener('click', () => toggleFav(p));
-  $('.subid-chips').addEventListener('click', (e) => { const c = e.target.closest('[data-sub]'); if (c) $('#subId').value = c.dataset.sub; });
 }
 
 async function createLink(p) {
   const btn = $('#confirmBtn');
-  const subId = $('#subId').value.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 50);
-  if (subId) store.set('aff_subids', [subId, ...getSubIds().filter((s) => s !== subId)].slice(0, 6));
   busy(btn, true, 'Đang tạo link…');
   try {
     const r = await api('/api/link', {
-      body: { url: p.productLink, subId, product: { id: p.id, name: p.name, price: p.price, discount: p.discount, commissionRate: p.commissionRate, image: p.image } },
+      body: { url: p.productLink, product: { id: p.id, name: p.name, price: p.price, discount: p.discount, cashback: p.cashback, image: p.image } },
     });
     renderStats(r.stats);
     markLinked(p.id);
@@ -597,18 +593,18 @@ function showResult(p, link) {
   $('#modalBody').innerHTML = `
     <div class="success">
       <div class="check">${icon('check')}</div>
-      <h2>Link đã sẵn sàng!</h2>
-      <p class="muted small">Đã lưu vào lịch sử${s ? ` · Link thứ ${s.today} hôm nay${s.streak > 1 ? ` · 🔥 chuỗi ${s.streak} ngày` : ''}` : ''}</p>
+      <h2>Link mua hàng đã sẵn sàng!</h2>
+      <p class="muted small">${p.cashback ? `Mua qua link này để được hoàn ~<b>${fmtPrice(p.cashback)}</b>` : 'Đã lưu vào lịch sử'}${s && s.streak > 1 ? ` · 🔥 chuỗi ${s.streak} ngày` : ''}</p>
+      <button type="button" class="btn accent lg block" data-act="open" style="margin:14px 0 12px">${icon('external').replace('<svg', '<svg width="18" height="18"')} Mua ngay trên Shopee</button>
       <div class="linkbox">
-        <input id="linkOut" readonly value="${esc(link)}" aria-label="Link affiliate" />
+        <input id="linkOut" readonly value="${esc(link)}" aria-label="Link mua hàng" />
         <button type="button" class="btn primary sm" data-act="copy">${icon('copy').replace('<svg', '<svg width="16" height="16"')} Copy</button>
       </div>
-      <div class="share-grid">
+      <p class="small muted" style="margin:8px 0 0">Đang dùng máy tính? Copy link rồi mở trên điện thoại có app Shopee.</p>
+      <div class="share-grid two">
+        <button type="button" class="btn ghost" data-act="share">${icon('share')}Gửi cho bạn bè</button>
         <button type="button" class="btn ghost" data-act="caption">${icon('text')}Copy kèm nội dung</button>
-        <button type="button" class="btn ghost" data-act="share">${icon('share')}Chia sẻ</button>
-        <button type="button" class="btn ghost" data-act="open">${icon('external')}Mở link</button>
       </div>
-      <div class="caption">${esc(cap)}</div>
       <div class="actions">
         <button class="btn ghost" value="cancel">Xong</button>
         <button type="button" class="btn primary" data-act="next">Tìm sản phẩm khác</button>
@@ -617,7 +613,7 @@ function showResult(p, link) {
   $('#modalBody .success').addEventListener('click', async (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'copy') copyText(link, 'Đã copy link');
-    if (act === 'caption') copyText(cap, 'Đã copy link kèm nội dung, dán để đăng bài');
+    if (act === 'caption') copyText(cap, 'Đã copy link kèm nội dung');
     if (act === 'open') window.open(link, '_blank', 'noopener');
     if (act === 'share') {
       if (navigator.share) { try { await navigator.share({ title: p.name, text: cap }); } catch { /* người dùng hủy */ } }
@@ -654,7 +650,7 @@ function dayLabel(t) {
 }
 function renderHistory() {
   const f = $('#historyFilter').value.trim().toLowerCase();
-  const list = f ? hist.items.filter((h) => `${h.name} ${h.subId} ${h.shortLink}`.toLowerCase().includes(f)) : hist.items;
+  const list = f ? hist.items.filter((h) => `${h.name} ${h.shortLink}`.toLowerCase().includes(f)) : hist.items;
   $('#historyTotal').textContent = hist.total ? `(${hist.total})` : '';
   $('#historyMore').hidden = hist.offset >= hist.total;
   if (!hist.items.length) {
@@ -672,7 +668,7 @@ function renderHistory() {
       <div class="hbody">
         <div class="hname">${esc(h.name || h.productLink)}</div>
         <a class="hlink" href="${esc(h.shortLink)}" target="_blank" rel="noopener">${icon('link').replace('<svg', '<svg width="14" height="14"')}${esc(h.shortLink.replace(/^https?:\/\//, ''))}</a>
-        <div class="hmeta"><span>${fmtTime(h.createdAt)}</span>${h.subId ? `<span>#${esc(h.subId)}</span>` : ''}${h.price ? `<span>${fmtPrice(h.price)}</span>` : ''}${h.commissionRate ? `<span>~${fmtPrice(h.price * h.commissionRate)}/đơn</span>` : ''}</div>
+        <div class="hmeta"><span>${fmtTime(h.createdAt)}</span>${h.price ? `<span>${fmtPrice(h.price)}</span>` : ''}${h.cashback ? `<span class="cb">💰 Hoàn ~${fmtPrice(h.cashback)}</span>` : ''}</div>
       </div>
       <div class="hact">
         <button type="button" class="btn ghost sm" data-act="copy">${icon('copy').replace('<svg', '<svg width="15" height="15"')} Copy</button>

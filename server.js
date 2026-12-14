@@ -22,6 +22,10 @@ const MIME = {
 // Cache kết quả tìm kiếm 5 phút để tiết kiệm hạn mức API
 const cache = new Map();
 const CACHE_TTL = 5 * 60 * 1000;
+const knownCashback = new Map(); // id sản phẩm -> tiền hoàn (lấy từ kết quả tìm kiếm)
+// Tiền hoàn của sản phẩm: ưu tiên số server đã tính; không có thì nhận số gửi lên nhưng giới hạn tối đa 25% giá
+const cashbackFor = (pr) => knownCashback.get(String(pr.id)) ?? Math.max(0, Math.min(Number(pr.cashback) || 0, Math.floor((Number(pr.price) || 0) * 0.25)));
+setInterval(() => { if (knownCashback.size > 50_000) knownCashback.clear(); }, 3600 * 1000).unref();
 
 // Giới hạn tốc độ đơn giản theo IP (mặc định 120 request / phút)
 const RATE_LIMIT = Number(process.env.RATE_LIMIT_PER_MIN) || 120;
@@ -38,7 +42,27 @@ setInterval(() => { // dọn IP không còn hoạt động
   for (const [ip, arr] of hits) if (!arr.length || now - arr[arr.length - 1] > 60_000) hits.delete(ip);
 }, 5 * 60 * 1000).unref();
 
-// Thống kê cho trang chủ: số link, chuỗi ngày hoạt động, hoa hồng tiềm năng
+// ===== Hoàn tiền =====
+// Người dùng chỉ thấy số tiền được hoàn, không thấy % hoa hồng.
+// Tiền hoàn = giá × % hoa hồng × CASHBACK_SHARE (mặc định 50% hoa hồng).
+const CASHBACK_SHARE = Math.min(1, Math.max(0, Number(process.env.CASHBACK_SHARE ?? 0.5)));
+const cashbackOf = (price, rate) => Math.floor(((Number(price) || 0) * (Number(rate) || 0) * CASHBACK_SHARE) / 100) * 100; // làm tròn xuống 100₫
+// Bỏ % hoa hồng, thêm số tiền hoàn (dữ liệu cũ có commissionRate thì tính lại)
+function publicItem({ commissionRate, ...p }) {
+  if (p.cashback == null) p.cashback = cashbackOf(p.price, commissionRate);
+  return p;
+}
+
+// Mã người dùng gắn vào Sub ID (không lộ số điện thoại). Giữ cố định kể cả khi người dùng đổi số.
+function userCode(phone) {
+  const u = db.getUser(phone);
+  if (u?.code) return u.code;
+  const code = 'u' + crypto.randomBytes(5).toString('hex');
+  db.upsertUser(phone, { code });
+  return code;
+}
+
+// Thống kê cho trang chủ: số link, chuỗi ngày hoạt động, tiền hoàn dự kiến
 const DAY = 24 * 3600 * 1000;
 const vnDay = (t) => Math.floor((t + 7 * 3600 * 1000) / DAY); // ngày theo giờ VN
 const productIdOf = (l) => l.productId || (String(l.productLink).match(/(\d+)\/?$/) || [])[1] || '';
@@ -46,19 +70,19 @@ function userStats(phone) {
   const links = db.allLinks(phone);
   const today = vnDay(Date.now());
   const days = new Set();
-  let todayN = 0, week = 0, potential = 0;
+  let todayN = 0, week = 0, cashback = 0;
   for (const l of links) {
     const d = vnDay(l.createdAt);
     days.add(d);
     if (d === today) todayN++;
     if (today - d < 7) week++;
-    potential += Math.round((l.price || 0) * (l.commissionRate || 0));
+    cashback += publicItem(l).cashback || 0;
   }
   // Chuỗi ngày liên tiếp có tạo link (tính cả hôm qua nếu hôm nay chưa tạo)
   let streak = 0;
   for (let d = days.has(today) ? today : today - 1; days.has(d); d--) streak++;
   return {
-    total: links.length, today: todayN, week, potential, streak, activeToday: days.has(today),
+    total: links.length, today: todayN, week, cashback, streak, activeToday: days.has(today),
     linkedIds: [...new Set(links.map(productIdOf).filter(Boolean))],
   };
 }
@@ -152,11 +176,14 @@ const server = http.createServer(async (req, res) => {
         const q = (url.searchParams.get('q') || '').trim().slice(0, 100);
         const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
         const sort = url.searchParams.get('sort') || 'relevance';
-        // Không có từ khóa = danh sách gợi ý (thường sắp theo hoa hồng)
+        // Không có từ khóa = danh sách gợi ý (thường sắp theo hoàn tiền nhiều)
         const key = `${q.toLowerCase()}|${page}|${sort}`;
         const hit = cache.get(key);
         if (hit && Date.now() - hit.t < CACHE_TTL) return json(res, 200, hit.data);
-        const data = await provider.searchProducts({ keyword: q, page, sort, limit: 20 });
+        const raw = await provider.searchProducts({ keyword: q, page, sort: sort === 'cashback' ? 'commission' : sort, limit: 20 });
+        const data = { ...raw, items: raw.items.map(publicItem) };
+        // Nhớ tiền hoàn theo sản phẩm để server tự tính khi tạo link / lưu yêu thích (không tin số do trình duyệt gửi)
+        for (const it of data.items) knownCashback.set(it.id, it.cashback);
         cache.set(key, { t: Date.now(), data });
         return json(res, 200, data);
       }
@@ -166,7 +193,8 @@ const server = http.createServer(async (req, res) => {
         if (!body.url || !/^https:\/\/([a-z0-9-]+\.)*shopee\.vn\//i.test(body.url)) {
           return json(res, 400, { error: 'Link sản phẩm không hợp lệ.' });
         }
-        const subId = String(body.subId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 50);
+        // Sub ID gán tự động theo tài khoản để đối soát đơn hàng từ báo cáo Shopee và hoàn tiền đúng người
+        const subId = userCode(phone);
         const shortLink = await provider.generateShortLink({ originUrl: body.url, subIds: subId ? [subId] : [] });
         const pr = body.product || {};
         const entry = {
@@ -177,19 +205,19 @@ const server = http.createServer(async (req, res) => {
           name: String(pr.name || '').slice(0, 200),
           discount: Number(pr.discount) || 0,
           price: Number(pr.price) || 0,
-          commissionRate: Number(pr.commissionRate) || 0,
+          cashback: cashbackFor(pr),
           image: typeof pr.image === 'string' && pr.image.length < 4000 ? pr.image : '',
           subId,
           createdAt: Date.now(),
         };
         db.addLink(phone, entry);
-        return json(res, 200, { shortLink, entry, stats: userStats(phone) });
+        return json(res, 200, { shortLink, entry: publicItem(entry), stats: userStats(phone) });
       }
 
       if (req.method === 'GET' && p === '/api/stats') return json(res, 200, userStats(phone));
 
       // ===== Yêu thích =====
-      if (req.method === 'GET' && p === '/api/favorites') return json(res, 200, { items: db.listFavorites(phone) });
+      if (req.method === 'GET' && p === '/api/favorites') return json(res, 200, { items: db.listFavorites(phone).map(publicItem) });
 
       if (req.method === 'POST' && p === '/api/favorites') {
         const { product: pr = {} } = await readJson(req);
@@ -202,7 +230,7 @@ const server = http.createServer(async (req, res) => {
           price: Number(pr.price) || 0,
           priceMax: Number(pr.priceMax) || 0,
           discount: Number(pr.discount) || 0,
-          commissionRate: Number(pr.commissionRate) || 0,
+          cashback: cashbackFor(pr),
           sales: Number(pr.sales) || 0,
           rating: Number(pr.rating) || 0,
           shop: String(pr.shop || '').slice(0, 100),
@@ -222,7 +250,8 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'GET' && p === '/api/links') {
         const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
         const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 50));
-        return json(res, 200, db.listLinks(phone, { offset, limit }));
+        const r = db.listLinks(phone, { offset, limit });
+        return json(res, 200, { ...r, items: r.items.map(publicItem) });
       }
 
       if (req.method === 'DELETE' && p.startsWith('/api/links/')) {

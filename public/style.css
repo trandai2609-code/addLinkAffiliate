@@ -334,6 +334,11 @@ dialog::backdrop { background: rgba(6, 16, 15, .55); backdrop-filter: blur(3px);
 .linkbox { display: flex; gap: 8px; margin: 16px 0 0; padding: 6px 6px 6px 14px; align-items: center; border-radius: 12px; border: 1.5px dashed var(--brand); background: var(--brand-soft); }
 .linkbox input { flex: 1; min-width: 0; border: none; background: none; font: inherit; font-weight: 700; font-size: 16px; color: var(--brand-ink); outline: none; }
 .share-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.share-grid.two { grid-template-columns: 1fr 1fr; }
+.share-grid.two .btn { flex-direction: row; padding: 10px; }
+.share-grid.two .btn svg { width: 18px; height: 18px; }
+.how { margin: 12px 0 4px; padding-left: 20px; line-height: 1.6; }
+.hmeta .cb { color: var(--ok); font-weight: 600; }
 .share-grid .btn { flex-direction: column; gap: 4px; padding: 12px 6px; font-size: 13px; }
 .share-grid .btn svg { width: 22px; height: 22px; color: var(--brand); }
 .caption { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; white-space: pre-line; text-align: left; color: var(--text-2); }
