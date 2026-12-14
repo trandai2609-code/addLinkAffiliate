@@ -37,6 +37,9 @@ const ICONS = {
   phone: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/>',
   monitor: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
+  chevRight: '<path d="m9 6 6 6-6 6"/>',
+  edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  lock: '<rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5M15 12H3"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
@@ -706,25 +709,30 @@ async function openAccount() {
   const me = await api('/api/me').catch(() => null);
   if (!me) return;
   state.me = { ...state.me, ...me };
-  $('#accAvatar').textContent = me.phone.slice(-2);
-  $('#accPhone').textContent = fmtPhone(me.phone);
+  renderAccHead(me);
   $('#accountInfo').textContent = `Phiên hết hạn lúc ${me.resetLabel} sáng ${new Date(me.expiresAt).toLocaleDateString('vi-VN')}`;
-  $('#emailForm').reset();
-  $('#emailInput').value = me.email || '';
-  $('#emailNote').innerHTML = me.email
-    ? `Link đặt lại mật khẩu sẽ được gửi tới <b>${esc(me.email)}</b>.`
-    : '⚠️ Bạn chưa có email. Thêm email để lấy lại mật khẩu khi quên.';
-  $('#emailPwRow').hidden = !me.hasPassword;
-  $('#emailMsg').hidden = true;
-  $('#pwForm').reset();
+  $('#pwDone').hidden = true;
   setPwMode(me.hasPassword);
-  $('#pwMsg').hidden = true;
   $('#accountModal').showModal();
   loadDevices();
 }
 $('#userBtn').addEventListener('click', openAccount);
 $('#userBtnBottom').addEventListener('click', openAccount);
 $('#accountModal').addEventListener('close', hideAllPasswords);
+
+// Popup đổi mật khẩu (mở từ link trong hộp Tài khoản)
+$('#openPwLink').addEventListener('click', (e) => {
+  e.preventDefault();
+  $('#pwForm').reset();
+  $('#pwMsg').hidden = true;
+  setPwMode(!!state.me?.hasPassword);
+  $('#pwModal').showModal();
+  ($('#oldPwRow').hidden ? $('#newPw') : $('#oldPw')).focus();
+});
+const closePw = () => $('#pwModal').close();
+$('#pwClose').addEventListener('click', closePw);
+$('#pwCancel').addEventListener('click', closePw);
+$('#pwModal').addEventListener('close', hideAllPasswords);
 
 async function loadDevices() {
   $('#deviceList').innerHTML = '<p class="muted small">Đang tải…</p>';
@@ -752,27 +760,68 @@ $('#deviceList').addEventListener('click', async (e) => {
   } catch (err) { if (!err.handled) toast('Lỗi: ' + esc(err.message)); }
 });
 
-$('#emailForm').addEventListener('submit', async (e) => {
+/* ----- Chỉnh sửa thông tin (số điện thoại + email) ----- */
+const digitsOf = (p) => (p || '').replace(/\D/g, '').replace(/^84/, '0');
+function renderAccHead(me) {
+  $('#accAvatar').textContent = me.phone.slice(-2);
+  $('#accPhone').textContent = fmtPhone(me.phone);
+  const el = $('#accEmail');
+  el.classList.toggle('missing', !me.email);
+  el.innerHTML = me.email ? `${icon('mail').replace('<svg', '<svg width="14" height="14" style="vertical-align:-2px"')} ${esc(me.email)}`
+    : '⚠️ Chưa có email – bấm "Chỉnh sửa thông tin" để thêm, dùng khi quên mật khẩu.';
+}
+$('#editProfileBtn').addEventListener('click', () => {
+  $('#profileForm').reset();
+  $('#profPhone').value = fmtPhone(state.me.phone);
+  $('#profEmail').value = state.me.email || '';
+  $('#profPhoneNote').hidden = true;
+  $('#profileMsg').hidden = true;
+  $('#profileModal').showModal();
+  (state.me.email ? $('#profPhone') : $('#profEmail')).focus();
+});
+$('#profPhone').addEventListener('input', () => {
+  $('#profPhoneNote').hidden = digitsOf($('#profPhone').value) === digitsOf(state.me.phone);
+});
+const closeProfile = () => $('#profileModal').close();
+$('#profileClose').addEventListener('click', closeProfile);
+$('#profileCancel').addEventListener('click', closeProfile);
+
+$('#profileForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const el = $('#emailMsg');
-  if (!$('#emailInput').value.trim() || !$('#emailInput').checkValidity()) return showMsg(el, 'Email không hợp lệ.', true);
-  if (state.me?.hasPassword && !$('#emailPw').value) return showMsg(el, 'Nhập mật khẩu hiện tại để xác nhận.', true);
-  const btn = $('#emailBtn');
+  const el = $('#profileMsg');
+  if (!/^(0|\+?84)[35789]\d{8}$/.test($('#profPhone').value.replace(/[\s.\-()]/g, ''))) return showMsg(el, 'Số điện thoại không hợp lệ.', true);
+  if (!$('#profEmail').value.trim() || !$('#profEmail').checkValidity()) return showMsg(el, 'Vui lòng nhập email hợp lệ để lấy lại mật khẩu khi quên.', true);
+  const changing = digitsOf($('#profPhone').value) !== digitsOf(state.me.phone);
+  if (changing && !confirm(`Đổi số đăng nhập sang ${$('#profPhone').value.trim()}?\nCác thiết bị khác sẽ bị đăng xuất.`)) return;
+  const btn = $('#profileBtn');
   busy(btn, true, 'Đang lưu…');
   try {
-    const r = await api('/api/account/email', { body: { email: $('#emailInput').value, password: $('#emailPw').value } });
-    state.me.email = r.email;
-    $('#emailPw').value = '';
-    $('#emailNote').innerHTML = `Link đặt lại mật khẩu sẽ được gửi tới <b>${esc(r.email)}</b>.`;
-    showMsg(el, 'Đã lưu email.', false);
+    const r = await api('/api/account/profile', { body: { phone: $('#profPhone').value, email: $('#profEmail').value } });
+    busy(btn, false);
+    Object.assign(state.me, { phone: r.phone, email: r.email });
+    if (r.phoneChanged) {
+      state.phone = r.phone;
+      store.set('last_phone', fmtPhone(r.phone).replace(/\s/g, ''));
+      $('#userPhone').textContent = fmtPhone(r.phone);
+      $('#avatar').textContent = r.phone.slice(-2);
+      $('#greet').textContent = `${greeting()}, ${fmtPhone(r.phone)}`;
+      loadDevices();
+    }
+    renderAccHead(state.me);
+    closeProfile();
+    showMsg($('#pwDone'), r.phoneChanged
+      ? `✅ Đã đổi số đăng nhập sang ${esc(fmtPhone(r.phone))}.` + (r.loggedOutOthers ? ` Đã đăng xuất ${r.loggedOutOthers} thiết bị khác.` : '')
+      : '✅ Đã lưu thông tin.', false);
   } catch (err) {
+    busy(btn, false);
     if (!err.handled) showMsg(el, esc(err.message), true);
-  } finally { busy(btn, false); }
+  }
 });
 
 // Tài khoản cũ chưa có mật khẩu: "Đặt mật khẩu", không hỏi mật khẩu hiện tại
 function setPwMode(hasPassword) {
-  $('#pwTitle').textContent = hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu (tài khoản chưa có mật khẩu)';
+  $('#pwTitle').textContent = hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu';
+  $('#openPwLabel').textContent = hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu (tài khoản chưa có mật khẩu)';
   $('#oldPwRow').hidden = !hasPassword;
   $('#oldPw').required = hasPassword;
   $('#pwBtn').textContent = hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu';
@@ -786,12 +835,11 @@ $('#pwForm').addEventListener('submit', async (e) => {
   busy(btn, true, 'Đang lưu…');
   try {
     const r = await api('/api/auth/change-password', { body: { oldPassword: $('#oldPw').value, newPassword: $('#newPw').value } });
-    $('#pwForm').reset();
-    showMsg(el, 'Đã lưu mật khẩu mới.' + (r.loggedOutOthers ? ' Các thiết bị khác đã bị đăng xuất.' : ''), false);
     busy(btn, false);
     state.me.hasPassword = true;
-    $('#emailPwRow').hidden = false;
     setPwMode(true);
+    $('#pwModal').close();
+    showMsg($('#pwDone'), '🔒 Đã lưu mật khẩu mới.' + (r.loggedOutOthers ? ' Các thiết bị khác đã bị đăng xuất.' : ''), false);
     loadDevices();
   } catch (err) {
     busy(btn, false);

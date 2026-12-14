@@ -200,27 +200,53 @@
       <button class="close" value="cancel" aria-label="Đóng"><i data-icon="x"></i></button>
       <div class="acc-head">
         <span class="avatar lg" id="accAvatar"></span>
-        <div><h2 id="accPhone"></h2><p id="accountInfo" class="muted small"></p></div>
+        <div><h2 id="accPhone"></h2><p id="accEmail" class="small"></p><p id="accountInfo" class="muted small"></p></div>
       </div>
+      <button type="button" id="editProfileBtn" class="btn ghost block" style="margin-top:14px"><i data-icon="edit"></i>Chỉnh sửa thông tin</button>
       <h3 class="sub">Thiết bị đang đăng nhập <small id="deviceCount" class="muted"></small></h3>
       <div id="deviceList" class="devices"></div>
     </form>
-    <form id="emailForm" class="modal pwform" novalidate>
-      <h3 class="sub">Email lấy lại mật khẩu</h3>
-      <p id="emailNote" class="small muted"></p>
-      <label class="field">Email
-        <span class="input-icon"><i data-icon="mail"></i>
-          <input id="emailInput" type="email" inputmode="email" autocomplete="email" placeholder="ban@gmail.com" required />
+    <div class="modal pwform acc-foot">
+      <h3 class="sub">Bảo mật</h3>
+      <a href="#" id="openPwLink" class="link-row"><i data-icon="lock"></i><span id="openPwLabel">Đổi mật khẩu</span><i data-icon="chevRight"></i></a>
+      <p id="pwDone" class="msg ok" hidden></p>
+      <div class="actions">
+        <button id="logoutBtn" type="button" class="btn ghost danger"><i data-icon="logout"></i>Đăng xuất</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Chỉnh sửa thông tin (giống form đăng ký) -->
+  <dialog id="profileModal" class="sheet">
+    <form id="profileForm" class="modal" novalidate>
+      <button class="close" type="button" id="profileClose" aria-label="Đóng"><i data-icon="x"></i></button>
+      <h2>Chỉnh sửa thông tin</h2>
+      <p class="muted small" style="margin:6px 0 16px">Số điện thoại dùng để đăng nhập, email dùng để lấy lại mật khẩu khi quên.</p>
+      <label class="field">Số điện thoại
+        <span class="input-icon"><i data-icon="phone"></i>
+          <input id="profPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0912 345 678" required />
         </span>
       </label>
-      <label class="field" id="emailPwRow">Mật khẩu hiện tại (để xác nhận)
-        <input id="emailPw" type="password" autocomplete="current-password" />
+      <label class="field">Email <span class="muted">(để lấy lại mật khẩu khi quên)</span>
+        <span class="input-icon"><i data-icon="mail"></i>
+          <input id="profEmail" type="email" inputmode="email" autocomplete="email" placeholder="ban@gmail.com" required />
+        </span>
       </label>
-      <p id="emailMsg" class="msg" hidden></p>
-      <div class="actions"><button id="emailBtn" type="submit" class="btn primary">Lưu email</button></div>
+      <p id="profPhoneNote" class="msg warn small" hidden>Đổi số điện thoại: lịch sử link và yêu thích được chuyển sang số mới, các thiết bị khác sẽ bị đăng xuất. Lần sau đăng nhập bằng số mới.</p>
+      <p id="profileMsg" class="msg" hidden></p>
+      <div class="actions">
+        <button id="profileCancel" type="button" class="btn ghost">Hủy</button>
+        <button id="profileBtn" type="submit" class="btn primary">Lưu thay đổi</button>
+      </div>
     </form>
-    <form id="pwForm" class="modal pwform">
-      <h3 class="sub" id="pwTitle">Đổi mật khẩu</h3>
+  </dialog>
+
+  <!-- Đổi mật khẩu -->
+  <dialog id="pwModal" class="sheet">
+    <form id="pwForm" class="modal">
+      <button class="close" type="button" id="pwClose" aria-label="Đóng"><i data-icon="x"></i></button>
+      <h2 id="pwTitle">Đổi mật khẩu</h2>
+      <p class="muted small" style="margin:6px 0 16px">Đổi xong, các thiết bị khác sẽ bị đăng xuất.</p>
       <label class="field" id="oldPwRow">Mật khẩu hiện tại
         <input id="oldPw" type="password" autocomplete="current-password" required />
       </label>
@@ -232,7 +258,7 @@
       </label>
       <p id="pwMsg" class="msg" hidden></p>
       <div class="actions">
-        <button id="logoutBtn" type="button" class="btn ghost danger"><i data-icon="logout"></i>Đăng xuất</button>
+        <button id="pwCancel" type="button" class="btn ghost">Hủy</button>
         <button id="pwBtn" type="submit" class="btn primary">Đổi mật khẩu</button>
       </div>
     </form>

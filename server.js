@@ -123,8 +123,14 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (req.method === 'POST' && p === '/api/account/email') {
-        const { password, email } = await readJson(req);
-        return json(res, 200, await auth.setEmail(phone, password, email));
+        const { email } = await readJson(req);
+        return json(res, 200, await auth.setEmail(phone, email));
+      }
+
+      if (req.method === 'POST' && p === '/api/account/profile') {
+        const r = await auth.updateProfile(phone, sessionId, await readJson(req), req.headers['user-agent']);
+        if (r.phoneChanged) res.setHeader('Set-Cookie', auth.cookieHeader(r.token, r.expiresAt));
+        return json(res, 200, { phone: r.phone, email: r.email, phoneChanged: r.phoneChanged, loggedOutOthers: r.loggedOutOthers || 0 });
       }
 
       if (req.method === 'POST' && p === '/api/auth/change-password') {

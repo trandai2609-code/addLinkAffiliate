@@ -16,10 +16,12 @@ Mở http://localhost:3000
 - **Đăng ký**: số điện thoại VN + mật khẩu (ít nhất 5 ký tự). **Đăng nhập**: số + mật khẩu. Không dùng OTP.
 - Mật khẩu lưu dạng băm scrypt có salt, không lưu mật khẩu gốc.
 - Sai mật khẩu 5 lần liên tiếp thì số đó bị khóa đăng nhập 15 phút.
-- **Đổi mật khẩu**: bấm số điện thoại ở góc trên, mở hộp Tài khoản. Đổi xong thì thiết bị còn lại bị đăng xuất.
+- **Đổi mật khẩu**: bấm số điện thoại ở góc trên, mở hộp Tài khoản. Đổi xong thì các thiết bị còn lại bị đăng xuất.
   Tài khoản tạo từ trước khi có mật khẩu sẽ thấy "Đặt mật khẩu" (không cần mật khẩu cũ), hoặc vào tab Đăng ký.
-- **Email**: bắt buộc khi đăng ký (mỗi email chỉ dùng cho 1 tài khoản). Tài khoản cũ thêm/đổi email trong hộp
-  Tài khoản (cần nhập mật khẩu hiện tại).
+- **Email**: bắt buộc khi đăng ký (mỗi email chỉ dùng cho 1 tài khoản).
+- **Chỉnh sửa thông tin** (hộp Tài khoản → nút "Chỉnh sửa thông tin"): đổi số điện thoại và email, giống form đăng ký,
+  không cần nhập lại mật khẩu. Đổi số thì lịch sử link và yêu thích chuyển sang số mới, các thiết bị khác bị đăng xuất.
+- **Đổi mật khẩu**: link "Đổi mật khẩu" trong hộp Tài khoản mở popup riêng.
 - **Quên mật khẩu**: bấm "Quên mật khẩu?" ở màn đăng nhập, nhập số điện thoại hoặc email. Link đặt lại gửi qua email,
   hiệu lực 30 phút, dùng 1 lần, tối đa 3 lần yêu cầu/giờ/tài khoản. Đặt xong thì mọi thiết bị khác bị đăng xuất.
   Câu trả lời luôn giống nhau dù số/email có tồn tại hay không (không lộ ai đã đăng ký).
