@@ -82,10 +82,39 @@ function setAuthMode(mode) {
   loginMsg('');
 }
 document.querySelectorAll('.tabs [data-mode]').forEach((b) => b.addEventListener('click', () => setAuthMode(b.dataset.mode)));
-document.querySelectorAll('.eye').forEach((b) => b.addEventListener('click', () => {
-  const i = document.getElementById(b.dataset.for);
-  i.type = i.type === 'password' ? 'text' : 'password';
-}));
+// Nút ẩn/hiện cho mọi ô mật khẩu
+const ICON_EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const ICON_EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>';
+function setEye(btn, input) {
+  const shown = input.type === 'text';
+  btn.innerHTML = shown ? ICON_EYE_OFF : ICON_EYE;
+  btn.setAttribute('aria-label', shown ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+  btn.title = btn.getAttribute('aria-label');
+  btn.setAttribute('aria-pressed', String(shown));
+}
+document.querySelectorAll('input[type="password"]').forEach((input) => {
+  const wrap = document.createElement('span');
+  wrap.className = 'pw';
+  input.replaceWith(wrap);
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'eye';
+  wrap.append(input, btn);
+  setEye(btn, input);
+  btn.addEventListener('mousedown', (e) => e.preventDefault()); // giữ con trỏ trong ô
+  btn.addEventListener('click', () => {
+    input.type = input.type === 'password' ? 'text' : 'password';
+    setEye(btn, input);
+    input.focus();
+  });
+  // Form reset / đăng nhập xong thì ẩn lại
+  input.form?.addEventListener('reset', () => { input.type = 'password'; setEye(btn, input); });
+});
+// Ẩn lại mọi mật khẩu khi rời màn đăng nhập hoặc đóng hộp tài khoản
+function hideAllPasswords() {
+  document.querySelectorAll('.pw input').forEach((i) => { i.type = 'password'; setEye(i.nextElementSibling, i); });
+}
+$('#accountModal').addEventListener('close', hideAllPasswords);
 
 $('#phoneForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -100,6 +129,7 @@ $('#phoneForm').addEventListener('submit', async (e) => {
     });
     localStorage.setItem('last_phone', $('#phone').value.trim());
     $('#password').value = ''; $('#password2').value = '';
+    hideAllPasswords();
     setAuthMode('login');
     showApp(r);
     if (reg) toast('Đăng ký thành công');
