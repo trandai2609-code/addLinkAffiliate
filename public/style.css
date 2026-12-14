@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --accent: #0f766e;
   --accent-soft: #e6f4f2;
   --text: #1f2933;
@@ -76,9 +76,7 @@ dialog::backdrop { background: rgba(15,23,42,.45); }
 .login-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 28px 24px; width: min(380px, 100%); box-shadow: 0 10px 30px rgba(0,0,0,.06); }
 .login-card .brand { font-size: 26px; margin-bottom: 4px; }
 .login-card .field input { font-size: 16px; padding: 11px 12px; }
-#otp { letter-spacing: 8px; text-align: center; font-size: 22px; font-variant-numeric: tabular-nums; }
 .block { width: 100%; margin-top: 8px; padding: 11px; }
-.devcode { background: #fef3c7; color: #92400e; padding: 8px 10px; border-radius: 8px; font-size: 13px; }
 .msg { font-size: 14px; margin: 12px 0 0; }
 .login a { color: var(--accent); }
 

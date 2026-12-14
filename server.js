@@ -11,7 +11,6 @@ const USE_MOCK = !(process.env.SHOPEE_APP_ID && process.env.SHOPEE_SECRET) || pr
 const provider = USE_MOCK ? require('./lib/mock') : require('./lib/shopee');
 const auth = require('./lib/auth');
 const db = require('./lib/db');
-const sms = require('./lib/sms');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
@@ -42,18 +41,16 @@ const server = http.createServer(async (req, res) => {
       }
 
       // ===== Không cần đăng nhập =====
-      if (p === '/api/status') return json(res, 200, { mode: USE_MOCK ? 'mock' : 'live', smsMock: sms.isMock });
+      if (p === '/api/status') return json(res, 200, { mode: USE_MOCK ? 'mock' : 'live' });
 
-      if (req.method === 'POST' && p === '/api/auth/request-otp') {
+      if (req.method === 'POST' && p === '/api/auth/login') {
         const { phone } = await readJson(req);
-        return json(res, 200, await auth.requestOtp(phone));
-      }
-
-      if (req.method === 'POST' && p === '/api/auth/verify') {
-        const { phone, code } = await readJson(req);
-        const r = auth.verifyOtp(phone, code, req.headers['user-agent']);
+        const r = auth.login(phone, req.headers['user-agent']);
         res.setHeader('Set-Cookie', auth.cookieHeader(r.token, r.expiresAt));
-        return json(res, 200, { phone: r.phone, expiresAt: r.expiresAt, resetLabel: auth.resetLabel, kickedOther: r.kickedOther });
+        return json(res, 200, {
+          phone: r.phone, device: r.type, deviceLabel: auth.DEVICE_LABEL[r.type],
+          expiresAt: r.expiresAt, resetLabel: auth.resetLabel, kickedOther: r.kickedOther,
+        });
       }
 
       if (req.method === 'POST' && p === '/api/auth/logout') {
@@ -63,9 +60,11 @@ const server = http.createServer(async (req, res) => {
       }
 
       // ===== Cần đăng nhập =====
-      const { phone, expiresAt } = auth.authenticate(auth.readToken(req));
+      const { phone, type, expiresAt } = auth.authenticate(auth.readToken(req));
 
-      if (req.method === 'GET' && p === '/api/me') return json(res, 200, { phone, expiresAt, resetLabel: auth.resetLabel });
+      if (req.method === 'GET' && p === '/api/me') {
+        return json(res, 200, { phone, device: type, deviceLabel: auth.DEVICE_LABEL[type], expiresAt, resetLabel: auth.resetLabel });
+      }
 
       if (req.method === 'GET' && p === '/api/search') {
         const q = (url.searchParams.get('q') || '').trim().slice(0, 100);
@@ -133,7 +132,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Chạy tại http://localhost:${PORT}  (sản phẩm: ${USE_MOCK ? 'DỮ LIỆU GIẢ' : 'SHOPEE API THẬT'}, SMS: ${sms.isMock ? 'GIẢ' : 'THẬT'})`);
+  console.log(`Chạy tại http://localhost:${PORT}  (sản phẩm: ${USE_MOCK ? 'DỮ LIỆU GIẢ' : 'SHOPEE API THẬT'})`);
 });
 
 function json(res, status, data) {

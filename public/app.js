@@ -26,15 +26,13 @@ async function api(path, { method, body } = {}) {
 }
 
 // ===================== ĐĂNG NHẬP =====================
-let resendTimer;
 function showLogin(message) {
   state.phone = null;
   clearTimeout(expiryTimer);
   $('#appView').hidden = true;
   $('#loginView').hidden = false;
   document.querySelectorAll('dialog[open]').forEach((d) => d.close());
-  $('#phoneForm').hidden = false;
-  $('#otpForm').hidden = true;
+  if (!$('#phone').value) $('#phone').value = localStorage.getItem('last_phone') || '';
   loginMsg(message, true);
   $('#phone').focus();
 }
@@ -47,10 +45,11 @@ function scheduleExpiry(expiresAt) {
   expiryTimer = setTimeout(() => api('/api/me').catch(() => {}), Math.min(ms, 2 ** 31 - 1));
 }
 
-function showApp(phone, expiresAt, resetLabel) {
+// me = { phone, deviceLabel, expiresAt, resetLabel }
+function showApp({ phone, deviceLabel, expiresAt, resetLabel }) {
   state.phone = phone;
   $('#userPhone').textContent = fmtPhone(phone);
-  $('#userBtn').title = `Đăng xuất. Phiên tự hết hạn lúc ${resetLabel || '04:00'} sáng ${new Date(expiresAt).toLocaleDateString('vi-VN')}`;
+  $('#userBtn').title = `Đăng nhập trên ${deviceLabel}. Phiên tự hết hạn lúc ${resetLabel} sáng ${new Date(expiresAt).toLocaleDateString('vi-VN')}. Bấm để đăng xuất.`;
   scheduleExpiry(expiresAt);
   $('#loginView').hidden = true;
   $('#appView').hidden = false;
@@ -68,59 +67,18 @@ function busy(btn, on, label) {
   else btn.textContent = btn.dataset.label || btn.textContent;
 }
 
-async function sendOtp() {
-  const btn = $('#otpForm').hidden ? $('#sendOtpBtn') : $('#resendBtn');
-  busy(btn, true, 'Đang gửi…');
+$('#phoneForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('#loginBtn');
+  busy(btn, true, 'Đang đăng nhập…');
   loginMsg('');
   try {
-    const r = await api('/api/auth/request-otp', { body: { phone: $('#phone').value } });
-    $('#otpPhone').textContent = fmtPhone(r.phone);
-    $('#phoneForm').hidden = true;
-    $('#otpForm').hidden = false;
-    $('#devCode').hidden = !r.devCode;
-    if (r.devCode) $('#devCode').innerHTML = `Chế độ thử: SMS không gửi thật. Mã của bạn là <b>${esc(r.devCode)}</b>`;
-    $('#otp').value = '';
-    $('#otp').focus();
-    startResendCountdown(r.resendIn || 60);
-  } catch (e) {
-    loginMsg(e.message, true);
-  } finally {
-    busy(btn, false);
-    if (btn === $('#resendBtn')) btn.disabled = true;
-  }
-}
-function startResendCountdown(sec) {
-  clearInterval(resendTimer);
-  const btn = $('#resendBtn');
-  btn.disabled = true;
-  const tick = () => {
-    btn.textContent = sec > 0 ? `Gửi lại mã (${sec}s)` : 'Gửi lại mã';
-    btn.dataset.label = 'Gửi lại mã';
-    if (sec-- <= 0) { clearInterval(resendTimer); btn.disabled = false; }
-  };
-  tick();
-  resendTimer = setInterval(tick, 1000);
-}
-
-$('#phoneForm').addEventListener('submit', (e) => { e.preventDefault(); sendOtp(); });
-$('#resendBtn').addEventListener('click', sendOtp);
-$('#changePhone').addEventListener('click', (e) => { e.preventDefault(); showLogin(''); });
-$('#otp').addEventListener('input', (e) => {
-  e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
-  if (e.target.value.length === 6) $('#otpForm').requestSubmit();
-});
-$('#otpForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const btn = $('#verifyBtn');
-  busy(btn, true, 'Đang kiểm tra…');
-  try {
-    const r = await api('/api/auth/verify', { body: { phone: $('#phone').value, code: $('#otp').value } });
-    clearInterval(resendTimer);
-    showApp(r.phone, r.expiresAt, r.resetLabel);
-    if (r.kickedOther) toast('Đã đăng xuất phiên trên thiết bị khác');
+    const r = await api('/api/auth/login', { body: { phone: $('#phone').value } });
+    localStorage.setItem('last_phone', $('#phone').value.trim());
+    showApp(r);
+    if (r.kickedOther) toast(`Đã đăng xuất ${r.deviceLabel} cũ của số này`);
   } catch (err) {
     loginMsg(err.message, true);
-    $('#otp').select();
   } finally {
     busy(btn, false);
   }
@@ -142,7 +100,7 @@ $('#userBtn').addEventListener('click', async () => {
     el.textContent = mode === 'mock' ? 'DỮ LIỆU GIẢ' : 'LIVE';
     el.className = mode;
   });
-  try { const me = await api('/api/me'); showApp(me.phone, me.expiresAt, me.resetLabel); }
+  try { showApp(await api('/api/me')); }
   catch (e) { if (!e.handled) showLogin(''); }
 })();
 

@@ -17,20 +17,11 @@
         <label class="field">Số điện thoại
           <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0912 345 678" required />
         </label>
-        <button id="sendOtpBtn" type="submit" class="block">Gửi mã OTP</button>
-      </form>
-
-      <form id="otpForm" hidden>
-        <p class="muted">Đã gửi mã 6 số tới <b id="otpPhone"></b>. <a href="#" id="changePhone">Đổi số</a></p>
-        <p id="devCode" class="devcode" hidden></p>
-        <label class="field">Mã OTP
-          <input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" placeholder="______" required />
-        </label>
-        <button id="verifyBtn" type="submit" class="block">Đăng nhập</button>
-        <button id="resendBtn" type="button" class="ghost block" disabled>Gửi lại mã</button>
+        <button id="loginBtn" type="submit" class="block">Đăng nhập</button>
       </form>
 
       <p id="loginMsg" class="msg" hidden></p>
+      <p class="muted small">Mỗi số dùng được trên 1 điện thoại và 1 máy tính. Đăng nhập trên thiết bị mới sẽ đăng xuất thiết bị cũ cùng loại. Phiên tự hết hạn lúc 04:00 sáng mỗi ngày.</p>
     </div>
   </section>
 
