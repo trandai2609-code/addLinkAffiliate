@@ -17,7 +17,7 @@ const store = {
 
 const state = {
   phone: null, me: null, view: 'discover',
-  q: '', sort: 'relevance', cat: '', page: 1, items: [], loading: false, discoverLoaded: false,
+  q: '', sort: 'discount', cat: '', page: 1, items: [], loading: false, discoverLoaded: false,
   favs: new Map(), linked: new Set(), stats: null,
 };
 
@@ -410,7 +410,7 @@ async function search() {
   const keyword = state.q || state.cat;
   // Gợi ý mặc định: sắp theo hoàn tiền nhiều nhất
   const sort = !keyword && state.sort === 'relevance' ? 'cashback' : state.sort;
-  $('#resultTitle').textContent = state.q ? `Kết quả cho “${state.q}”` : state.cat ? `${CATS.find((c) => c[2] === state.cat)?.[1] || ''} ${state.cat}` : '💰 Hoàn tiền nhiều hôm nay';
+  $('#resultTitle').textContent = state.q ? `Kết quả cho “${state.q}”` : state.cat ? `${CATS.find((c) => c[2] === state.cat)?.[1] || ''} ${state.cat}` : sort === 'discount' ? '🏷️ Ưu đãi nhiều hôm nay' : sort === 'cashback' ? '💰 Hoàn tiền nhiều hôm nay' : '✨ Gợi ý hôm nay';
   $('#moreBtn').hidden = true;
   if (state.page === 1) {
     $('#status').textContent = '';
