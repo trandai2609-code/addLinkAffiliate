@@ -362,7 +362,11 @@ function sendFile(res, dir, rel, headers = {}) {
 server.listen(PORT, () => {
   console.log(`Chạy tại http://localhost:${PORT}  (sản phẩm: ${settings.live() ? 'SHOPEE API THẬT' : 'DỮ LIỆU GIẢ'}, email: ${mail.isMock() ? 'GIẢ' : 'THẬT'})`);
   console.log(`Trang quản trị: http://localhost:${PORT}${ADMIN_PATH}`);
-  if (!admin.configured()) console.log(`  Mã thiết lập quản trị lần đầu: ${admin.setupCode()}  (đổi mỗi lần khởi động server)`);
+  if (!admin.configured()) {
+    console.log(admin.setupCodeFixed
+      ? '  Chưa thiết lập quản trị: dùng mã ADMIN_SETUP_CODE trong .env'
+      : `  Mã thiết lập quản trị lần đầu: ${admin.setupCode()}  (đổi mỗi lần khởi động server)`);
+  }
 });
 
 function json(res, status, data) {

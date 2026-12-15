@@ -16,7 +16,7 @@ Mọi cấu hình dưới đây **lưu trong DB** (`data/db.json`), không còn 
 - Đổi mật khẩu quản trị; xem số người dùng và số link đã tạo.
 
 Lần đầu mở `/admin`: nhập **mã thiết lập** in trong cửa sổ chạy server (8 ký tự, đổi mỗi lần khởi động) rồi đặt mật khẩu
-quản trị (ít nhất 8 ký tự). Sau đó chỉ cần mật khẩu. Tài khoản quản trị tách riêng tài khoản người dùng.
+quản trị (ít nhất 8 ký tự). Sau đó chỉ cần mật khẩu. Muốn dùng mã cố định thì đặt `ADMIN_SETUP_CODE` trong `.env`. Tài khoản quản trị tách riêng tài khoản người dùng.
 
 Bảo mật: Secret và API key không bao giờ gửi ngược về trình duyệt (chỉ hiện 4 ký tự cuối); để trống ô = giữ nguyên, bấm "Xóa" để xóa.
 Phiên quản trị 12 giờ (cookie HttpOnly, SameSite=Strict); sai mật khẩu 5 lần thì khóa 15 phút theo IP.
