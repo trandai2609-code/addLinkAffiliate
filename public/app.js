@@ -863,7 +863,17 @@ $('#logoutBtn').addEventListener('click', async () => {
   setupPasswordToggles();
   renderCats();
   renderRecent();
-  fetch('/api/status').then((r) => r.json()).then(({ mode, maxDevices, resetLabel }) => {
+  fetch('/api/status').then((r) => r.json()).then(({ mode, maxDevices, resetLabel, announcement, allowRegister }) => {
+    // Thông báo chung từ trang quản trị; người dùng ẩn rồi thì chỉ hiện lại khi nội dung đổi
+    if (announcement) {
+      $('#announceText').textContent = announcement;
+      $('#authAnnounce').textContent = '📣 ' + announcement;
+      $('#authAnnounce').hidden = false;
+      $('#announce').hidden = localStorage.getItem('announce_hidden') === announcement;
+      $('#announceClose').onclick = () => { $('#announce').hidden = true; localStorage.setItem('announce_hidden', announcement); };
+    }
+    // Tạm ngừng đăng ký mới: ẩn tab Đăng ký
+    if (allowRegister === false) $('[data-mode="register"]').hidden = true;
     const el = $('#mode');
     el.textContent = mode === 'mock' ? 'DEMO' : '';
     el.className = 'mode ' + mode;

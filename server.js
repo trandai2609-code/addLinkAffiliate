@@ -15,6 +15,7 @@ const auth = require('./lib/auth');
 const admin = require('./lib/admin');
 const db = require('./lib/db');
 const mail = require('./lib/mail');
+const orders = require('./lib/orders');
 
 // Trang quản trị nằm ở địa chỉ riêng (mặc định /admin), file giao diện trong thư mục admin/
 const ADMIN_PATH = '/' + String(process.env.ADMIN_PATH || 'admin').replace(/^\/+|\/+$/g, '');
@@ -110,7 +111,12 @@ const server = http.createServer(async (req, res) => {
       if (p.startsWith('/api/admin/')) return await adminApi(req, res, p);
 
       // ===== Không cần đăng nhập =====
-      if (p === '/api/status') return json(res, 200, { mode: settings.live() ? 'live' : 'mock', maxDevices: auth.MAX_DEVICES, resetLabel: auth.resetLabel });
+      if (p === '/api/status') {
+        return json(res, 200, {
+          mode: settings.live() ? 'live' : 'mock', maxDevices: auth.MAX_DEVICES, resetLabel: auth.resetLabel,
+          allowRegister: settings.get('allowRegister'), announcement: settings.get('announcement'),
+        });
+      }
 
       if (req.method === 'POST' && p === '/api/auth/forgot') {
         const { identifier } = await readJson(req);
@@ -164,7 +170,7 @@ const server = http.createServer(async (req, res) => {
 
       if (req.method === 'POST' && p === '/api/account/profile') {
         const r = await auth.updateProfile(phone, sessionId, await readJson(req), req.headers['user-agent']);
-        if (r.phoneChanged) res.setHeader('Set-Cookie', auth.cookieHeader(r.token, r.expiresAt));
+        if (r.phoneChanged) { res.setHeader('Set-Cookie', auth.cookieHeader(r.token, r.expiresAt)); orders.renamePhone(phone, r.phone); }
         return json(res, 200, { phone: r.phone, email: r.email, phoneChanged: r.phoneChanged, loggedOutOthers: r.loggedOutOthers || 0 });
       }
 
@@ -294,6 +300,7 @@ const server = http.createServer(async (req, res) => {
   } catch (e) {
     if (e instanceof auth.AuthError) return json(res, e.status, { error: e.message, code: e.code });
     if (e instanceof settings.SettingsError) return json(res, 400, { error: e.message });
+    if (e.status >= 400 && e.status < 500) return json(res, e.status, { error: e.message });
     console.error(e);
     json(res, 502, { error: e.message || 'Lỗi máy chủ.' });
   }
@@ -330,6 +337,59 @@ async function adminApi(req, res, p) {
   if (m === 'GET' && p === '/api/admin/settings') {
     return json(res, 200, { settings: settings.view(), counts: db.counts() });
   }
+
+  // ----- Khách hàng -----
+  const q = new URL(req.url, 'http://x').searchParams;
+  if (m === 'GET' && p === '/api/admin/customers') return json(res, 200, customerList(q));
+  if (m === 'GET' && p === '/api/admin/customer') {
+    const phone = q.get('phone') || '';
+    const u = db.getUser(phone);
+    if (!u) return json(res, 404, { error: 'Không tìm thấy khách hàng.' });
+    const links = db.allLinks(phone);
+    return json(res, 200, {
+      customer: customerRow(u, orders.customerTotals()),
+      devices: auth.listDevices(phone, null),
+      links: links.slice(0, 50).map(publicItem), linksTotal: links.length,
+      orders: orders.ordersOf(phone).slice(0, 100),
+    });
+  }
+  if (m === 'POST' && p === '/api/admin/customer') {
+    const { phone, action, password, note } = await readJson(req);
+    if (!db.getUser(phone)) return json(res, 404, { error: 'Không tìm thấy khách hàng.' });
+    let r = {};
+    if (action === 'lock') r.loggedOut = auth.setDisabled(phone, true);
+    else if (action === 'unlock') auth.setDisabled(phone, false);
+    else if (action === 'logout') r.loggedOut = auth.logoutAll(phone, 'admin');
+    else if (action === 'password') r.loggedOut = await auth.adminSetPassword(phone, password);
+    else if (action === 'note') db.upsertUser(phone, { note: String(note || '').slice(0, 500) });
+    else if (action === 'delete') { auth.logoutAll(phone, 'disabled'); db.deleteUser(phone); return json(res, 200, { deleted: true }); }
+    else return json(res, 400, { error: 'Thao tác không hợp lệ.' });
+    console.log(`[Quản trị] Khách ${phone}: ${action}`);
+    return json(res, 200, { ...r, customer: customerRow(db.getUser(phone), orders.customerTotals()) });
+  }
+
+  // ----- Doanh thu -----
+  const range = { from: Number(q.get('from')) || 0, to: Number(q.get('to')) || 0 };
+  if (m === 'GET' && p === '/api/admin/revenue') {
+    return json(res, 200, { ...orders.summary(range), payouts: orders.payouts(), demo: !settings.live() });
+  }
+  if (m === 'GET' && p === '/api/admin/orders') {
+    return json(res, 200, orders.listOrders({ ...range, status: q.get('status') || '', q: q.get('q') || '' }));
+  }
+  if (m === 'POST' && p === '/api/admin/orders/import') {
+    const { csv } = await readJson(req, 8_000_000);
+    const r = orders.importCsv(csv);
+    console.log(`[Quản trị] Nhập báo cáo: ${r.orders} đơn (${r.added} mới, ${r.updated} cập nhật)`);
+    return json(res, 200, r);
+  }
+  if (m === 'POST' && p === '/api/admin/orders/demo') return json(res, 200, orders.generateDemo());
+  if (m === 'POST' && p === '/api/admin/orders/clear-demo') return json(res, 200, orders.clearDemo());
+  if (m === 'POST' && p === '/api/admin/payout') {
+    const { phone } = await readJson(req);
+    const r = orders.markPaid(String(phone || ''));
+    console.log(`[Quản trị] Đã chi trả hoàn tiền cho ${phone}: ${r.amount}₫ (${r.orders} đơn)`);
+    return json(res, 200, r);
+  }
   if (m === 'POST' && p === '/api/admin/settings') {
     const r = settings.update(await readJson(req));
     console.log(`[Quản trị] Đã cập nhật cấu hình (sản phẩm: ${settings.live() ? 'API thật' : 'dữ liệu giả'}, email: ${mail.isMock() ? 'giả' : 'thật'})`);
@@ -347,6 +407,41 @@ async function adminApi(req, res, p) {
     }
   }
   return json(res, 404, { error: 'Không tìm thấy.' });
+}
+
+// Một dòng trong danh sách khách hàng
+function customerRow(u, totals) {
+  const now = Date.now();
+  const t = totals.get(u.phone) || { orders: 0, commission: 0, cashback: 0, paid: 0, owed: 0 };
+  return {
+    phone: u.phone, email: u.email || '', code: u.code || '', createdAt: u.createdAt || 0, lastLoginAt: u.lastLoginAt || 0,
+    disabled: !!u.disabled, note: u.note || '', hasPassword: !!u.passwordHash,
+    links: db.allLinks(u.phone).length, favorites: db.listFavorites(u.phone).length,
+    devices: db.getSessions(u.phone).filter((s) => s.expiresAt > now).length,
+    ...t,
+  };
+}
+function customerList(q) {
+  const totals = orders.customerTotals();
+  const search = String(q.get('q') || '').trim().toLowerCase().replace(/^0/, '');
+  const filter = q.get('filter') || '';
+  let rows = db.allUsers().map((u) => customerRow(u, totals));
+  if (search) rows = rows.filter((r) => [r.phone, r.email, r.code, r.note].some((x) => x.toLowerCase().includes(search)));
+  if (filter === 'disabled') rows = rows.filter((r) => r.disabled);
+  if (filter === 'online') rows = rows.filter((r) => r.devices > 0);
+  if (filter === 'owed') rows = rows.filter((r) => r.owed > 0);
+  const sorts = {
+    new: (a, b) => b.createdAt - a.createdAt, login: (a, b) => b.lastLoginAt - a.lastLoginAt,
+    links: (a, b) => b.links - a.links, commission: (a, b) => b.commission - a.commission, owed: (a, b) => b.owed - a.owed,
+  };
+  rows.sort(sorts[q.get('sort')] || sorts.new);
+  const all = db.allUsers();
+  const weekAgo = Date.now() - 7 * DAY;
+  return {
+    total: rows.length,
+    stats: { all: all.length, new7: all.filter((u) => (u.createdAt || 0) > weekAgo).length, active7: all.filter((u) => (u.lastLoginAt || 0) > weekAgo).length, disabled: all.filter((u) => u.disabled).length },
+    items: rows.slice(0, 500),
+  };
 }
 
 function sendFile(res, dir, rel, headers = {}) {
@@ -374,10 +469,10 @@ function json(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-function readJson(req) {
+function readJson(req, max = 20_000) {
   return new Promise((resolve, reject) => {
     let raw = '';
-    req.on('data', (c) => { raw += c; if (raw.length > 20_000) req.destroy(); });
+    req.on('data', (c) => { raw += c; if (raw.length > max) { reject(Object.assign(new Error('Dữ liệu gửi lên quá lớn.'), { status: 413 })); req.destroy(); } });
     req.on('end', () => { try { resolve(JSON.parse(raw || '{}')); } catch { reject(new Error('JSON không hợp lệ.')); } });
     req.on('error', reject);
   });

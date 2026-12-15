@@ -9,120 +9,288 @@
   <link rel="stylesheet" href="admin.css" />
 </head>
 <body>
-  <!-- ===== Đăng nhập / thiết lập lần đầu ===== -->
+  <!-- ===================== Đăng nhập / thiết lập lần đầu ===================== -->
   <main id="gate" class="gate" hidden>
     <form id="gateForm" class="card gate-card" autocomplete="off" novalidate>
       <div class="brand"><img src="/icon.svg" alt="" /><b>LinkDeal</b><span class="badge">Quản trị</span></div>
       <h1 id="gateTitle">Đăng nhập quản trị</h1>
       <p id="gateSub" class="sub">Trang riêng dành cho chủ web.</p>
-      <label id="codeRow" hidden>Mã thiết lập
-        <input id="setupCode" maxlength="16" autocapitalize="characters" spellcheck="false" placeholder="Mã thiết lập quản trị" />
+      <label class="field" id="codeRow" hidden><span>Mã thiết lập</span>
+        <input id="setupCode" maxlength="32" autocapitalize="characters" spellcheck="false" placeholder="Mã thiết lập quản trị" />
       </label>
-      <label>Mật khẩu quản trị
-        <span class="pw"><input id="gatePw" type="password" autocomplete="current-password" maxlength="100" /><button type="button" class="eye" data-eye="gatePw" aria-label="Hiện mật khẩu">👁</button></span>
+      <label class="field"><span>Mật khẩu quản trị</span>
+        <span class="pw"><input id="gatePw" type="password" autocomplete="current-password" maxlength="100" /><button type="button" class="eye" data-eye="gatePw" aria-label="Hiện mật khẩu"><i data-i="eye"></i></button></span>
       </label>
-      <label id="gatePw2Row" hidden>Nhập lại mật khẩu
+      <label class="field" id="gatePw2Row" hidden><span>Nhập lại mật khẩu</span>
         <input id="gatePw2" type="password" autocomplete="new-password" maxlength="100" />
       </label>
       <p id="gateMsg" class="msg" role="alert"></p>
-      <button id="gateBtn" class="btn primary block" type="submit">Đăng nhập</button>
+      <button id="gateBtn" class="btn primary block lg" type="submit">Đăng nhập</button>
       <p class="hint"><a href="/">← Về trang mua sắm</a></p>
     </form>
   </main>
 
-  <!-- ===== Bảng quản trị ===== -->
-  <div id="app" hidden>
-    <header class="top">
-      <div class="brand"><img src="/icon.svg" alt="" /><b>LinkDeal</b><span class="badge">Quản trị</span></div>
-      <div class="top-actions">
-        <a class="btn ghost sm" href="/" target="_blank" rel="noopener">Mở trang mua sắm ↗</a>
-        <button id="logoutBtn" class="btn ghost sm" type="button">Đăng xuất</button>
+  <!-- ===================== Bảng quản trị ===================== -->
+  <div id="app" class="shell" hidden>
+    <aside class="side">
+      <div class="brand"><img src="/icon.svg" alt="" /><b>LinkDeal</b><span class="badge">Admin</span></div>
+      <nav class="nav" aria-label="Mục quản trị">
+        <a href="#revenue" data-nav="revenue"><i data-i="chart"></i><span>Doanh thu</span></a>
+        <a href="#customers" data-nav="customers"><i data-i="users"></i><span>Khách hàng</span></a>
+        <a href="#settings" data-nav="settings"><i data-i="gear"></i><span>Cài đặt</span></a>
+      </nav>
+      <div class="side-foot">
+        <div class="mode-box"><span class="dot" id="modeDot"></span><div><b id="modeText">–</b><small id="mailText">–</small></div></div>
+        <a class="side-link" href="/" target="_blank" rel="noopener"><i data-i="external"></i><span>Mở trang mua sắm</span></a>
+        <button class="side-link" id="logoutBtn" type="button"><i data-i="logout"></i><span>Đăng xuất</span></button>
       </div>
-    </header>
+    </aside>
 
-    <main class="wrap">
-      <section class="stats">
-        <div class="stat"><span>Nguồn sản phẩm</span><b id="stMode">–</b></div>
-        <div class="stat"><span>Email</span><b id="stMail">–</b></div>
-        <div class="stat"><span>Người dùng</span><b id="stUsers">–</b></div>
-        <div class="stat"><span>Link đã tạo</span><b id="stLinks">–</b></div>
+    <div class="main">
+      <!-- ========== DOANH THU ========== -->
+      <section class="view" data-view="revenue" hidden>
+        <header class="page-head">
+          <div><h1>Doanh thu</h1><p class="sub">Hoa hồng Shopee, tiền hoàn cho khách và lợi nhuận bạn giữ lại.</p></div>
+          <div class="head-actions">
+            <div class="menu-wrap" id="demoWrap" hidden>
+              <button class="btn ghost" type="button" data-menu="demoMenu"><i data-i="flask"></i>Dữ liệu mẫu</button>
+              <div class="menu" id="demoMenu" hidden>
+                <button type="button" id="demoAdd">Tạo 60 đơn mẫu</button>
+                <button type="button" id="demoClear">Xóa toàn bộ đơn mẫu</button>
+              </div>
+            </div>
+            <label class="btn primary" for="csvFile"><i data-i="upload"></i>Nhập báo cáo Shopee</label>
+            <input type="file" id="csvFile" accept=".csv,text/csv" hidden />
+          </div>
+        </header>
+
+        <div class="toolbar">
+          <div class="seg" role="radiogroup" aria-label="Khoảng thời gian" id="rangeSeg">
+            <button type="button" data-range="7">7 ngày</button>
+            <button type="button" data-range="30" aria-checked="true">30 ngày</button>
+            <button type="button" data-range="month">Tháng này</button>
+            <button type="button" data-range="prev">Tháng trước</button>
+            <button type="button" data-range="all">Tất cả</button>
+          </div>
+          <span class="range-label" id="rangeLabel"></span>
+        </div>
+
+        <div class="kpis" id="kpis"></div>
+
+        <div class="card" id="chartCard">
+          <div class="card-title">
+            <div><h2>Hoa hồng theo ngày</h2><p class="sub">Không tính đơn đã hủy. Rê chuột lên cột để xem chi tiết.</p></div>
+            <div class="legend">
+              <span><i class="sw s1"></i>Lợi nhuận giữ lại</span>
+              <span><i class="sw s2"></i>Hoàn cho khách</span>
+              <button class="btn ghost sm" type="button" id="tableToggle" aria-pressed="false">Xem dạng bảng</button>
+            </div>
+          </div>
+          <div class="chart" id="chart"></div>
+          <div class="table-wrap" id="chartTable" hidden></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title"><div><h2>Cần chi trả hoàn tiền</h2><p class="sub" id="payoutSub">Đơn đã hoàn thành, chưa chuyển tiền cho khách.</p></div></div>
+            <div id="payouts"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><div><h2>Khách mang lại nhiều hoa hồng</h2><p class="sub">Trong khoảng thời gian đang chọn.</p></div></div>
+            <div id="topCustomers"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <div><h2>Đơn hàng</h2><p class="sub" id="ordersSub">Mỗi dòng là một sản phẩm trong đơn.</p></div>
+            <div class="filters">
+              <span class="search"><i data-i="search"></i><input id="orderQ" type="search" placeholder="Mã đơn, sản phẩm, khách…" /></span>
+              <select id="orderStatus" aria-label="Lọc trạng thái">
+                <option value="">Mọi trạng thái</option>
+                <option value="pending">Chờ duyệt</option>
+                <option value="completed">Hoàn thành</option>
+                <option value="unpaid">Hoàn thành, chưa trả hoàn</option>
+                <option value="cancelled">Đã hủy</option>
+              </select>
+            </div>
+          </div>
+          <div id="orders"></div>
+        </div>
       </section>
 
-      <!-- Shopee -->
-      <form class="card" id="shopeeForm" data-fields="shopeeAppId,shopeeSecret,shopeeEndpoint,useMock" autocomplete="off" novalidate>
-        <div class="card-head">
-          <div><h2>Shopee Affiliate Open API</h2><p class="sub">Lấy App ID và Secret tại affiliate.shopee.vn → Open API.</p></div>
-          <span class="chip" id="shopeeChip">–</span>
+      <!-- ========== KHÁCH HÀNG ========== -->
+      <section class="view" data-view="customers" hidden>
+        <header class="page-head">
+          <div><h1>Khách hàng</h1><p class="sub">Tài khoản người dùng, hoạt động và tiền hoàn của từng người.</p></div>
+          <div class="head-actions"><button class="btn ghost" type="button" id="exportCsv"><i data-i="download"></i>Xuất CSV</button></div>
+        </header>
+        <div class="kpis small" id="custStats"></div>
+        <div class="card flush">
+          <div class="card-title pad">
+            <div class="filters grow">
+              <span class="search grow"><i data-i="search"></i><input id="custQ" type="search" placeholder="Tìm số điện thoại, email, mã Sub ID, ghi chú…" /></span>
+              <select id="custFilter" aria-label="Lọc">
+                <option value="">Tất cả</option>
+                <option value="online">Đang đăng nhập</option>
+                <option value="owed">Cần chi trả hoàn</option>
+                <option value="disabled">Đang bị khóa</option>
+              </select>
+              <select id="custSort" aria-label="Sắp xếp">
+                <option value="new">Mới tham gia</option>
+                <option value="login">Đăng nhập gần đây</option>
+                <option value="links">Nhiều link nhất</option>
+                <option value="commission">Hoa hồng nhiều nhất</option>
+                <option value="owed">Cần trả nhiều nhất</option>
+              </select>
+            </div>
+          </div>
+          <div id="custTable"></div>
         </div>
-        <label>App ID
-          <input name="shopeeAppId" inputmode="numeric" maxlength="64" spellcheck="false" placeholder="Ví dụ: 17301234567" />
-        </label>
-        <label>Secret
-          <span class="pw"><input name="shopeeSecret" type="password" maxlength="200" spellcheck="false" autocomplete="new-password" /><button type="button" class="eye" data-eye="shopeeSecret" aria-label="Hiện Secret">👁</button></span>
-          <span class="secret-state" data-secret="shopeeSecret"></span>
-        </label>
-        <details>
-          <summary>Nâng cao</summary>
-          <label>Endpoint
-            <input name="shopeeEndpoint" type="url" spellcheck="false" />
-          </label>
-        </details>
-        <label class="switch"><input type="checkbox" name="useMock" /><span>Dùng dữ liệu giả (kể cả khi đã có key)</span></label>
-        <p class="msg" data-msg role="status"></p>
-        <div class="actions">
-          <button class="btn ghost" type="button" id="testShopee">Kiểm tra kết nối</button>
-          <button class="btn primary" type="submit">Lưu Shopee</button>
-        </div>
-      </form>
+      </section>
 
-      <!-- Hoàn tiền -->
-      <form class="card" id="cashbackForm" data-fields="cashbackShare" novalidate>
-        <div class="card-head">
-          <div><h2>Hoàn tiền cho người mua</h2><p class="sub">Phần trăm hoa hồng Shopee trả cho bạn được hoàn lại cho người mua. Người dùng chỉ thấy số tiền hoàn.</p></div>
-        </div>
-        <label>Tỉ lệ hoàn (% của hoa hồng)
-          <span class="suffix"><input name="cashbackShare" type="number" min="0" max="100" step="1" inputmode="numeric" /><i>%</i></span>
-        </label>
-        <p class="sub" id="cbExample"></p>
-        <p class="msg" data-msg role="status"></p>
-        <div class="actions"><button class="btn primary" type="submit">Lưu tỉ lệ</button></div>
-      </form>
+      <!-- ========== CÀI ĐẶT ========== -->
+      <section class="view" data-view="settings" hidden>
+        <header class="page-head">
+          <div><h1>Cài đặt</h1><p class="sub">Lưu trong cơ sở dữ liệu, áp dụng ngay không cần khởi động lại.</p></div>
+        </header>
+        <div class="settings">
+          <nav class="subnav" aria-label="Nhóm cài đặt">
+            <a href="#settings/general" data-sub="general">Cài đặt chung</a>
+            <a href="#settings/shopee" data-sub="shopee">Shopee API</a>
+            <a href="#settings/cashback" data-sub="cashback">Hoàn tiền</a>
+            <a href="#settings/mail" data-sub="mail">Email</a>
+            <a href="#settings/security" data-sub="security">Bảo mật</a>
+          </nav>
+          <div class="settings-body">
+            <!-- Chung -->
+            <form class="card" data-sub="general" data-fields="allowRegister,maxDevices,announcement" novalidate>
+              <div class="card-title"><div><h2>Cài đặt chung</h2><p class="sub">Đăng ký, đăng nhập và thông báo hiển thị cho người dùng.</p></div></div>
+              <label class="switch-row">
+                <span><b>Cho phép đăng ký tài khoản mới</b><small>Tắt thì ẩn tab "Đăng ký"; người đã có tài khoản vẫn đăng nhập bình thường.</small></span>
+                <input type="checkbox" name="allowRegister" class="toggle" />
+              </label>
+              <label class="field"><span>Số thiết bị đăng nhập cùng lúc / tài khoản</span>
+                <input name="maxDevices" type="number" min="1" max="10" step="1" inputmode="numeric" class="w-sm" />
+                <small>Thiết bị đăng nhập vượt số này sẽ đăng xuất thiết bị đăng nhập lâu nhất.</small>
+              </label>
+              <label class="field"><span>Thông báo cho người dùng</span>
+                <textarea name="announcement" rows="3" maxlength="300" placeholder="Ví dụ: Từ 01/01 tỉ lệ hoàn tiền tăng lên 60%! (để trống = không hiện)"></textarea>
+                <small><span id="annCount">0</span>/300 ký tự · hiện thành dải thông báo ở đầu trang và màn đăng nhập.</small>
+              </label>
+              <p class="msg" data-msg role="status"></p>
+              <div class="actions"><button class="btn primary" type="submit">Lưu cài đặt chung</button></div>
+            </form>
 
-      <!-- Email -->
-      <form class="card" id="mailForm" data-fields="resendApiKey,mailFrom,appUrl" autocomplete="off" novalidate>
-        <div class="card-head">
-          <div><h2>Email đặt lại mật khẩu</h2><p class="sub">Gửi qua Resend (resend.com). Để trống = chế độ thử, link hiện trên màn hình.</p></div>
-          <span class="chip" id="mailChip">–</span>
-        </div>
-        <label>Resend API key
-          <span class="pw"><input name="resendApiKey" type="password" maxlength="200" spellcheck="false" autocomplete="new-password" placeholder="re_..." /><button type="button" class="eye" data-eye="resendApiKey" aria-label="Hiện API key">👁</button></span>
-          <span class="secret-state" data-secret="resendApiKey"></span>
-        </label>
-        <label>Địa chỉ gửi
-          <input name="mailFrom" maxlength="200" spellcheck="false" placeholder="LinkDeal <no-reply@ten-mien-cua-ban.vn>" />
-        </label>
-        <label>Địa chỉ web (dùng trong link email)
-          <input name="appUrl" type="url" spellcheck="false" placeholder="https://ten-mien-cua-ban.vn" />
-        </label>
-        <p class="msg" data-msg role="status"></p>
-        <div class="actions"><button class="btn primary" type="submit">Lưu email</button></div>
-      </form>
+            <!-- Shopee -->
+            <form class="card" data-sub="shopee" data-fields="shopeeAppId,shopeeSecret,shopeeEndpoint,useMock" autocomplete="off" novalidate>
+              <div class="card-title">
+                <div><h2>Shopee Affiliate Open API</h2><p class="sub">Lấy App ID và Secret tại affiliate.shopee.vn → Open API.</p></div>
+                <span class="chip" id="shopeeChip">–</span>
+              </div>
+              <label class="field"><span>App ID</span>
+                <input name="shopeeAppId" inputmode="numeric" maxlength="64" spellcheck="false" placeholder="Ví dụ: 17301234567" />
+              </label>
+              <label class="field"><span>Secret</span>
+                <span class="pw"><input name="shopeeSecret" type="password" maxlength="200" spellcheck="false" autocomplete="new-password" /><button type="button" class="eye" data-eye="shopeeSecret" aria-label="Hiện Secret"><i data-i="eye"></i></button></span>
+                <span class="secret-state" data-secret="shopeeSecret"></span>
+              </label>
+              <details class="adv">
+                <summary>Nâng cao</summary>
+                <label class="field"><span>Endpoint</span><input name="shopeeEndpoint" type="url" spellcheck="false" /></label>
+              </details>
+              <label class="switch-row">
+                <span><b>Dùng dữ liệu giả</b><small>Bật để thử giao diện, kể cả khi đã có key.</small></span>
+                <input type="checkbox" name="useMock" class="toggle" />
+              </label>
+              <p class="msg" data-msg role="status"></p>
+              <div class="actions">
+                <button class="btn ghost" type="button" id="testShopee"><i data-i="plug"></i>Kiểm tra kết nối</button>
+                <button class="btn primary" type="submit">Lưu Shopee</button>
+              </div>
+            </form>
 
-      <!-- Mật khẩu quản trị -->
-      <form class="card" id="pwForm" autocomplete="off" novalidate>
-        <div class="card-head"><div><h2>Mật khẩu quản trị</h2><p class="sub">Đổi xong, các phiên quản trị khác bị đăng xuất.</p></div></div>
-        <div class="grid2">
-          <label>Mật khẩu hiện tại<input id="oldPw" type="password" autocomplete="current-password" maxlength="100" /></label>
-          <label>Mật khẩu mới<input id="newPw" type="password" autocomplete="new-password" maxlength="100" /></label>
-        </div>
-        <p class="msg" data-msg role="status"></p>
-        <div class="actions"><button class="btn primary" type="submit">Đổi mật khẩu</button></div>
-      </form>
+            <!-- Hoàn tiền -->
+            <form class="card" data-sub="cashback" data-fields="cashbackShare,minPayout" novalidate>
+              <div class="card-title"><div><h2>Hoàn tiền cho người mua</h2><p class="sub">Người dùng chỉ thấy số tiền được hoàn, không thấy % hoa hồng.</p></div></div>
+              <div class="row-2">
+                <label class="field"><span>Tỉ lệ hoàn (% của hoa hồng)</span>
+                  <span class="suffix"><input name="cashbackShare" type="number" min="0" max="100" step="1" inputmode="numeric" /><i>%</i></span>
+                </label>
+                <label class="field"><span>Mức tối thiểu để chi trả</span>
+                  <span class="suffix"><input name="minPayout" type="number" min="0" step="1000" inputmode="numeric" /><i>₫</i></span>
+                </label>
+              </div>
+              <div class="example" id="cbExample"></div>
+              <p class="msg" data-msg role="status"></p>
+              <div class="actions"><button class="btn primary" type="submit">Lưu hoàn tiền</button></div>
+            </form>
 
-      <p class="foot" id="updatedAt"></p>
-    </main>
+            <!-- Email -->
+            <form class="card" data-sub="mail" data-fields="resendApiKey,mailFrom,appUrl" autocomplete="off" novalidate>
+              <div class="card-title">
+                <div><h2>Email đặt lại mật khẩu</h2><p class="sub">Gửi qua Resend (resend.com). Chưa nhập = chế độ thử, link hiện trên màn hình.</p></div>
+                <span class="chip" id="mailChip">–</span>
+              </div>
+              <label class="field"><span>Resend API key</span>
+                <span class="pw"><input name="resendApiKey" type="password" maxlength="200" spellcheck="false" autocomplete="new-password" placeholder="re_..." /><button type="button" class="eye" data-eye="resendApiKey" aria-label="Hiện API key"><i data-i="eye"></i></button></span>
+                <span class="secret-state" data-secret="resendApiKey"></span>
+              </label>
+              <label class="field"><span>Địa chỉ gửi</span>
+                <input name="mailFrom" maxlength="200" spellcheck="false" placeholder="LinkDeal <no-reply@ten-mien-cua-ban.vn>" />
+              </label>
+              <label class="field"><span>Địa chỉ web (dùng trong link email)</span>
+                <input name="appUrl" type="url" spellcheck="false" placeholder="https://ten-mien-cua-ban.vn" />
+              </label>
+              <p class="msg" data-msg role="status"></p>
+              <div class="actions"><button class="btn primary" type="submit">Lưu email</button></div>
+            </form>
+
+            <!-- Bảo mật -->
+            <form class="card" data-sub="security" id="pwForm" autocomplete="off" novalidate>
+              <div class="card-title"><div><h2>Mật khẩu quản trị</h2><p class="sub">Đổi xong, các phiên quản trị khác bị đăng xuất.</p></div></div>
+              <div class="row-2">
+                <label class="field"><span>Mật khẩu hiện tại</span><input id="oldPw" type="password" autocomplete="current-password" maxlength="100" /></label>
+                <label class="field"><span>Mật khẩu mới (ít nhất 8 ký tự)</span><input id="newPw" type="password" autocomplete="new-password" maxlength="100" /></label>
+              </div>
+              <p class="msg" data-msg role="status"></p>
+              <div class="actions"><button class="btn primary" type="submit">Đổi mật khẩu</button></div>
+            </form>
+            <p class="foot" id="updatedAt"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Thanh điều hướng dưới (điện thoại) -->
+    <nav class="tabbar" aria-label="Mục quản trị">
+      <a href="#revenue" data-nav="revenue"><i data-i="chart"></i><span>Doanh thu</span></a>
+      <a href="#customers" data-nav="customers"><i data-i="users"></i><span>Khách hàng</span></a>
+      <a href="#settings" data-nav="settings"><i data-i="gear"></i><span>Cài đặt</span></a>
+    </nav>
   </div>
 
+  <!-- Chi tiết khách hàng -->
+  <dialog id="drawer" class="drawer" aria-labelledby="dTitle">
+    <div class="drawer-in" id="drawerBody"></div>
+  </dialog>
+
+  <!-- Hộp xác nhận / nhập liệu -->
+  <dialog id="ask" class="ask">
+    <form method="dialog" id="askForm">
+      <h3 id="askTitle"></h3>
+      <p id="askText" class="sub"></p>
+      <label class="field" id="askInputRow" hidden><span id="askLabel"></span><input id="askInput" autocomplete="off" /></label>
+      <p class="msg" id="askMsg"></p>
+      <div class="actions">
+        <button class="btn ghost" value="cancel" type="button" id="askCancel">Hủy</button>
+        <button class="btn primary" value="ok" id="askOk">Đồng ý</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
   <script src="admin.js"></script>
 </body>
 </html>

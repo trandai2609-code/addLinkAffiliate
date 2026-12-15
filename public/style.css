@@ -430,3 +430,11 @@ h3.sub { margin: 20px 0 8px; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ===================== Thông báo chung (đặt ở trang quản trị) ===================== */
+.announce { background: var(--accent-soft); color: var(--accent-ink); border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+.announce-in { display: flex; align-items: center; gap: 10px; padding-top: 10px; padding-bottom: 10px; font-size: 14px; }
+.announce-in p { margin: 0; flex: 1; white-space: pre-line; }
+.announce-x { border: 0; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; padding: 2px 6px; opacity: .7; }
+.announce-x:hover { opacity: 1; }
+.announce-inline { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font-size: 14px; white-space: pre-line; }
