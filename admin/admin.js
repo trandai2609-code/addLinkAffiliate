@@ -34,7 +34,7 @@ function showGate(configured) {
   $('#gate').hidden = false;
   $('#gateTitle').textContent = setupMode ? 'Thiết lập quản trị' : 'Đăng nhập quản trị';
   $('#gateSub').textContent = setupMode
-    ? 'Lần đầu sử dụng: nhập mã thiết lập hiện trong cửa sổ chạy server và đặt mật khẩu quản trị (ít nhất 8 ký tự).'
+    ? 'Lần đầu sử dụng: nhập mã thiết lập (ADMIN_SETUP_CODE trong .env, hoặc mã in trong cửa sổ chạy server) và đặt mật khẩu quản trị (ít nhất 8 ký tự).'
     : 'Trang riêng dành cho chủ web.';
   $('#codeRow').hidden = !setupMode;
   $('#gatePw2Row').hidden = !setupMode;
