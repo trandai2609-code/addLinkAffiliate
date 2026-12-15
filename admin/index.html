@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>LinkDeal – Quản trị</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <!-- ===== Đăng nhập / thiết lập lần đầu ===== -->
+  <main id="gate" class="gate" hidden>
+    <form id="gateForm" class="card gate-card" autocomplete="off" novalidate>
+      <div class="brand"><img src="/icon.svg" alt="" /><b>LinkDeal</b><span class="badge">Quản trị</span></div>
+      <h1 id="gateTitle">Đăng nhập quản trị</h1>
+      <p id="gateSub" class="sub">Trang riêng dành cho chủ web.</p>
+      <label id="codeRow" hidden>Mã thiết lập
+        <input id="setupCode" maxlength="16" autocapitalize="characters" spellcheck="false" placeholder="Mã 8 ký tự trong cửa sổ chạy server" />
+      </label>
+      <label>Mật khẩu quản trị
+        <span class="pw"><input id="gatePw" type="password" autocomplete="current-password" maxlength="100" /><button type="button" class="eye" data-eye="gatePw" aria-label="Hiện mật khẩu">👁</button></span>
+      </label>
+      <label id="gatePw2Row" hidden>Nhập lại mật khẩu
+        <input id="gatePw2" type="password" autocomplete="new-password" maxlength="100" />
+      </label>
+      <p id="gateMsg" class="msg" role="alert"></p>
+      <button id="gateBtn" class="btn primary block" type="submit">Đăng nhập</button>
+      <p class="hint"><a href="/">← Về trang mua sắm</a></p>
+    </form>
+  </main>
+
+  <!-- ===== Bảng quản trị ===== -->
+  <div id="app" hidden>
+    <header class="top">
+      <div class="brand"><img src="/icon.svg" alt="" /><b>LinkDeal</b><span class="badge">Quản trị</span></div>
+      <div class="top-actions">
+        <a class="btn ghost sm" href="/" target="_blank" rel="noopener">Mở trang mua sắm ↗</a>
+        <button id="logoutBtn" class="btn ghost sm" type="button">Đăng xuất</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="stats">
+        <div class="stat"><span>Nguồn sản phẩm</span><b id="stMode">–</b></div>
+        <div class="stat"><span>Email</span><b id="stMail">–</b></div>
+        <div class="stat"><span>Người dùng</span><b id="stUsers">–</b></div>
+        <div class="stat"><span>Link đã tạo</span><b id="stLinks">–</b></div>
+      </section>
+
+      <!-- Shopee -->
+      <form class="card" id="shopeeForm" data-fields="shopeeAppId,shopeeSecret,shopeeEndpoint,useMock" autocomplete="off" novalidate>
+        <div class="card-head">
+          <div><h2>Shopee Affiliate Open API</h2><p class="sub">Lấy App ID và Secret tại affiliate.shopee.vn → Open API.</p></div>
+          <span class="chip" id="shopeeChip">–</span>
+        </div>
+        <label>App ID
+          <input name="shopeeAppId" inputmode="numeric" maxlength="64" spellcheck="false" placeholder="Ví dụ: 17301234567" />
+        </label>
+        <label>Secret
+          <span class="pw"><input name="shopeeSecret" type="password" maxlength="200" spellcheck="false" autocomplete="new-password" /><button type="button" class="eye" data-eye="shopeeSecret" aria-label="Hiện Secret">👁</button></span>
+          <span class="secret-state" data-secret="shopeeSecret"></span>
+        </label>
+        <details>
+          <summary>Nâng cao</summary>
+          <label>Endpoint
+            <input name="shopeeEndpoint" type="url" spellcheck="false" />
+          </label>
+        </details>
+        <label class="switch"><input type="checkbox" name="useMock" /><span>Dùng dữ liệu giả (kể cả khi đã có key)</span></label>
+        <p class="msg" data-msg role="status"></p>
+        <div class="actions">
+          <button class="btn ghost" type="button" id="testShopee">Kiểm tra kết nối</button>
+          <button class="btn primary" type="submit">Lưu Shopee</button>
+        </div>
+      </form>
+
+      <!-- Hoàn tiền -->
+      <form class="card" id="cashbackForm" data-fields="cashbackShare" novalidate>
+        <div class="card-head">
+          <div><h2>Hoàn tiền cho người mua</h2><p class="sub">Phần trăm hoa hồng Shopee trả cho bạn được hoàn lại cho người mua. Người dùng chỉ thấy số tiền hoàn.</p></div>
+        </div>
+        <label>Tỉ lệ hoàn (% của hoa hồng)
+          <span class="suffix"><input name="cashbackShare" type="number" min="0" max="100" step="1" inputmode="numeric" /><i>%</i></span>
+        </label>
+        <p class="sub" id="cbExample"></p>
+        <p class="msg" data-msg role="status"></p>
+        <div class="actions"><button class="btn primary" type="submit">Lưu tỉ lệ</button></div>
+      </form>
+
+      <!-- Email -->
+      <form class="card" id="mailForm" data-fields="resendApiKey,mailFrom,appUrl" autocomplete="off" novalidate>
+        <div class="card-head">
+          <div><h2>Email đặt lại mật khẩu</h2><p class="sub">Gửi qua Resend (resend.com). Để trống = chế độ thử, link hiện trên màn hình.</p></div>
+          <span class="chip" id="mailChip">–</span>
+        </div>
+        <label>Resend API key
+          <span class="pw"><input name="resendApiKey" type="password" maxlength="200" spellcheck="false" autocomplete="new-password" placeholder="re_..." /><button type="button" class="eye" data-eye="resendApiKey" aria-label="Hiện API key">👁</button></span>
+          <span class="secret-state" data-secret="resendApiKey"></span>
+        </label>
+        <label>Địa chỉ gửi
+          <input name="mailFrom" maxlength="200" spellcheck="false" placeholder="LinkDeal <no-reply@ten-mien-cua-ban.vn>" />
+        </label>
+        <label>Địa chỉ web (dùng trong link email)
+          <input name="appUrl" type="url" spellcheck="false" placeholder="https://ten-mien-cua-ban.vn" />
+        </label>
+        <p class="msg" data-msg role="status"></p>
+        <div class="actions"><button class="btn primary" type="submit">Lưu email</button></div>
+      </form>
+
+      <!-- Mật khẩu quản trị -->
+      <form class="card" id="pwForm" autocomplete="off" novalidate>
+        <div class="card-head"><div><h2>Mật khẩu quản trị</h2><p class="sub">Đổi xong, các phiên quản trị khác bị đăng xuất.</p></div></div>
+        <div class="grid2">
+          <label>Mật khẩu hiện tại<input id="oldPw" type="password" autocomplete="current-password" maxlength="100" /></label>
+          <label>Mật khẩu mới<input id="newPw" type="password" autocomplete="new-password" maxlength="100" /></label>
+        </div>
+        <p class="msg" data-msg role="status"></p>
+        <div class="actions"><button class="btn primary" type="submit">Đổi mật khẩu</button></div>
+      </form>
+
+      <p class="foot" id="updatedAt"></p>
+    </main>
+  </div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

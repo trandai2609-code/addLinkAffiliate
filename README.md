@@ -7,10 +7,28 @@ node server.js
 ```
 Mở http://localhost:3000
 
+## Trang quản trị (`/admin`)
+Trang riêng cho chủ web, địa chỉ khác trang mua sắm: http://localhost:3000/admin (đổi đường dẫn bằng `ADMIN_PATH` trong `.env`).
+Mọi cấu hình dưới đây **lưu trong DB** (`data/db.json`), không còn để trong `.env`, và áp dụng ngay, không cần khởi động lại:
+- **Shopee Affiliate Open API**: App ID, Secret, endpoint, công tắc "Dùng dữ liệu giả". Nút **Kiểm tra kết nối** gọi thử Shopee bằng key đã lưu.
+- **Tỉ lệ hoàn tiền** cho người mua (% của hoa hồng, mặc định 50%).
+- **Email đặt lại mật khẩu**: Resend API key, địa chỉ gửi, địa chỉ web dùng trong link email.
+- Đổi mật khẩu quản trị; xem số người dùng và số link đã tạo.
+
+Lần đầu mở `/admin`: nhập **mã thiết lập** in trong cửa sổ chạy server (8 ký tự, đổi mỗi lần khởi động) rồi đặt mật khẩu
+quản trị (ít nhất 8 ký tự). Sau đó chỉ cần mật khẩu. Tài khoản quản trị tách riêng tài khoản người dùng.
+
+Bảo mật: Secret và API key không bao giờ gửi ngược về trình duyệt (chỉ hiện 4 ký tự cuối); để trống ô = giữ nguyên, bấm "Xóa" để xóa.
+Phiên quản trị 12 giờ (cookie HttpOnly, SameSite=Strict); sai mật khẩu 5 lần thì khóa 15 phút theo IP.
+Key lưu dạng chữ thường trong `data/db.json`, nên giữ kín thư mục `data/` (đã nằm trong `.gitignore`).
+Quên mật khẩu quản trị: dừng server, xóa mục `"admin"` trong `data/db.json`, chạy lại và thiết lập bằng mã mới.
+
+Nếu `.env` cũ còn `SHOPEE_APP_ID`, `SHOPEE_SECRET`, `CASHBACK_SHARE`, `RESEND_API_KEY`, `MAIL_FROM`, `APP_URL`... thì lần chạy
+đầu tiên tự chuyển vào DB một lần; sau đó sửa ở trang quản trị.
+
 ## Chế độ
-- **Dữ liệu giả** (mặc định): 90 sản phẩm mẫu, link trả về dạng `https://s.shopee.vn/MOCK...` (không dùng được thật).
-- **API thật**: copy `.env.example` thành `.env`, điền `SHOPEE_APP_ID` và `SHOPEE_SECRET`, chạy lại server.
-  Khi có key, đối chiếu tên field trong `lib/shopee.js` với tài liệu Open API trong trang affiliate.
+- **Dữ liệu giả** (mặc định khi chưa có key): 90 sản phẩm mẫu, link trả về dạng `https://s.shopee.vn/MOCK...` (không dùng được thật).
+- **API thật**: nhập App ID và Secret ở trang quản trị. Ảnh, giá, % giảm, lượt bán lấy trực tiếp từ Shopee.
 
 ## Đăng nhập bằng số điện thoại
 - **Đăng ký**: số điện thoại VN + mật khẩu (ít nhất 5 ký tự). **Đăng nhập**: số + mật khẩu. Không dùng OTP.
@@ -26,8 +44,8 @@ Mở http://localhost:3000
   hiệu lực 30 phút, dùng 1 lần, tối đa 3 lần yêu cầu/giờ/tài khoản. Đặt xong thì mọi thiết bị khác bị đăng xuất.
   Câu trả lời luôn giống nhau dù số/email có tồn tại hay không (không lộ ai đã đăng ký).
   - Chưa cấu hình email (mặc định): **chế độ thử**, không gửi thật, link hiện ngay trên màn hình và trong log server.
-  - Gửi thật qua [Resend](https://resend.com) (miễn phí 3.000 email/tháng): điền `RESEND_API_KEY`, `MAIL_FROM`
-    (địa chỉ trên tên miền đã xác minh ở Resend) và `APP_URL` (địa chỉ web, vd `https://linkdeal.vn`) trong `.env`.
+  - Gửi thật qua [Resend](https://resend.com) (miễn phí 3.000 email/tháng): nhập Resend API key, địa chỉ gửi
+    (trên tên miền đã xác minh ở Resend) và địa chỉ web (vd `https://linkdeal.vn`) ở trang quản trị.
 - **Quản trị viên đặt lại** (khi người dùng không có email, phải dừng server trước):
   ```
   node scripts/reset-password.js 0912345678             # xóa mật khẩu, người dùng vào "Đăng ký" đặt lại
@@ -48,7 +66,7 @@ Mở http://localhost:3000
 - App dành cho **người mua**: tìm sản phẩm, tạo link mua hàng, mua qua link để được hoàn tiền.
 - Người dùng **không thấy % hoa hồng**, chỉ thấy số tiền được hoàn và giá thực trả sau hoàn.
   Server bỏ `commissionRate` khỏi mọi dữ liệu gửi ra trình duyệt.
-- Tiền hoàn = giá × % hoa hồng × `CASHBACK_SHARE` (mặc định `0.5`, tức hoàn 50% hoa hồng), làm tròn xuống 100₫.
+- Tiền hoàn = giá × % hoa hồng × tỉ lệ hoàn (mặc định 50% hoa hồng, đổi ở trang quản trị), làm tròn xuống 100₫.
   Ví dụ hoa hồng 5% của đơn 200.000₫ là 10.000₫ → hoàn cho người mua 5.000₫.
 - Mỗi tài khoản có một mã riêng (vd `u3fa9c...`) tự gắn vào **Sub ID** của link. Trong báo cáo đơn hàng của
   Shopee Affiliate, cột Sub ID cho biết đơn thuộc tài khoản nào để chuyển tiền hoàn. Mã giữ nguyên khi đổi số.
@@ -68,6 +86,9 @@ Mở http://localhost:3000
 ## Cấu trúc
 - `server.js`: server HTTP và API (đăng nhập, tìm kiếm, tạo link, yêu thích, thống kê), cache 5 phút,
   giới hạn 120 request/phút/IP (`RATE_LIMIT_PER_MIN`)
+- `lib/settings.js`: cấu hình hệ thống lưu trong DB (Shopee key, email, tỉ lệ hoàn)
+- `lib/admin.js`: tài khoản và phiên quản trị
+- `admin/`: giao diện trang quản trị (`index.html`, `admin.css`, `admin.js`)
 - `lib/mail.js`: gửi email đặt lại mật khẩu (chế độ thử hoặc Resend)
 - `lib/shopee.js`: gọi Shopee Affiliate GraphQL, ký request SHA256
 - `lib/mock.js`: dữ liệu giả, cùng giao diện hàm

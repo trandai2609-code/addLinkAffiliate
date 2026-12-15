@@ -7,11 +7,18 @@ const crypto = require('crypto');
 loadEnv(path.join(__dirname, '.env'));
 
 const PORT = Number(process.env.PORT) || 3000;
-const USE_MOCK = !(process.env.SHOPEE_APP_ID && process.env.SHOPEE_SECRET) || process.env.USE_MOCK === '1';
-const provider = USE_MOCK ? require('./lib/mock') : require('./lib/shopee');
+const settings = require('./lib/settings'); // Shopee key, email, tỉ lệ hoàn tiền: lưu trong DB, sửa ở trang quản trị
+const mock = require('./lib/mock');
+const shopee = require('./lib/shopee');
+const provider = () => (settings.live() ? shopee : mock);
 const auth = require('./lib/auth');
+const admin = require('./lib/admin');
 const db = require('./lib/db');
 const mail = require('./lib/mail');
+
+// Trang quản trị nằm ở địa chỉ riêng (mặc định /admin), file giao diện trong thư mục admin/
+const ADMIN_PATH = '/' + String(process.env.ADMIN_PATH || 'admin').replace(/^\/+|\/+$/g, '');
+const ADMIN_DIR = path.join(__dirname, 'admin');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MIME = {
@@ -26,6 +33,8 @@ const knownCashback = new Map(); // id sản phẩm -> tiền hoàn (lấy từ 
 // Tiền hoàn của sản phẩm: ưu tiên số server đã tính; không có thì nhận số gửi lên nhưng giới hạn tối đa 25% giá
 const cashbackFor = (pr) => knownCashback.get(String(pr.id)) ?? Math.max(0, Math.min(Number(pr.cashback) || 0, Math.floor((Number(pr.price) || 0) * 0.25)));
 setInterval(() => { if (knownCashback.size > 50_000) knownCashback.clear(); }, 3600 * 1000).unref();
+// Đổi cấu hình (key Shopee, tỉ lệ hoàn) thì bỏ kết quả cũ
+settings.onChange(() => { cache.clear(); knownCashback.clear(); });
 
 // Giới hạn tốc độ đơn giản theo IP (mặc định 120 request / phút)
 const RATE_LIMIT = Number(process.env.RATE_LIMIT_PER_MIN) || 120;
@@ -44,9 +53,8 @@ setInterval(() => { // dọn IP không còn hoạt động
 
 // ===== Hoàn tiền =====
 // Người dùng chỉ thấy số tiền được hoàn, không thấy % hoa hồng.
-// Tiền hoàn = giá × % hoa hồng × CASHBACK_SHARE (mặc định 50% hoa hồng).
-const CASHBACK_SHARE = Math.min(1, Math.max(0, Number(process.env.CASHBACK_SHARE ?? 0.5)));
-const cashbackOf = (price, rate) => Math.floor(((Number(price) || 0) * (Number(rate) || 0) * CASHBACK_SHARE) / 100) * 100; // làm tròn xuống 100₫
+// Tiền hoàn = giá × % hoa hồng × tỉ lệ hoàn (mặc định 50% hoa hồng, đổi ở trang quản trị).
+const cashbackOf = (price, rate) => Math.floor(((Number(price) || 0) * (Number(rate) || 0) * settings.get('cashbackShare')) / 100) * 100; // làm tròn xuống 100₫
 // Bỏ % hoa hồng, thêm số tiền hoàn (dữ liệu cũ có commissionRate thì tính lại)
 function publicItem({ commissionRate, ...p }) {
   if (p.cashback == null) p.cashback = cashbackOf(p.price, commissionRate);
@@ -98,15 +106,18 @@ const server = http.createServer(async (req, res) => {
         return json(res, 415, { error: 'Yêu cầu không hợp lệ.' });
       }
 
+      // ===== Quản trị =====
+      if (p.startsWith('/api/admin/')) return await adminApi(req, res, p);
+
       // ===== Không cần đăng nhập =====
-      if (p === '/api/status') return json(res, 200, { mode: USE_MOCK ? 'mock' : 'live', maxDevices: auth.MAX_DEVICES, resetLabel: auth.resetLabel });
+      if (p === '/api/status') return json(res, 200, { mode: settings.live() ? 'live' : 'mock', maxDevices: auth.MAX_DEVICES, resetLabel: auth.resetLabel });
 
       if (req.method === 'POST' && p === '/api/auth/forgot') {
         const { identifier } = await readJson(req);
         // Link trong email phải dùng địa chỉ cấu hình sẵn (APP_URL), không tin Host do trình duyệt gửi
-        let base = process.env.APP_URL;
+        let base = settings.get('appUrl');
         if (!base) {
-          if (!mail.isMock) throw new Error('Chưa cấu hình APP_URL cho link trong email.');
+          if (!mail.isMock()) throw new Error('Chưa cấu hình "Địa chỉ web" ở trang quản trị cho link trong email.');
           base = `http://${req.headers.host}`; // chỉ dùng khi email ở chế độ giả
         }
         return json(res, 200, await auth.requestReset(identifier, base.replace(/\/+$/, ''), mail.sendMail));
@@ -180,7 +191,7 @@ const server = http.createServer(async (req, res) => {
         const key = `${q.toLowerCase()}|${page}|${sort}`;
         const hit = cache.get(key);
         if (hit && Date.now() - hit.t < CACHE_TTL) return json(res, 200, hit.data);
-        const raw = await provider.searchProducts({ keyword: q, page, sort: sort === 'cashback' ? 'commission' : sort, limit: 20 });
+        const raw = await provider().searchProducts({ keyword: q, page, sort: sort === 'cashback' ? 'commission' : sort, limit: 20 });
         const data = { ...raw, items: raw.items.map(publicItem) };
         // Nhớ tiền hoàn theo sản phẩm để server tự tính khi tạo link / lưu yêu thích (không tin số do trình duyệt gửi)
         for (const it of data.items) knownCashback.set(it.id, it.cashback);
@@ -195,7 +206,7 @@ const server = http.createServer(async (req, res) => {
         }
         // Sub ID gán tự động theo tài khoản để đối soát đơn hàng từ báo cáo Shopee và hoàn tiền đúng người
         const subId = userCode(phone);
-        const shortLink = await provider.generateShortLink({ originUrl: body.url, subIds: subId ? [subId] : [] });
+        const shortLink = await provider().generateShortLink({ originUrl: body.url, subIds: subId ? [subId] : [] });
         const pr = body.product || {};
         const entry = {
           id: crypto.randomUUID(),
@@ -262,6 +273,16 @@ const server = http.createServer(async (req, res) => {
       return json(res, 404, { error: 'Không tìm thấy.' });
     }
 
+    // Trang quản trị: /admin, /admin/admin.js, /admin/admin.css
+    if (p === ADMIN_PATH) { res.writeHead(301, { Location: ADMIN_PATH + '/' }); return res.end(); }
+    if (p.startsWith(ADMIN_PATH + '/')) {
+      const rel = p === ADMIN_PATH + '/' ? 'index.html' : p.slice(ADMIN_PATH.length + 1);
+      return sendFile(res, ADMIN_DIR, rel, {
+        'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex',
+      });
+    }
+
     // File tĩnh
     const file = path.normalize(path.join(PUBLIC_DIR, p === '/' ? 'index.html' : p));
     if (!file.startsWith(PUBLIC_DIR)) return json(res, 403, { error: 'Forbidden' });
@@ -272,13 +293,76 @@ const server = http.createServer(async (req, res) => {
     });
   } catch (e) {
     if (e instanceof auth.AuthError) return json(res, e.status, { error: e.message, code: e.code });
+    if (e instanceof settings.SettingsError) return json(res, 400, { error: e.message });
     console.error(e);
     json(res, 502, { error: e.message || 'Lỗi máy chủ.' });
   }
 });
 
+// ===== API trang quản trị =====
+async function adminApi(req, res, p) {
+  const ip = req.socket.remoteAddress;
+  const ua = req.headers['user-agent'];
+  const m = req.method;
+
+  if (m === 'GET' && p === '/api/admin/status') {
+    return json(res, 200, { configured: admin.configured(), loggedIn: !!admin.current(req) });
+  }
+  if (m === 'POST' && (p === '/api/admin/setup' || p === '/api/admin/login')) {
+    const { code, password } = await readJson(req);
+    const r = p.endsWith('/setup') ? await admin.setup(code, password, ip, ua) : await admin.login(password, ip, ua);
+    res.setHeader('Set-Cookie', admin.cookieHeader(r.token, r.expiresAt));
+    return json(res, 200, { ok: true });
+  }
+  if (m === 'POST' && p === '/api/admin/logout') {
+    admin.logout(req);
+    res.setHeader('Set-Cookie', admin.cookieHeader(null));
+    return json(res, 200, { ok: true });
+  }
+
+  // ----- Cần đăng nhập quản trị -----
+  admin.require(req);
+
+  if (m === 'POST' && p === '/api/admin/password') {
+    const { oldPassword, newPassword } = await readJson(req);
+    return json(res, 200, await admin.changePassword(req, oldPassword, newPassword, ip));
+  }
+  if (m === 'GET' && p === '/api/admin/settings') {
+    return json(res, 200, { settings: settings.view(), counts: db.counts() });
+  }
+  if (m === 'POST' && p === '/api/admin/settings') {
+    const r = settings.update(await readJson(req));
+    console.log(`[Quản trị] Đã cập nhật cấu hình (sản phẩm: ${settings.live() ? 'API thật' : 'dữ liệu giả'}, email: ${mail.isMock() ? 'giả' : 'thật'})`);
+    return json(res, 200, { settings: r });
+  }
+  // Thử gọi Shopee bằng key đã lưu (kể cả khi đang bật dữ liệu giả)
+  if (m === 'POST' && p === '/api/admin/test-shopee') {
+    if (!settings.hasShopeeKeys()) return json(res, 400, { error: 'Chưa nhập Shopee App ID và Secret.' });
+    const t = Date.now();
+    try {
+      const r = await shopee.searchProducts({ keyword: 'tai nghe', page: 1, limit: 3, sort: 'sales' });
+      return json(res, 200, { ok: true, ms: Date.now() - t, count: r.items.length, sample: r.items[0]?.name || '' });
+    } catch (e) {
+      return json(res, 200, { ok: false, ms: Date.now() - t, error: e.name === 'TimeoutError' ? 'Shopee không phản hồi sau 15 giây.' : e.message });
+    }
+  }
+  return json(res, 404, { error: 'Không tìm thấy.' });
+}
+
+function sendFile(res, dir, rel, headers = {}) {
+  const file = path.normalize(path.join(dir, rel));
+  if (!file.startsWith(dir + path.sep)) return json(res, 403, { error: 'Forbidden' });
+  fs.readFile(file, (err, buf) => {
+    if (err) return json(res, 404, { error: 'Không tìm thấy.' });
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ...headers });
+    res.end(buf);
+  });
+}
+
 server.listen(PORT, () => {
-  console.log(`Chạy tại http://localhost:${PORT}  (sản phẩm: ${USE_MOCK ? 'DỮ LIỆU GIẢ' : 'SHOPEE API THẬT'}, email: ${mail.isMock ? 'GIẢ' : 'THẬT'})`);
+  console.log(`Chạy tại http://localhost:${PORT}  (sản phẩm: ${settings.live() ? 'SHOPEE API THẬT' : 'DỮ LIỆU GIẢ'}, email: ${mail.isMock() ? 'GIẢ' : 'THẬT'})`);
+  console.log(`Trang quản trị: http://localhost:${PORT}${ADMIN_PATH}`);
+  if (!admin.configured()) console.log(`  Mã thiết lập quản trị lần đầu: ${admin.setupCode()}  (đổi mỗi lần khởi động server)`);
 });
 
 function json(res, status, data) {
