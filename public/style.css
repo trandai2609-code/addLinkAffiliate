@@ -269,9 +269,10 @@ i[data-icon] svg { width: 100%; height: 100%; }
 .card .info { display: flex; flex-direction: column; gap: 6px; padding: 12px; flex: 1; }
 .card .name { font-size: 14px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 39px; }
 .price { color: var(--price); font-weight: 800; font-size: 16px; }
-.price-row { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
-.orig { color: var(--muted); font-size: 12px; font-weight: 500; text-decoration: line-through; }
-.p-price .orig { font-size: 14px; }
+/* Giá gốc nằm ngay dưới giá đã giảm */
+.price-row { display: flex; flex-direction: column; align-items: flex-start; }
+.orig { color: var(--muted); font-size: 12px; font-weight: 500; text-decoration: line-through; line-height: 1.3; }
+.p-price .orig { flex-basis: 100%; font-size: 14px; margin-top: -4px; }
 .pill { display: inline-flex; align-items: center; gap: 4px; width: fit-content; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; }
 .pill-amber { background: var(--accent-soft); color: var(--accent-ink); }
 .pill-teal { background: var(--brand-soft); color: var(--brand); }

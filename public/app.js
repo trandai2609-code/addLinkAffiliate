@@ -544,8 +544,8 @@ function openProduct(p) {
         <div class="p-name">${esc(p.name)}</div>
         <div class="p-price">
           <span class="price">${fmtPrice(p.price)}${p.priceMax > p.price ? ' – ' + fmtPrice(p.priceMax) : ''}</span>
-          ${origHTML(p)}
           ${p.discount ? `<span class="pill pill-teal">-${p.discount}%</span>` : ''}
+          ${origHTML(p)}
         </div>
         <div class="p-meta">${p.shop ? `<span>🏪 ${esc(p.shop)}</span>` : ''}<span><span class="star">★</span> ${p.rating || '–'}</span><span>Đã bán ${fmtSales(p.sales)}</span></div>
         <button type="button" class="btn ghost sm fav ${fav ? 'on' : ''}" data-fav-modal="${esc(p.id)}" style="margin-top:10px">${icon('heart')} ${fav ? 'Đã lưu' : 'Lưu'}</button>
