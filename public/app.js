@@ -449,6 +449,9 @@ document.addEventListener('click', (e) => {
 });
 
 /* ===================== Thẻ sản phẩm ===================== */
+// Giá gốc trước khi Shopee giảm, suy ra từ % giảm (làm tròn nghìn)
+const origPrice = (p) => (p.discount > 0 && p.discount < 100 && p.price ? Math.round(p.price / (1 - p.discount / 100) / 1000) * 1000 : 0);
+const origHTML = (p) => { const o = origPrice(p); return o > p.price ? `<s class="orig" title="Giá gốc">${fmtPrice(o)}</s>` : ''; };
 function cardHTML(p, i, src) {
   const fav = state.favs.has(p.id), done = state.linked.has(p.id);
   const cb = p.cashback || 0;
@@ -464,7 +467,7 @@ function cardHTML(p, i, src) {
     </div>
     <div class="info">
       <div class="name">${esc(p.name)}</div>
-      <div class="price">${fmtPrice(p.price)}</div>
+      <div class="price-row"><span class="price">${fmtPrice(p.price)}</span>${origHTML(p)}</div>
       ${cb ? `<span class="pill pill-amber">💰 Hoàn ${fmtPrice(cb)}</span>
       <div class="earn">Chỉ còn ~<b>${fmtPrice(p.price - cb)}</b> sau hoàn</div>` : '<div class="earn">Chưa có hoàn tiền</div>'}
       <div class="meta"><span><span class="star">★</span> ${p.rating || '–'}</span><span>Đã bán ${fmtSales(p.sales)}</span></div>
@@ -529,7 +532,7 @@ function renderFavs() {
 
 /* ===================== Popup sản phẩm & tạo link ===================== */
 function caption(p, link) {
-  return `🔥 ${p.name}\n💰 Giá chỉ ${fmtPrice(p.price)}${p.discount ? ` (giảm ${p.discount}%)` : ''}\n👉 Mua ngay: ${link}`;
+  return `🔥 ${p.name}\n💰 Giá chỉ ${fmtPrice(p.price)}${origPrice(p) > p.price ? ` (giá gốc ${fmtPrice(origPrice(p))}, giảm ${p.discount}%)` : ''}\n👉 Mua ngay: ${link}`;
 }
 function openProduct(p) {
   const cb = p.cashback || 0;
@@ -541,6 +544,7 @@ function openProduct(p) {
         <div class="p-name">${esc(p.name)}</div>
         <div class="p-price">
           <span class="price">${fmtPrice(p.price)}${p.priceMax > p.price ? ' – ' + fmtPrice(p.priceMax) : ''}</span>
+          ${origHTML(p)}
           ${p.discount ? `<span class="pill pill-teal">-${p.discount}%</span>` : ''}
         </div>
         <div class="p-meta">${p.shop ? `<span>🏪 ${esc(p.shop)}</span>` : ''}<span><span class="star">★</span> ${p.rating || '–'}</span><span>Đã bán ${fmtSales(p.sales)}</span></div>
