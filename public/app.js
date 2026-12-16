@@ -829,57 +829,68 @@ function renderPayRow(x) {
   sub.textContent = x ? `${x.method === 'bank' ? x.bank : PAY_LABEL[x.method]} · ${maskAcc(x.account)} · ${x.holder}` : 'Chưa có – bấm để bổ sung tài khoản nhận tiền hoàn';
 }
 let payMethod = 'bank';
-// Mỗi hình thức giữ số tài khoản riêng: chuyển tab không mang số của tab này sang tab kia
-let payDrafts = { bank: '', momo: '', zalopay: '' };
-const PAY_UNSUPPORTED = { zalopay: true }; // chưa hỗ trợ chi trả qua ZaloPay
+// Chỉ nhận tiền qua MỘT phương thức. ZaloPay chưa hỗ trợ (thẻ chọn bị khóa).
+const PAY_UNSUPPORTED = { zalopay: true };
+const PAY_ICON = { bank: 'card', momo: 'phone', zalopay: 'phone' };
+const PAY_NAME = { bank: 'Ngân hàng', momo: 'Ví MoMo', zalopay: 'ZaloPay' };
 function setPayMethod(m) {
-  if (m !== payMethod) payDrafts[payMethod] = $('#payAccount').value; // cất số của tab đang mở
   payMethod = m;
-  $('#payAccount').value = payDrafts[m] || '';
-  $$('#payMethod [data-method]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.method === m)));
+  const saved = state.me?.bankInfo;
+  const same = saved && saved.method === m;
+  // Ô phương thức đã chọn
+  $('#payPickedIco').className = 'choose-ico ' + m;
+  $('#payPickedIco').innerHTML = icon(PAY_ICON[m]);
+  $('#payPickedName').textContent = PAY_NAME[m];
+  // Đổi sang phương thức khác: ô số tài khoản để trống; về lại phương thức đã lưu: điền lại số cũ
+  $('#payAccount').value = same ? saved.account : '';
+  $('#payBank').value = same && m === 'bank' ? saved.bank : '';
   $('#payBankRow').hidden = m !== 'bank';
   $('#payAccLabel').textContent = m === 'bank' ? 'Số tài khoản' : `Số điện thoại ${PAY_LABEL[m]}`;
   $('#payAccount').placeholder = m === 'bank' ? '0123456789' : '0912 345 678';
   $('#payAccount').inputMode = m === 'bank' ? 'numeric' : 'tel';
-  const off = !!PAY_UNSUPPORTED[m];
-  $('#payUnsupported').hidden = !off;
-  $('#payFields').hidden = off;
-  $('#payBtn').disabled = off;
   $('#payMsg').hidden = true;
-  // Chỉ nhận qua một hình thức: chọn hình thức khác với cái đã lưu thì lưu sẽ thay thế
-  const saved = state.me?.bankInfo;
   const note = $('#paySwitchNote');
-  note.hidden = off || !saved || saved.method === m;
-  if (!note.hidden) note.innerHTML = `Bạn đang nhận tiền qua <b>${PAY_LABEL[saved.method]}</b>. Lưu ${PAY_LABEL[m]} sẽ <b>thay thế</b> ${PAY_LABEL[saved.method]}.`;
+  note.hidden = !saved || same;
+  if (!note.hidden) note.innerHTML = `Bạn đang nhận tiền qua <b>${PAY_NAME[saved.method]}</b>. Lưu ${PAY_NAME[m]} sẽ <b>thay thế</b> ${PAY_NAME[saved.method]}.`;
 }
-$('#payMethod').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-method]');
-  if (b) { setPayMethod(b.dataset.method); if (!PAY_UNSUPPORTED[payMethod]) $('#payAccount').focus(); }
-});
+// Bước chọn phương thức: lần đầu bắt buộc; bấm "Đổi" để quay lại bước này
+function showPayChooser(back) {
+  const saved = state.me?.bankInfo;
+  $$('#payChoose [data-choose]').forEach((b) => {
+    const cur = b.dataset.choose === (back ? payMethod : saved?.method);
+    b.classList.toggle('current', !!cur);
+    b.querySelector('.cur-tag')?.remove();
+    if (cur) b.querySelector('.choose-txt b').insertAdjacentHTML('beforeend', ' <em class="cur-tag">Đang chọn</em>');
+  });
+  $('#payChooseBack').hidden = !back;
+  $('#payChoose').hidden = false;
+  $('#payMain').hidden = true;
+}
+function showPayForm() {
+  $('#payChoose').hidden = true;
+  $('#payMain').hidden = false;
+}
+$('#payChange').addEventListener('click', () => showPayChooser(true));
+$('#payChooseBack').addEventListener('click', () => { showPayForm(); $('#payAccount').focus(); });
 $('#payInfoRow').addEventListener('click', (e) => {
   e.preventDefault();
   const x = state.me.bankInfo;
   $('#payForm').reset();
   $('#bankList').innerHTML = (state.me.banks || []).map((b) => `<option value="${esc(b)}"></option>`).join('');
-  // Nạp số đã lưu vào đúng tab của nó; các tab khác để trống
-  payDrafts = { bank: '', momo: '', zalopay: '' };
-  if (x) payDrafts[x.method] = x.account;
-  payMethod = '';
   setPayMethod(x ? x.method : 'bank');
-  if (x) { $('#payBank').value = x.bank || ''; $('#payHolder').value = x.holder; }
-  // Lần đầu: hiện bước chọn phương thức, chưa hiện form
-  $('#payChoose').hidden = !!x;
-  $('#payMain').hidden = !x;
+  if (x) $('#payHolder').value = x.holder;
   $('#payMsg').hidden = true;
+  if (x) showPayForm(); else showPayChooser(false); // lần đầu: chọn phương thức trước
   $('#payModal').showModal();
-  if (x && !PAY_UNSUPPORTED[payMethod]) $('#payAccount').focus();
+  if (x) $('#payAccount').focus();
 });
 $('#payChoose').addEventListener('click', (e) => {
   const b = e.target.closest('[data-choose]');
-  if (!b || b.disabled) return;
+  if (!b || b.disabled || PAY_UNSUPPORTED[b.dataset.choose]) return;
+  const keepHolder = $('#payHolder').value;
   setPayMethod(b.dataset.choose);
-  $('#payChoose').hidden = true;
-  $('#payMain').hidden = false;
+  $('#payHolder').value = keepHolder;
+  showPayForm();
   (payMethod === 'bank' ? $('#payBank') : $('#payAccount')).focus();
 });
 // Tên chủ tài khoản: in hoa, bỏ dấu ngay khi gõ

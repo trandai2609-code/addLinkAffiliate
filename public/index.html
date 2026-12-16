@@ -257,6 +257,7 @@
       <!-- Lần đầu (chưa lưu gì): bắt buộc chọn phương thức trước -->
       <div id="payChoose" hidden>
         <p class="muted small modal-lead">Bạn muốn nhận tiền hoàn qua phương thức nào? Chỉ chọn <b>một</b>, có thể đổi sau.</p>
+        <button type="button" class="link-back" id="payChooseBack" hidden>← Quay lại</button>
         <div class="choose-list">
           <button type="button" class="choose-card" data-choose="bank">
             <span class="choose-ico"><i data-icon="card"></i></span>
@@ -275,16 +276,13 @@
         </div>
       </div>
       <div id="payMain">
-      <p class="muted small modal-lead">Chọn <b>một</b> hình thức nhận tiền hoàn: Ngân hàng, MoMo hoặc ZaloPay. Tiền hoàn chỉ chuyển vào hình thức bạn lưu.</p>
-      <div class="tabs tabs-3" role="tablist" id="payMethod">
-        <button type="button" role="tab" data-method="bank" aria-selected="true">Ngân hàng</button>
-        <button type="button" role="tab" data-method="momo" aria-selected="false">MoMo</button>
-        <button type="button" role="tab" data-method="zalopay" aria-selected="false">ZaloPay <em class="soon">Chưa hỗ trợ</em></button>
+      <p class="muted small modal-lead">Tiền hoàn chỉ chuyển vào <b>một</b> phương thức bạn lưu.</p>
+      <div class="method-picked">
+        <span class="choose-ico" id="payPickedIco"></span>
+        <span class="choose-txt"><small>Phương thức nhận tiền</small><b id="payPickedName"></b></span>
+        <button type="button" class="btn ghost sm" id="payChange">Đổi</button>
       </div>
       <p id="paySwitchNote" class="msg warn small" hidden></p>
-      <div id="payUnsupported" class="msg warn pay-unsupported" hidden>
-        <b>ZaloPay chưa được hỗ trợ.</b> Hiện LinkDeal chỉ chuyển tiền hoàn qua tài khoản ngân hàng hoặc ví MoMo. Vui lòng chọn Ngân hàng hoặc MoMo.
-      </div>
       <div id="payFields">
       <label class="field" id="payBankRow">Ngân hàng
         <input id="payBank" list="bankList" autocomplete="off" placeholder="Ví dụ: Vietcombank" maxlength="60" />

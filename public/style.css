@@ -471,3 +471,12 @@ h3.sub { margin: 20px 0 8px; font-size: 15px; }
 .choose-txt { display: flex; flex-direction: column; min-width: 0; }
 .choose-txt small { color: var(--muted); font-size: 12.5px; }
 .choose-txt .soon-txt { color: #b45309; font-weight: 600; }
+/* Một phương thức nhận tiền duy nhất */
+.method-picked { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border: 1.5px solid var(--brand); border-radius: 14px; background: var(--brand-soft, rgba(11,122,110,.06)); }
+.method-picked .choose-txt small { font-size: 12px; }
+.method-picked .choose-txt b { font-size: 15.5px; }
+.method-picked #payChange { margin-left: auto; }
+.choose-card.current { border-color: var(--brand); border-width: 1.5px; }
+.cur-tag { font-style: normal; font-size: 11px; font-weight: 600; color: var(--brand); background: var(--brand-soft, rgba(11,122,110,.1)); padding: 1px 7px; border-radius: 99px; margin-left: 4px; vertical-align: 1px; }
+.link-back { border: 0; background: none; padding: 4px 0; margin-top: 6px; color: var(--brand); font: inherit; font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.choose-ico svg { width: 22px; height: 22px; }
