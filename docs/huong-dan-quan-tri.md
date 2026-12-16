@@ -133,7 +133,11 @@ Lọc theo: Tất cả khách còn nợ (mặc định), Đủ mức (trả đư
 
 ### Ghi nhận đã chuyển tiền
 
-Bấm **Thanh toán** ở cột Thanh toán của khách (hoặc khung ở trang Doanh thu). Nút chỉ **bấm được khi khách đủ điều kiện**, tức số cần trả đạt mức tối thiểu (Cài đặt → Hoàn tiền); khách chưa đủ thì nút mờ đi, rê chuột vào để xem mức tối thiểu. Cần ghi nhận cho khách chưa đủ mức (ví dụ ghi bù lần đã chuyển) thì mở ngăn chi tiết khách và bấm **Ghi nhận trả hoàn**:
+Bấm **Thanh toán** ở cột Thanh toán của khách (hoặc khung ở trang Doanh thu). Nút chỉ **bấm được khi khách đủ điều kiện**, tức số cần trả đạt mức tối thiểu (Cài đặt → Hoàn tiền); khách chưa đủ thì nút mờ đi, rê chuột vào để xem mức tối thiểu. Cần ghi nhận cho khách chưa đủ mức (ví dụ ghi bù lần đã chuyển) thì mở ngăn chi tiết khách và bấm **Ghi nhận trả hoàn**.
+
+Đầu hộp là khung **Thông tin cần thanh toán**: ngân hàng, số tài khoản, chủ tài khoản (có nút chép), **số tiền cần chuyển** và **mã VietQR**. Mở app ngân hàng, quét mã: người nhận, số tiền và nội dung "LinkDeal hoan tien" được điền sẵn. **Luôn kiểm tra tên người nhận app hiện ra khớp tên chủ tài khoản** trước khi xác nhận. Mã vẽ lại theo số tiền đang nhập (đổi sang *50%* hay gõ số khác là mã đổi theo). Không có mã khi: khách nhận qua ví MoMo (chuyển theo số điện thoại ví), khách gõ tên ngân hàng lạ không tra được mã BIN, hoặc số tiền vượt số còn phải trả. Mã được tạo ngay trên máy chủ, không gửi số tài khoản ra dịch vụ ngoài.
+
+Chuyển xong thì điền:
 
 1. **Số tiền đã chuyển**: mặc định là toàn bộ số còn phải trả. Bấm *Trả đủ* hoặc *50%*, hoặc gõ số khác.
    - Bằng số còn lại: khách thành **Đã trả đủ**.

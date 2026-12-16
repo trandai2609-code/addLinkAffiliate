@@ -748,7 +748,17 @@ function openPay(c) {
   payFor = c;
   const earned = (c.paid || 0) + (c.owed || 0);
   $('#payWho').textContent = phoneVN(c.phone) + (!c.bankInfo && c.note ? ' · ' + c.note.split('\n')[0].slice(0, 80) : '');
-  $('#payTo').innerHTML = c.bankInfo ? bankBlock(c.bankInfo) : '';
+  // Thông tin cần thanh toán: mã VietQR (số tài khoản + số tiền) + chi tiết chuyển khoản
+  $('#payTo').innerHTML = c.bankInfo ? `<div class="pay-box">
+      <div class="pay-qr" id="payQr"><div class="qr-img" id="payQrImg"><span class="qr-wait">Đang tạo mã…</span></div><small>Quét bằng app ngân hàng</small></div>
+      <div class="pay-info">
+        <div class="pay-info-h">Thông tin cần thanh toán</div>
+        ${bankBlock(c.bankInfo)}
+        <div class="pay-amt"><span>Số tiền cần chuyển</span><b id="payQrAmt"></b></div>
+        <div class="pay-content" id="payQrInfoRow" hidden><span>Nội dung</span><b id="payQrInfo"></b></div>
+      </div>
+    </div>
+    <p class="qr-note" id="payQrNote"></p>` : '';
   $('#payTo').hidden = !c.bankInfo;
   hydrate($('#payTo'));
   $('#paySum').innerHTML = `<div><span>Hoàn đã duyệt</span><b>${money(earned)}</b></div><div><span>Đã trả</span><b>${money(c.paid)}</b></div><div class="due"><span>Còn phải trả</span><b>${money(c.owed)}</b></div>`;
@@ -765,7 +775,41 @@ function openPay(c) {
   $('#payDlg').showModal();
   $('#payAmount').select();
 }
+// Mã QR theo số tiền đang nhập (vẽ lại sau khi ngừng gõ)
+let qrTimer = 0, qrSeq = 0;
+function refreshPayQr() {
+  if (!payFor?.bankInfo || !$('#payQrImg')) return;
+  const v = parseMoney($('#payAmount').value);
+  $('#payQrAmt').textContent = v ? money(v) : '—';
+  clearTimeout(qrTimer);
+  const seq = ++qrSeq;
+  const box = $('#payQr'), img = $('#payQrImg'), note = $('#payQrNote');
+  if (!v || v < 1000 || v > payFor.owed) {
+    box.classList.add('dim');
+    img.innerHTML = `<span class="qr-wait">${v > payFor.owed ? 'Số tiền vượt số còn phải trả' : 'Nhập số tiền để tạo mã'}</span>`;
+    return;
+  }
+  qrTimer = setTimeout(async () => {
+    try {
+      const r = await api(`payqr?phone=${encodeURIComponent(payFor.phone)}&amount=${v}`);
+      if (seq !== qrSeq) return; // đã có yêu cầu mới hơn
+      box.hidden = !r.ok;
+      box.classList.remove('dim');
+      if (!r.ok) { note.className = 'qr-note warn'; note.textContent = r.reason; $('#payQrInfoRow').hidden = true; return; }
+      img.innerHTML = r.svg;
+      $('#payQrInfo').textContent = r.info;
+      $('#payQrInfoRow').hidden = !r.info;
+      note.className = 'qr-note';
+      note.innerHTML = `Mã chứa ${esc(r.bank)} · ${esc(r.account)} · <b>${money(r.amount)}</b>. Sau khi quét, kiểm tra tên người nhận là <b>${esc(r.holder)}</b> rồi mới xác nhận chuyển.`;
+    } catch (err) {
+      if (seq !== qrSeq || err.handled) return;
+      box.classList.add('dim'); img.innerHTML = '<span class="qr-wait">Không tạo được mã</span>';
+      note.className = 'qr-note warn'; note.textContent = err.message;
+    }
+  }, 250);
+}
 function updatePayAfter() {
+  refreshPayQr();
   const v = parseMoney($('#payAmount').value), owed = payFor.owed;
   $$('#payQuick button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.v) === v)));
   $('#payOk').textContent = v && v < owed ? 'Ghi nhận trả một phần' : 'Ghi nhận trả đủ';

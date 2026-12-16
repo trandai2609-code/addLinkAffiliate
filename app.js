@@ -16,6 +16,7 @@ const mail = require('./lib/mail');
 const orders = require('./lib/orders');
 const access = require('./lib/access'); // lịch sử truy cập của khách (10 lần gần nhất)
 const payinfo = require('./lib/payinfo'); // thông tin nhận tiền hoàn của khách
+const vietqr = require('./lib/vietqr'); // mã VietQR khi admin chi trả
 
 // Trang quản trị nằm ở địa chỉ riêng (mặc định /admin), file giao diện trong thư mục admin/
 const ADMIN_PATH = '/' + String(process.env.ADMIN_PATH || 'admin').replace(/^\/+|\/+$/g, '');
@@ -411,6 +412,11 @@ async function adminApi(req, res, p) {
   // ----- Quản lý hoàn trả -----
   if (m === 'GET' && p === '/api/admin/refunds') {
     return json(res, 200, orders.refunds({ q: q.get('q') || '', filter: q.get('filter') || 'owed' }));
+  }
+  // Mã VietQR để chi trả: số tài khoản của khách + số tiền
+  if (m === 'GET' && p === '/api/admin/payqr') {
+    const phone = String(q.get('phone') || '');
+    return json(res, 200, await vietqr.forPayout(payinfo.get(phone), q.get('amount'), 'LinkDeal hoan tien'));
   }
   if (m === 'GET' && p === '/api/admin/payments') {
     return json(res, 200, orders.listPayments({ phone: q.get('phone') || '', q: q.get('q') || '' }));
