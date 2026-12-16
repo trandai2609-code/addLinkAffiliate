@@ -38,6 +38,7 @@ const ICONS = {
   monitor: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
   chevRight: '<path d="m9 6 6 6-6 6"/>',
+  qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
   card: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/>',
   edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
   lock: '<rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
@@ -830,7 +831,7 @@ function renderPayRow(x) {
 }
 let payMethod = 'bank';
 // Chỉ nhận tiền qua MỘT phương thức. ZaloPay chưa hỗ trợ (thẻ chọn bị khóa).
-const PAY_UNSUPPORTED = { zalopay: true };
+const PAY_UNSUPPORTED = { zalopay: 'ZaloPay', shopeepay: 'ShopeePay', viettelmoney: 'Viettel Money', vietqr: 'VietQR', vnpayqr: 'VNPAY-QR' };
 const PAY_ICON = { bank: 'card', momo: 'phone', zalopay: 'phone' };
 const PAY_NAME = { bank: 'Ngân hàng', momo: 'Ví MoMo', zalopay: 'ZaloPay' };
 function setPayMethod(m) {
@@ -863,6 +864,7 @@ function showPayChooser(back) {
     if (cur) b.querySelector('.choose-txt b').insertAdjacentHTML('beforeend', ' <em class="cur-tag">Đang chọn</em>');
   });
   $('#payChooseBack').hidden = !back;
+  $('#paySoonMsg').hidden = true;
   $('#payChoose').hidden = false;
   $('#payMain').hidden = true;
 }
@@ -886,7 +888,16 @@ $('#payInfoRow').addEventListener('click', (e) => {
 });
 $('#payChoose').addEventListener('click', (e) => {
   const b = e.target.closest('[data-choose]');
-  if (!b || b.disabled || PAY_UNSUPPORTED[b.dataset.choose]) return;
+  if (!b) return;
+  // Phương thức chưa hỗ trợ: cảnh báo, không chọn
+  if (PAY_UNSUPPORTED[b.dataset.choose]) {
+    const name = PAY_UNSUPPORTED[b.dataset.choose];
+    showMsg($('#paySoonMsg'), `⚠️ <b>${name}</b> chưa được hỗ trợ. Hiện LinkDeal chỉ chuyển tiền hoàn qua <b>Ngân hàng</b> hoặc <b>Ví MoMo</b>.`, true);
+    $('#paySoonMsg').className = 'msg warn small';
+    $('#paySoonMsg').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    return;
+  }
+  $('#paySoonMsg').hidden = true;
   const keepHolder = $('#payHolder').value;
   setPayMethod(b.dataset.choose);
   $('#payHolder').value = keepHolder;
