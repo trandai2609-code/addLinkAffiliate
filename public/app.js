@@ -846,6 +846,11 @@ function setPayMethod(m) {
   $('#payFields').hidden = off;
   $('#payBtn').disabled = off;
   $('#payMsg').hidden = true;
+  // Chỉ nhận qua một hình thức: chọn hình thức khác với cái đã lưu thì lưu sẽ thay thế
+  const saved = state.me?.bankInfo;
+  const note = $('#paySwitchNote');
+  note.hidden = off || !saved || saved.method === m;
+  if (!note.hidden) note.innerHTML = `Bạn đang nhận tiền qua <b>${PAY_LABEL[saved.method]}</b>. Lưu ${PAY_LABEL[m]} sẽ <b>thay thế</b> ${PAY_LABEL[saved.method]}.`;
 }
 $('#payMethod').addEventListener('click', (e) => {
   const b = e.target.closest('[data-method]');
@@ -912,7 +917,7 @@ $('#payForm').addEventListener('submit', async (e) => {
     return busy(btn, false);
   }
   payPending = body;
-  $('#payReview').innerHTML = `<div><span>${payMethod === 'bank' ? esc(body.bank.trim()) : PAY_LABEL[payMethod]}</span><b>${esc(body.account.trim())}</b></div><div><span>Chủ tài khoản</span><b>${esc(body.holder.trim().toUpperCase())}</b></div>`;
+  $('#payReview').innerHTML = `<div><span>Nhận tiền qua</span><b>${PAY_LABEL[payMethod]}</b></div><div><span>${payMethod === 'bank' ? esc(body.bank.trim()) : 'Số ví'}</span><b>${esc(body.account.trim())}</b></div><div><span>Chủ tài khoản</span><b>${esc(body.holder.trim().toUpperCase())}</b></div>`;
   $('#payPwForm').reset();
   $('#payPwMsg').hidden = true;
   $('#payPwModal').showModal();

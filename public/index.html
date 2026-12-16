@@ -254,12 +254,13 @@
     <form id="payForm" class="modal" novalidate>
       <button class="close" type="button" id="payClose" aria-label="Đóng"><i data-icon="x"></i></button>
       <h2>Thông tin thanh toán</h2>
-      <p class="muted small modal-lead">Tiền hoàn sẽ được chuyển vào tài khoản này. Kiểm tra kỹ số tài khoản và tên chủ tài khoản.</p>
+      <p class="muted small modal-lead">Chọn <b>một</b> hình thức nhận tiền hoàn: Ngân hàng, MoMo hoặc ZaloPay. Tiền hoàn chỉ chuyển vào hình thức bạn lưu.</p>
       <div class="tabs tabs-3" role="tablist" id="payMethod">
         <button type="button" role="tab" data-method="bank" aria-selected="true">Ngân hàng</button>
         <button type="button" role="tab" data-method="momo" aria-selected="false">MoMo</button>
         <button type="button" role="tab" data-method="zalopay" aria-selected="false">ZaloPay <em class="soon">Chưa hỗ trợ</em></button>
       </div>
+      <p id="paySwitchNote" class="msg warn small" hidden></p>
       <div id="payUnsupported" class="msg warn pay-unsupported" hidden>
         <b>ZaloPay chưa được hỗ trợ.</b> Hiện LinkDeal chỉ chuyển tiền hoàn qua tài khoản ngân hàng hoặc ví MoMo. Vui lòng chọn Ngân hàng hoặc MoMo.
       </div>
