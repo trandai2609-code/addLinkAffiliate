@@ -61,7 +61,7 @@ Kết quả hiện ngay: số dòng mới, số dòng cập nhật, số dòng k
 
 ### Chi trả tiền hoàn cho khách
 
-Khung **Cần chi trả hoàn tiền** cho xem nhanh 8 khách cần trả nhiều nhất. Bấm **Ghi nhận trả** để mở hộp ghi nhận, hoặc mở mục **Quản lý hoàn trả** để xem đầy đủ (mục 4).
+Khung **Cần chi trả hoàn tiền** cho xem nhanh 8 khách cần trả nhiều nhất. Bấm **Thanh toán** để mở hộp ghi nhận (nút chỉ bấm được khi khách đủ mức chi trả tối thiểu), hoặc mở mục **Quản lý hoàn trả** để xem đầy đủ (mục 4).
 
 ### Dữ liệu mẫu
 
@@ -133,7 +133,7 @@ Lọc theo: Tất cả khách còn nợ (mặc định), Đủ mức (trả đư
 
 ### Ghi nhận đã chuyển tiền
 
-Bấm **Ghi nhận trả** ở dòng của khách (hoặc trong ngăn chi tiết khách, hoặc khung ở trang Doanh thu):
+Bấm **Thanh toán** ở cột Thanh toán của khách (hoặc khung ở trang Doanh thu). Nút chỉ **bấm được khi khách đủ điều kiện**, tức số cần trả đạt mức tối thiểu (Cài đặt → Hoàn tiền); khách chưa đủ thì nút mờ đi, rê chuột vào để xem mức tối thiểu. Cần ghi nhận cho khách chưa đủ mức (ví dụ ghi bù lần đã chuyển) thì mở ngăn chi tiết khách và bấm **Ghi nhận trả hoàn**:
 
 1. **Số tiền đã chuyển**: mặc định là toàn bộ số còn phải trả. Bấm *Trả đủ* hoặc *50%*, hoặc gõ số khác.
    - Bằng số còn lại: khách thành **Đã trả đủ**.

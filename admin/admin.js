@@ -326,7 +326,7 @@ function renderPayouts(p) {
     <li><span class="av">${initials(x.phone)}</span>
       <div class="grow"><div class="t1">${phoneVN(x.phone)}</div><div class="t2">${int(x.orders)} đơn · từ ${dateVN(x.since)}${x.partial ? ' · đã trả ' + money(x.paid) : ''}${x.ready ? '' : ' · chưa đủ mức tối thiểu'}</div></div>
       <span class="amount">${money(x.amount)}</span>
-      <button class="btn ${x.ready ? 'primary' : 'ghost'} sm" type="button" data-pay="${esc(x.phone)}" data-amount="${x.amount}">Ghi nhận trả</button></li>`).join('')}</ul>
+      ${payButton(x.ready, `data-pay="${esc(x.phone)}" data-amount="${x.amount}"`, p.min)}</li>`).join('')}</ul>
     <div class="more">Tổng cần chi trả: <b>${money(p.total)}</b> · <a href="#refunds">Mở Quản lý hoàn trả${p.items.length > 8 ? ` (thêm ${p.items.length - 8} khách)` : ''} →</a></div>`;
 }
 $('#payouts').addEventListener('click', async (e) => {
@@ -612,6 +612,11 @@ $('#drawer').addEventListener('click', async (e) => {
 
 /* ===================== QUẢN LÝ HOÀN TRẢ ===================== */
 let refundData = null, ledger = null, refundTab = 'owed', METHODS = { bank: 'Chuyển khoản', momo: 'MoMo', zalopay: 'ZaloPay', cash: 'Tiền mặt', other: 'Khác' };
+// Nút Thanh toán: bấm được khi khách đủ điều kiện chi trả (đạt mức tối thiểu), còn lại mờ đi
+function payButton(ready, attrs, min) {
+  return ready ? `<button class="btn primary sm pay-btn" type="button" ${attrs}>Thanh toán</button>`
+    : `<span class="pay-off" title="Chưa đủ mức chi trả tối thiểu ${money(min)}"><button class="btn ghost sm pay-btn" type="button" disabled>Thanh toán</button></span>`;
+}
 function setRefundBadge(n) { const b = $('#refundBadge'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }
 
 async function loadRefunds() {
@@ -652,7 +657,7 @@ function renderRefundList() {
     return hydrate($('#refundTable'));
   }
   $('#refundTable').innerHTML = `<div class="table-wrap"><table class="refund-table"><thead><tr>
-    <th>Khách hàng</th><th>Chuyển vào</th><th class="r">Cần trả</th><th>Trạng thái</th><th class="r"></th></tr></thead><tbody>
+    <th>Khách hàng</th><th>Chuyển vào</th><th class="r">Cần trả</th><th>Trạng thái</th><th class="r">Thanh toán</th></tr></thead><tbody>
     ${items.map((c) => `<tr>
       <td><div class="who"><span class="av">${initials(c.phone)}</span><div>
         <div class="t1">${c.exists ? `<a href="#" data-cust="${esc(c.phone)}">${phoneVN(c.phone)}</a>` : phoneVN(c.phone) + ' <span class="pill plain">Đã xóa TK</span>'}</div>
@@ -660,7 +665,7 @@ function renderRefundList() {
       <td>${c.bankInfo ? bankBlock(c.bankInfo) : c.note ? `<div class="bank-note" title="${esc(c.note)}">${esc(c.note)}</div><div class="t2">ghi chú nội bộ</div>` : '<span class="pill warn plain">Khách chưa khai</span>'}</td>
       <td class="r">${c.owed ? `<b class="due">${money(c.owed)}</b>` : '<span class="t2">–</span>'}${c.paid ? `<div class="t2"><a href="#" data-history="${esc(c.phone)}" title="Xem các lần chuyển">đã trả ${money(c.paid)}</a></div>` : ''}</td>
       <td>${refundState(c)}</td>
-      <td class="r">${c.owed ? `<button class="btn ${c.ready ? 'primary' : 'ghost'} sm" type="button" data-payto="${esc(c.phone)}">Ghi nhận trả</button>` : ''}</td></tr>`).join('')}
+      <td class="r">${c.owed ? payButton(c.ready, `data-payto="${esc(c.phone)}"`, refundData.stats.min) : ''}</td></tr>`).join('')}
     </tbody></table></div>${refundData.total > items.length ? `<div class="more">Hiện ${items.length}/${int(refundData.total)} khách</div>` : ''}`;
 }
 function renderLedger() {
