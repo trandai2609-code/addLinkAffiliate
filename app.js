@@ -167,7 +167,7 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, {
           phone, device: type, deviceLabel: auth.DEVICE_LABEL[type], expiresAt, resetLabel: auth.resetLabel,
           hasPassword: !!db.getUser(phone)?.passwordHash, email: db.getUser(phone)?.email || '',
-          bankInfo: payinfo.get(phone), banks: payinfo.BANKS,
+          bankInfo: payinfo.get(phone), banks: payinfo.BANKS, payMethods: payinfo.CATALOG,
         });
       }
 

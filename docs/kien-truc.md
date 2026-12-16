@@ -60,7 +60,7 @@ Thiết kế này phù hợp với **một tiến trình server** (vài chục n
 
 | Bảng | Khóa chính | Nội dung |
 |---|---|---|
-| `users` | `phone` | Khách hàng: email (duy nhất), `code` = mã Sub ID (duy nhất), `password_hash`, mốc thời gian, `disabled`, `note`; `extra.bankInfo` = thông tin nhận tiền hoàn `{ method, bank, account, holder, updatedAt }`; `extra.access` = 10 lần truy cập gần nhất (IP, thiết bị, vị trí) |
+| `users` | `phone` | Khách hàng: email (duy nhất), `code` = mã Sub ID (duy nhất), `password_hash`, mốc thời gian, `disabled`, `note`; `extra.bankInfo` = thông tin nhận tiền hoàn `{ method, bank, account, holder, updatedAt }` (`method` lấy từ danh mục `CATALOG` trong `lib/payinfo.js`: nguồn duy nhất cho màn chọn của khách, hộp Ghi nhận trả của admin và kiểm tra ở server; bật một phương thức = đổi `supported: true`); `extra.access` = 10 lần truy cập gần nhất (IP, thiết bị, vị trí) |
 | `sessions` | `(phone, id)` | Phiên đăng nhập của khách: `token_hash` (SHA-256), hạn, thiết bị |
 | `links` | `id` | Link affiliate khách đã tạo: link rút gọn, sản phẩm, giá, tiền hoàn dự kiến, `sub_id` |
 | `favorites` | `(phone, id)` | Sản phẩm yêu thích |

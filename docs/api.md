@@ -25,10 +25,10 @@ Phiên hết hạn hoặc bị thay thế → `401` với `code`: `NO_SESSION`, 
 
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
-| GET | `/api/me` | Thông tin tài khoản |
+| GET | `/api/me` | Thông tin tài khoản; kèm `bankInfo`, `banks` (gợi ý tên ngân hàng) và `payMethods` (danh mục phương thức `payinfo.CATALOG`, dùng để vẽ màn chọn) |
 | POST | `/api/account/email` | `{ email }` |
 | POST | `/api/account/profile` | `{ phone, email }` → đổi số/email |
-| POST | `/api/account/payinfo` | Thông tin nhận tiền hoàn: `{ method: bank\|momo, bank?, account, holder, password? }` (`zalopay`, `shopeepay`, `viettelmoney`, `vietqr`, `vnpayqr` chưa hỗ trợ: 400) → `{ bankInfo, changed, first }`. Mọi lần lưu có thay đổi (kể cả lần đầu) cần `password` (thiếu/sai: 400, `code: need_password`; sai 5 lần khóa 15 phút; tài khoản cũ chưa đặt mật khẩu thì không cần). `/api/me` trả thêm `bankInfo` và `banks` (gợi ý tên ngân hàng). |
+| POST | `/api/account/payinfo` | Thông tin nhận tiền hoàn: `{ method, bank?, account, holder, password? }`: `method` là một phương thức `supported` trong `payinfo.CATALOG` (hiện là `bank`, `momo`; phương thức chưa hỗ trợ: 400) → `{ bankInfo, changed, first }`. Mọi lần lưu có thay đổi (kể cả lần đầu) cần `password` (thiếu/sai: 400, `code: need_password`; sai 5 lần khóa 15 phút; tài khoản cũ chưa đặt mật khẩu thì không cần). `/api/me` trả thêm `bankInfo` và `banks` (gợi ý tên ngân hàng). |
 | POST | `/api/auth/change-password` | `{ oldPassword, newPassword }` |
 | GET | `/api/devices` | `{ max, items: [{ id, name, type, createdAt, lastSeen, current }] }` |
 | POST | `/api/devices/logout` | `{ id }` → đăng xuất thiết bị khác |

@@ -258,46 +258,12 @@
       <div id="payChoose" hidden>
         <p class="muted small modal-lead">Bạn muốn nhận tiền hoàn qua phương thức nào? Chỉ chọn <b>một</b>, có thể đổi sau.</p>
         <button type="button" class="link-back" id="payChooseBack" hidden>← Quay lại</button>
-        <div class="choose-list">
-          <button type="button" class="choose-card" data-choose="bank">
-            <span class="choose-ico"><i data-icon="card"></i></span>
-            <span class="choose-txt"><b>Ngân hàng</b><small>Chuyển khoản vào tài khoản ngân hàng</small></span>
-            <i data-icon="chevRight"></i>
-          </button>
-          <button type="button" class="choose-card" data-choose="momo">
-            <span class="choose-ico momo"><i data-icon="phone"></i></span>
-            <span class="choose-txt"><b>Ví MoMo</b><small>Nhận qua số điện thoại MoMo</small></span>
-            <i data-icon="chevRight"></i>
-          </button>
-        </div>
+        <!-- Vẽ từ danh mục phương thức của server (payinfo.CATALOG) -->
+        <div class="choose-list" id="payChooseOk"></div>
         <p id="paySoonMsg" class="msg warn small" hidden></p>
-        <h3 class="choose-group">Chưa hỗ trợ</h3>
-        <div class="choose-list soon-list">
-            <button type="button" class="choose-card soon-card" data-choose="zalopay" aria-disabled="true">
-              <span class="choose-ico zalopay"><i data-icon="phone"></i></span>
-              <span class="choose-txt"><b>ZaloPay</b><small>Ví ZaloPay</small></span>
-              <em class="soon-badge">Chưa hỗ trợ</em>
-            </button>
-            <button type="button" class="choose-card soon-card" data-choose="shopeepay" aria-disabled="true">
-              <span class="choose-ico shopeepay"><i data-icon="phone"></i></span>
-              <span class="choose-txt"><b>ShopeePay</b><small>Ví ShopeePay</small></span>
-              <em class="soon-badge">Chưa hỗ trợ</em>
-            </button>
-            <button type="button" class="choose-card soon-card" data-choose="viettelmoney" aria-disabled="true">
-              <span class="choose-ico viettelmoney"><i data-icon="phone"></i></span>
-              <span class="choose-txt"><b>Viettel Money</b><small>Ví Viettel Money</small></span>
-              <em class="soon-badge">Chưa hỗ trợ</em>
-            </button>
-            <button type="button" class="choose-card soon-card" data-choose="vietqr" aria-disabled="true">
-              <span class="choose-ico vietqr"><i data-icon="qr"></i></span>
-              <span class="choose-txt"><b>VietQR</b><small>Mã QR chuyển khoản</small></span>
-              <em class="soon-badge">Chưa hỗ trợ</em>
-            </button>
-            <button type="button" class="choose-card soon-card" data-choose="vnpayqr" aria-disabled="true">
-              <span class="choose-ico vnpayqr"><i data-icon="qr"></i></span>
-              <span class="choose-txt"><b>VNPAY-QR</b><small>Mã QR VNPAY</small></span>
-              <em class="soon-badge">Chưa hỗ trợ</em>
-            </button>
+        <div id="paySoonGroup" hidden>
+          <h3 class="choose-group">Chưa hỗ trợ</h3>
+          <div class="choose-list soon-list" id="payChooseSoon"></div>
         </div>
       </div>
       <div id="payMain">

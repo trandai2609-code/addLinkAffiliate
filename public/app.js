@@ -822,41 +822,59 @@ $('#profileForm').addEventListener('submit', async (e) => {
 });
 
 /* ----- Thông tin thanh toán (nhận tiền hoàn) ----- */
-const PAY_LABEL = { bank: 'Ngân hàng', momo: 'MoMo', zalopay: 'ZaloPay' };
+// Danh mục phương thức lấy từ server (/api/me → payMethods); dự phòng khi chưa có
+const PAY_FALLBACK = [
+  { key: 'bank', label: 'Ngân hàng', sub: 'Chuyển khoản vào tài khoản ngân hàng', icon: 'card', form: 'bank', supported: true },
+  { key: 'momo', label: 'Ví MoMo', sub: 'Nhận qua số điện thoại MoMo', icon: 'phone', form: 'wallet', supported: true },
+];
+const payCatalog = () => (Array.isArray(state.me?.payMethods) && state.me.payMethods.length ? state.me.payMethods : PAY_FALLBACK);
+const payDef = (k) => payCatalog().find((m) => m.key === k) || { key: k, label: k, icon: 'card', form: 'wallet', supported: false };
+const isBankForm = (k) => payDef(k).form === 'bank';
+const payOkNames = () => { const n = payCatalog().filter((m) => m.supported).map((m) => `<b>${esc(m.label)}</b>`); return n.length > 1 ? n.slice(0, -1).join(', ') + ' hoặc ' + n[n.length - 1] : n.join(''); };
+function renderPayChooser() {
+  const all = payCatalog();
+  const card = (m) => m.supported
+    ? `<button type="button" class="choose-card" data-choose="${esc(m.key)}"><span class="choose-ico ${esc(m.key)}">${icon(m.icon)}</span><span class="choose-txt"><b>${esc(m.label)}</b><small>${esc(m.sub || '')}</small></span><i>${icon('chevRight')}</i></button>`
+    : `<button type="button" class="choose-card soon-card" data-choose="${esc(m.key)}" aria-disabled="true"><span class="choose-ico ${esc(m.key)}">${icon(m.icon)}</span><span class="choose-txt"><b>${esc(m.label)}</b><small>${esc(m.sub || '')}</small></span><em class="soon-badge">Chưa hỗ trợ</em></button>`;
+  $('#payChooseOk').innerHTML = all.filter((m) => m.supported).map(card).join('');
+  const soon = all.filter((m) => !m.supported);
+  $('#payChooseSoon').innerHTML = soon.map(card).join('');
+  $('#paySoonGroup').hidden = !soon.length;
+}
 const maskAcc = (a) => (a.length > 4 ? '•••• ' + a.slice(-4) : a);
 function renderPayRow(x) {
   const sub = $('#payInfoSub');
   sub.classList.toggle('missing', !x);
-  sub.textContent = x ? `${x.method === 'bank' ? x.bank : PAY_LABEL[x.method]} · ${maskAcc(x.account)} · ${x.holder}` : 'Chưa có – bấm để bổ sung tài khoản nhận tiền hoàn';
+  sub.textContent = x ? `${x.bank || payDef(x.method).label} · ${maskAcc(x.account)} · ${x.holder}` : 'Chưa có – bấm để bổ sung tài khoản nhận tiền hoàn';
 }
 let payMethod = 'bank';
-// Chỉ nhận tiền qua MỘT phương thức. ZaloPay chưa hỗ trợ (thẻ chọn bị khóa).
-const PAY_UNSUPPORTED = { zalopay: 'ZaloPay', shopeepay: 'ShopeePay', viettelmoney: 'Viettel Money', vietqr: 'VietQR', vnpayqr: 'VNPAY-QR' };
-const PAY_ICON = { bank: 'card', momo: 'phone', zalopay: 'phone' };
-const PAY_NAME = { bank: 'Ngân hàng', momo: 'Ví MoMo', zalopay: 'ZaloPay' };
+// Chỉ nhận tiền qua MỘT phương thức; phương thức chưa hỗ trợ: thẻ chọn bị khóa.
 function setPayMethod(m) {
   payMethod = m;
   const saved = state.me?.bankInfo;
   const same = saved && saved.method === m;
   // Ô phương thức đã chọn
   $('#payPickedIco').className = 'choose-ico ' + m;
-  $('#payPickedIco').innerHTML = icon(PAY_ICON[m]);
-  $('#payPickedName').textContent = PAY_NAME[m];
+  $('#payPickedIco').innerHTML = icon(payDef(m).icon);
+  $('#payPickedName').textContent = payDef(m).label;
   // Đổi sang phương thức khác: ô số tài khoản để trống; về lại phương thức đã lưu: điền lại số cũ
   $('#payAccount').value = same ? saved.account : '';
-  $('#payBank').value = same && m === 'bank' ? saved.bank : '';
-  $('#payBankRow').hidden = m !== 'bank';
-  $('#payAccLabel').textContent = m === 'bank' ? 'Số tài khoản' : `Số điện thoại ${PAY_LABEL[m]}`;
-  $('#payAccount').placeholder = m === 'bank' ? '0123456789' : '0912 345 678';
-  $('#payAccount').inputMode = m === 'bank' ? 'numeric' : 'tel';
+  const bankForm = isBankForm(m);
+  $('#payBank').value = same && bankForm ? saved.bank : '';
+  $('#payBankRow').hidden = !bankForm;
+  $('#payAccLabel').textContent = bankForm ? 'Số tài khoản' : `Số điện thoại ${payDef(m).label}`;
+  $('#payAccount').placeholder = bankForm ? '0123456789' : '0912 345 678';
+  $('#payAccount').inputMode = bankForm ? 'numeric' : 'tel';
   $('#payMsg').hidden = true;
   const note = $('#paySwitchNote');
   note.hidden = !saved || same;
-  if (!note.hidden) note.innerHTML = `Bạn đang nhận tiền qua <b>${PAY_NAME[saved.method]}</b>. Lưu ${PAY_NAME[m]} sẽ <b>thay thế</b> ${PAY_NAME[saved.method]}.`;
+  const was = esc(payDef(saved?.method).label), now = esc(payDef(m).label);
+  if (!note.hidden) note.innerHTML = `Bạn đang nhận tiền qua <b>${was}</b>. Lưu ${now} sẽ <b>thay thế</b> ${was}.`;
 }
 // Bước chọn phương thức: lần đầu bắt buộc; bấm "Đổi" để quay lại bước này
 function showPayChooser(back) {
   const saved = state.me?.bankInfo;
+  renderPayChooser();
   $$('#payChoose [data-choose]').forEach((b) => {
     const cur = b.dataset.choose === (back ? payMethod : saved?.method);
     b.classList.toggle('current', !!cur);
@@ -879,7 +897,7 @@ $('#payInfoRow').addEventListener('click', (e) => {
   const x = state.me.bankInfo;
   $('#payForm').reset();
   $('#bankList').innerHTML = (state.me.banks || []).map((b) => `<option value="${esc(b)}"></option>`).join('');
-  setPayMethod(x ? x.method : 'bank');
+  setPayMethod(x ? x.method : (payCatalog().find((m) => m.supported) || PAY_FALLBACK[0]).key);
   if (x) $('#payHolder').value = x.holder;
   $('#payMsg').hidden = true;
   if (x) showPayForm(); else showPayChooser(false); // lần đầu: chọn phương thức trước
@@ -890,9 +908,9 @@ $('#payChoose').addEventListener('click', (e) => {
   const b = e.target.closest('[data-choose]');
   if (!b) return;
   // Phương thức chưa hỗ trợ: cảnh báo, không chọn
-  if (PAY_UNSUPPORTED[b.dataset.choose]) {
-    const name = PAY_UNSUPPORTED[b.dataset.choose];
-    showMsg($('#paySoonMsg'), `⚠️ <b>${name}</b> chưa được hỗ trợ. Hiện LinkDeal chỉ chuyển tiền hoàn qua <b>Ngân hàng</b> hoặc <b>Ví MoMo</b>.`, true);
+  if (!payDef(b.dataset.choose).supported) {
+    const name = esc(payDef(b.dataset.choose).label);
+    showMsg($('#paySoonMsg'), `⚠️ <b>${name}</b> chưa được hỗ trợ. Hiện LinkDeal chỉ chuyển tiền hoàn qua ${payOkNames()}.`, true);
     $('#paySoonMsg').className = 'msg warn small';
     $('#paySoonMsg').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     return;
@@ -902,7 +920,7 @@ $('#payChoose').addEventListener('click', (e) => {
   setPayMethod(b.dataset.choose);
   $('#payHolder').value = keepHolder;
   showPayForm();
-  (payMethod === 'bank' ? $('#payBank') : $('#payAccount')).focus();
+  (isBankForm(payMethod) ? $('#payBank') : $('#payAccount')).focus();
 });
 // Tên chủ tài khoản: in hoa, bỏ dấu ngay khi gõ
 $('#payHolder').addEventListener('input', (e) => {
@@ -930,15 +948,17 @@ $('#payForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const el = $('#payMsg');
   const body = { method: payMethod, bank: $('#payBank').value, account: $('#payAccount').value, holder: $('#payHolder').value };
-  if (payMethod === 'bank' && body.bank.trim().length < 2) return showMsg(el, 'Chọn hoặc nhập tên ngân hàng.', true);
-  if (payMethod === 'bank' && !/^\d{6,19}$/.test(body.account.replace(/[\s.-]/g, ''))) return showMsg(el, 'Số tài khoản gồm 6–19 chữ số.', true);
-  if (payMethod !== 'bank' && !/^(0|\+?84)[35789]\d{8}$/.test(body.account.replace(/[\s.\-()]/g, ''))) return showMsg(el, `Số điện thoại ${PAY_LABEL[payMethod]} không hợp lệ.`, true);
+  const bankForm = isBankForm(payMethod);
+  if (!bankForm) body.bank = '';
+  if (bankForm && body.bank.trim().length < 2) return showMsg(el, 'Chọn hoặc nhập tên ngân hàng.', true);
+  if (bankForm && !/^\d{6,19}$/.test(body.account.replace(/[\s.-]/g, ''))) return showMsg(el, 'Số tài khoản gồm 6–19 chữ số.', true);
+  if (!bankForm && !/^(0|\+?84)[35789]\d{8}$/.test(body.account.replace(/[\s.\-()]/g, ''))) return showMsg(el, `Số điện thoại ${esc(payDef(payMethod).label)} không hợp lệ.`, true);
   if (body.holder.trim().length < 2) return showMsg(el, 'Nhập tên chủ tài khoản.', true);
   el.hidden = true;
   // Không đổi gì: đóng luôn, không hỏi mật khẩu
   const x = state.me.bankInfo, norm = (v) => v.replace(/[\s.-]/g, '');
   if (x && x.method === payMethod && norm(x.account) === norm(body.account) && x.holder === body.holder.trim().toUpperCase()
-    && (payMethod !== 'bank' || x.bank === body.bank.trim())) {
+    && (!bankForm || x.bank === body.bank.trim())) {
     closePay();
     return showMsg($('#pwDone'), 'Thông tin thanh toán không thay đổi.', false);
   }
@@ -950,7 +970,7 @@ $('#payForm').addEventListener('submit', async (e) => {
     return busy(btn, false);
   }
   payPending = body;
-  $('#payReview').innerHTML = `<div><span>Nhận tiền qua</span><b>${PAY_LABEL[payMethod]}</b></div><div><span>${payMethod === 'bank' ? esc(body.bank.trim()) : 'Số ví'}</span><b>${esc(body.account.trim())}</b></div><div><span>Chủ tài khoản</span><b>${esc(body.holder.trim().toUpperCase())}</b></div>`;
+  $('#payReview').innerHTML = `<div><span>Nhận tiền qua</span><b>${esc(payDef(payMethod).label)}</b></div><div><span>${bankForm ? esc(body.bank.trim()) : 'Số ví'}</span><b>${esc(body.account.trim())}</b></div><div><span>Chủ tài khoản</span><b>${esc(body.holder.trim().toUpperCase())}</b></div>`;
   $('#payPwForm').reset();
   $('#payPwMsg').hidden = true;
   $('#payPwModal').showModal();
