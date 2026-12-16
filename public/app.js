@@ -848,8 +848,6 @@ $('#payInfoRow').addEventListener('click', (e) => {
   $('#bankList').innerHTML = (state.me.banks || []).map((b) => `<option value="${esc(b)}"></option>`).join('');
   setPayMethod(x ? x.method : 'bank');
   if (x) { $('#payBank').value = x.bank || ''; $('#payAccount').value = x.account; $('#payHolder').value = x.holder; }
-  // Đổi thông tin đã có: cần mật khẩu hiện tại (tài khoản có mật khẩu)
-  $('#payPwRow').hidden = !(x && state.me.hasPassword);
   $('#payMsg').hidden = true;
   $('#payModal').showModal();
   (x ? $('#payAccount') : $('#payBank')).focus();
@@ -863,30 +861,66 @@ $('#payHolder').addEventListener('input', (e) => {
 const closePay = () => $('#payModal').close();
 $('#payClose').addEventListener('click', closePay);
 $('#payCancel').addEventListener('click', closePay);
-$('#payModal').addEventListener('close', hideAllPasswords);
+$('#payPwModal').addEventListener('close', hideAllPasswords);
+const closePayPw = () => $('#payPwModal').close();
+$('#payPwClose').addEventListener('click', closePayPw);
+$('#payPwCancel').addEventListener('click', () => { closePayPw(); $('#payAccount').focus(); });
+let payPending = null; // thông tin chờ xác nhận mật khẩu
+async function savePayInfo(body) {
+  const r = await api('/api/account/payinfo', { body });
+  state.me.bankInfo = r.bankInfo;
+  renderPayRow(r.bankInfo);
+  closePayPw();
+  closePay();
+  showMsg($('#pwDone'), r.changed ? '✅ Đã lưu thông tin thanh toán.' : 'Thông tin thanh toán không thay đổi.', false);
+}
 $('#payForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const el = $('#payMsg');
-  const body = { method: payMethod, bank: $('#payBank').value, account: $('#payAccount').value, holder: $('#payHolder').value, password: $('#payPw').value };
+  const body = { method: payMethod, bank: $('#payBank').value, account: $('#payAccount').value, holder: $('#payHolder').value };
   if (payMethod === 'bank' && body.bank.trim().length < 2) return showMsg(el, 'Chọn hoặc nhập tên ngân hàng.', true);
   if (payMethod === 'bank' && !/^\d{6,19}$/.test(body.account.replace(/[\s.-]/g, ''))) return showMsg(el, 'Số tài khoản gồm 6–19 chữ số.', true);
   if (payMethod !== 'bank' && !/^(0|\+?84)[35789]\d{8}$/.test(body.account.replace(/[\s.\-()]/g, ''))) return showMsg(el, `Số điện thoại ${PAY_LABEL[payMethod]} không hợp lệ.`, true);
   if (body.holder.trim().length < 2) return showMsg(el, 'Nhập tên chủ tài khoản.', true);
-  if (!$('#payPwRow').hidden && !body.password) return showMsg(el, 'Nhập mật khẩu hiện tại để đổi thông tin nhận tiền.', true);
-  const btn = $('#payBtn');
+  el.hidden = true;
+  // Không đổi gì: đóng luôn, không hỏi mật khẩu
+  const x = state.me.bankInfo, norm = (v) => v.replace(/[\s.-]/g, '');
+  if (x && x.method === payMethod && norm(x.account) === norm(body.account) && x.holder === body.holder.trim().toUpperCase()
+    && (payMethod !== 'bank' || x.bank === body.bank.trim())) {
+    closePay();
+    return showMsg($('#pwDone'), 'Thông tin thanh toán không thay đổi.', false);
+  }
+  // Tài khoản cũ chưa có mật khẩu: lưu thẳng (không có gì để xác nhận)
+  if (!state.me.hasPassword) {
+    const btn = $('#payBtn');
+    busy(btn, true, 'Đang lưu…');
+    try { await savePayInfo(body); } catch (err) { if (!err.handled) showMsg(el, esc(err.message), true); }
+    return busy(btn, false);
+  }
+  payPending = body;
+  $('#payReview').innerHTML = `<div><span>${payMethod === 'bank' ? esc(body.bank.trim()) : PAY_LABEL[payMethod]}</span><b>${esc(body.account.trim())}</b></div><div><span>Chủ tài khoản</span><b>${esc(body.holder.trim().toUpperCase())}</b></div>`;
+  $('#payPwForm').reset();
+  $('#payPwMsg').hidden = true;
+  $('#payPwModal').showModal();
+  $('#payPw').focus();
+});
+$('#payPwForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const el = $('#payPwMsg'), pw = $('#payPw').value;
+  if (!pw) return showMsg(el, 'Nhập mật khẩu để xác nhận.', true);
+  const btn = $('#payPwBtn');
   busy(btn, true, 'Đang lưu…');
   try {
-    const r = await api('/api/account/payinfo', { body });
+    await savePayInfo({ ...payPending, password: pw });
     busy(btn, false);
-    state.me.bankInfo = r.bankInfo;
-    renderPayRow(r.bankInfo);
-    closePay();
-    showMsg($('#pwDone'), r.changed ? '✅ Đã lưu thông tin thanh toán.' : 'Thông tin thanh toán không thay đổi.', false);
   } catch (err) {
     busy(btn, false);
     if (err.handled) return;
-    if (err.code === 'need_password') { $('#payPwRow').hidden = false; $('#payPw').focus(); }
     showMsg(el, esc(err.message), true);
+    if (err.code === 'need_password') { $('#payPw').select(); return; }
+    // Lỗi dữ liệu (số tài khoản…): quay về form để sửa
+    closePayPw();
+    showMsg($('#payMsg'), esc(err.message), true);
   }
 });
 

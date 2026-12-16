@@ -271,13 +271,29 @@
         <input id="payHolder" autocomplete="name" placeholder="NGUYEN VAN A" maxlength="60" />
       </label>
       <p class="muted small hint">Viết in hoa, không dấu, đúng như trên ngân hàng/ví.</p>
-      <label class="field" id="payPwRow" hidden>Mật khẩu hiện tại <span class="muted">(bắt buộc khi đổi thông tin đã có)</span>
-        <input id="payPw" type="password" autocomplete="current-password" />
-      </label>
       <p id="payMsg" class="msg" hidden></p>
       <div class="actions">
         <button id="payCancel" type="button" class="btn ghost">Hủy</button>
         <button id="payBtn" type="submit" class="btn primary">Lưu thông tin</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Xác nhận mật khẩu trước khi lưu thông tin thanh toán -->
+  <dialog id="payPwModal" class="sheet confirm-sheet">
+    <form id="payPwForm" class="modal" novalidate>
+      <button class="close" type="button" id="payPwClose" aria-label="Đóng"><i data-icon="x"></i></button>
+      <div class="confirm-ico"><i data-icon="lock"></i></div>
+      <h2>Xác nhận mật khẩu</h2>
+      <p class="muted small modal-lead">Nhập mật khẩu đăng nhập để lưu thông tin nhận tiền hoàn.</p>
+      <div class="pay-review" id="payReview"></div>
+      <label class="field">Mật khẩu
+        <input id="payPw" type="password" autocomplete="current-password" />
+      </label>
+      <p id="payPwMsg" class="msg" hidden></p>
+      <div class="actions">
+        <button id="payPwCancel" type="button" class="btn ghost">Quay lại</button>
+        <button id="payPwBtn" type="submit" class="btn primary">Xác nhận</button>
       </div>
     </form>
   </dialog>

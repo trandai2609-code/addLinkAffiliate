@@ -448,3 +448,10 @@ h3.sub { margin: 20px 0 8px; font-size: 15px; }
 .tabs.tabs-3 { grid-template-columns: repeat(3, 1fr); margin-top: 12px; }
 #payHolder { text-transform: uppercase; }
 .hint { margin: 6px 0 0; }
+/* Popup xác nhận mật khẩu (thông tin thanh toán) */
+.confirm-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--brand-soft, rgba(11,122,110,.1)); color: var(--brand); margin-bottom: 10px; }
+.confirm-ico i { width: 22px; height: 22px; display: inline-flex; }
+.pay-review { display: grid; gap: 6px; margin: 12px 0 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); font-size: 13.5px; }
+.pay-review div { display: flex; justify-content: space-between; gap: 12px; }
+.pay-review span { color: var(--muted); }
+.pay-review b { text-align: right; word-break: break-all; }
