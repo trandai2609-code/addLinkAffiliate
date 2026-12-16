@@ -64,7 +64,8 @@ Thiết kế này phù hợp với **một tiến trình server** (vài chục n
 | `sessions` | `(phone, id)` | Phiên đăng nhập của khách: `token_hash` (SHA-256), hạn, thiết bị |
 | `links` | `id` | Link affiliate khách đã tạo: link rút gọn, sản phẩm, giá, tiền hoàn dự kiến, `sub_id` |
 | `favorites` | `(phone, id)` | Sản phẩm yêu thích |
-| `orders` | `id` | Dòng đơn hàng từ báo cáo Shopee: mã đơn, sản phẩm, `sub_id`, khách, trạng thái, giá trị, hoa hồng, tiền hoàn, trạng thái chi trả |
+| `orders` | `id` | Dòng đơn hàng từ báo cáo Shopee: mã đơn, sản phẩm, `sub_id`, khách, trạng thái, giá trị, hoa hồng, tiền hoàn, trạng thái chi trả (`paid` / `partial` / `unpaid`, tính lại từ sổ chi trả) |
+| `payments` | `id` | Sổ chi trả hoàn tiền: khách, số tiền, ngày chuyển, hình thức, mã giao dịch, ghi chú; `voided_at` khi hủy (không xóa) |
 | `settings` | `key` | Cấu hình hệ thống dạng `jsonb` |
 | `admin_account` | `id = 1` | Mật khẩu quản trị (scrypt) |
 | `admin_sessions` | `token_hash` | Phiên quản trị |
@@ -91,6 +92,8 @@ Thiết kế này phù hợp với **một tiến trình server** (vài chục n
 | Dữ liệu nhạy cảm | `.env` và `data/` nằm trong `.gitignore`; PostgreSQL chỉ mở cổng cho `127.0.0.1` |
 
 ## Mô hình hoàn tiền
+
+**Chi trả**: mỗi lần chuyển tiền là một dòng trong `payments`. Số khách còn phải trả = tổng tiền hoàn các đơn **hoàn thành** − tổng các dòng chi trả chưa hủy. Tổng đã trả được phân bổ vào các đơn hoàn thành **cũ nhất trước** để ra trạng thái từng đơn; mỗi lần ghi nhận, hủy, nhập báo cáo đều phân bổ lại.
 
 ```
 Tiền hoàn hiển thị = floor(giá × %hoa hồng × tỉ lệ hoàn / 100) × 100      (làm tròn xuống 100₫)

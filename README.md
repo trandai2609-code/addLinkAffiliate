@@ -3,7 +3,7 @@
 Web giúp người mua **tìm sản phẩm Shopee, tạo link mua hàng và được hoàn tiền**. Chủ web nhận hoa hồng Shopee Affiliate, chia lại một phần cho người mua, quản lý mọi thứ ở trang quản trị riêng.
 
 - **Trang mua sắm**: tìm sản phẩm, xem giá gốc / giá giảm / tiền hoàn / giá sau hoàn, tạo link, lịch sử, yêu thích, tài khoản bằng số điện thoại.
-- **Trang quản trị** (`/admin`): doanh thu & hoa hồng, nhập báo cáo đơn hàng Shopee, chi trả hoàn tiền, quản lý khách hàng, cài đặt (Shopee API, email, tỉ lệ hoàn…).
+- **Trang quản trị** (`/admin`): doanh thu & hoa hồng, nhập báo cáo đơn hàng Shopee, quản lý hoàn trả (trả đủ / một phần, sổ chi trả), quản lý khách hàng, cài đặt (Shopee API, email, tỉ lệ hoàn…).
 - **Công nghệ**: Node.js (không framework), PostgreSQL, HTML/CSS/JS thuần (không cần build).
 
 ## Chạy nhanh

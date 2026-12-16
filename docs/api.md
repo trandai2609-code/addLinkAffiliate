@@ -64,7 +64,7 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
 | GET | `/api/admin/customers?q=&filter=&sort=` | `q` tìm theo số, email, Sub ID, ghi chú, IP, vị trí. Mỗi dòng có `lastIp`, `lastLoc`, `lastDevice`. `filter`: `online`, `owed`, `disabled`. `sort`: `new`, `login`, `links`, `commission`, `owed`. Trả `{ total, stats, items }` (tối đa 500) |
-| GET | `/api/admin/customer?phone=+849…` | `{ customer, devices, access, links (50), linksTotal, orders (100) }`. `access`: 10 lần truy cập gần nhất `[{ at, type, typeLabel, ip, loc, device, ua }]`, `type`: `register`, `login`, `reset`, `phone`, `visit` |
+| GET | `/api/admin/customer?phone=+849…` | `{ customer, devices, access, payments, links (50), linksTotal, orders (100) }`. `access`: 10 lần truy cập gần nhất `[{ at, type, typeLabel, ip, loc, device, ua }]`, `type`: `register`, `login`, `reset`, `phone`, `visit` |
 | POST | `/api/admin/customer` | `{ phone, action, … }` với `action`: `note` (+`note`), `lock`, `unlock`, `logout`, `password` (+`password`), `delete` |
 
 ### Doanh thu
@@ -75,7 +75,10 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 | GET | `/api/admin/revenue?from=&to=` | `{ totals, series[], top[], unmatched, payouts, demo }` |
 | GET | `/api/admin/orders?from=&to=&status=&q=` | `status`: `pending`, `completed`, `cancelled`, `unpaid`. Tối đa 200 dòng mới nhất |
 | POST | `/api/admin/orders/import` | `{ csv: "<nội dung file>" }` (tối đa ~8MB) → `{ rows, orders, added, updated, matched, unmatched, skipped, columns }` |
-| POST | `/api/admin/payout` | `{ phone }` → đánh dấu đã chuyển tiền hoàn mọi đơn hoàn thành chưa trả → `{ orders, amount }` |
+| GET | `/api/admin/refunds?q=&filter=` | Quản lý hoàn trả. `filter`: `owed` (mặc định), `ready`, `partial`, `unpaid`, `paid`, `all`. Trả `{ stats, total, items, methods }`; mỗi khách `{ phone, email, note, earned, pending, paid, owed, credit, state, unpaidOrders, since, lastPaidAt, payments, ready }`, `state`: `unpaid`, `partial`, `paid`, `over`, `none` |
+| GET | `/api/admin/payments?phone=&q=` | Sổ chi trả (mới nhất trước, gồm cả dòng đã hủy): `[{ id, phone, amount, paidAt, method, methodLabel, ref, note, createdAt, voidedAt?, voidReason? }]` |
+| POST | `/api/admin/payout` | Ghi nhận chuyển tiền: `{ phone, amount?, paidAt?, method?, ref?, note? }`. Bỏ trống `amount` = trả đủ; `amount` không vượt số còn phải trả; `paidAt` (ms) không ở tương lai; `method`: `bank`, `momo`, `zalopay`, `cash`, `other`. Trả `{ payment, amount, owed, paid, full }` |
+| POST | `/api/admin/payout/void` | `{ id, reason? }` → hủy một lần chi trả ghi nhầm (giữ trong sổ) → `{ voided, owed }` |
 | POST | `/api/admin/orders/demo` | Tạo 60 đơn mẫu |
 | POST | `/api/admin/orders/clear-demo` | Xóa đơn mẫu |
 

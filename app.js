@@ -362,6 +362,7 @@ async function adminApi(req, res, p) {
       access: access.list(phone),
       links: links.slice(0, 50).map(publicItem), linksTotal: links.length,
       orders: orders.ordersOf(phone).slice(0, 100),
+      payments: orders.listPayments({ phone }).items,
     });
   }
   if (m === 'POST' && p === '/api/admin/customer') {
@@ -395,10 +396,24 @@ async function adminApi(req, res, p) {
   }
   if (m === 'POST' && p === '/api/admin/orders/demo') return json(res, 200, orders.generateDemo());
   if (m === 'POST' && p === '/api/admin/orders/clear-demo') return json(res, 200, orders.clearDemo());
+  // ----- Quản lý hoàn trả -----
+  if (m === 'GET' && p === '/api/admin/refunds') {
+    return json(res, 200, orders.refunds({ q: q.get('q') || '', filter: q.get('filter') || 'owed' }));
+  }
+  if (m === 'GET' && p === '/api/admin/payments') {
+    return json(res, 200, orders.listPayments({ phone: q.get('phone') || '', q: q.get('q') || '' }));
+  }
+  // Ghi nhận chuyển tiền: { phone, amount? (trống = trả đủ), paidAt?, method?, ref?, note? }
   if (m === 'POST' && p === '/api/admin/payout') {
-    const { phone } = await readJson(req);
-    const r = orders.markPaid(String(phone || ''));
-    console.log(`[Quản trị] Đã chi trả hoàn tiền cho ${phone}: ${r.amount}₫ (${r.orders} đơn)`);
+    const body = await readJson(req);
+    const r = orders.recordPayment({ ...body, phone: String(body.phone || '') });
+    console.log(`[Quản trị] Chi trả hoàn tiền ${body.phone}: ${r.payment.amount}₫${r.full ? ' (đủ)' : `, còn ${r.owed}₫`}`);
+    return json(res, 200, { ...r, amount: r.payment.amount });
+  }
+  if (m === 'POST' && p === '/api/admin/payout/void') {
+    const { id, reason } = await readJson(req);
+    const r = orders.voidPayment(String(id || ''), reason);
+    console.log(`[Quản trị] Hủy lần chi trả ${id}`);
     return json(res, 200, r);
   }
   if (m === 'POST' && p === '/api/admin/settings') {

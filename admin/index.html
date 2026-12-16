@@ -37,6 +37,7 @@
       <nav class="nav" aria-label="Mục quản trị">
         <a href="#revenue" data-nav="revenue"><i data-i="chart"></i><span>Doanh thu</span></a>
         <a href="#customers" data-nav="customers"><i data-i="users"></i><span>Khách hàng</span></a>
+        <a href="#refunds" data-nav="refunds"><i data-i="wallet"></i><span>Quản lý hoàn trả</span><em class="nav-badge" id="refundBadge" hidden></em></a>
         <a href="#settings" data-nav="settings"><i data-i="gear"></i><span>Cài đặt</span></a>
       </nav>
       <div class="side-foot">
@@ -146,6 +147,35 @@
             </div>
           </div>
           <div id="custTable"></div>
+        </div>
+      </section>
+
+      <!-- ========== QUẢN LÝ HOÀN TRẢ ========== -->
+      <section class="view" data-view="refunds" hidden>
+        <header class="page-head">
+          <div><h1>Quản lý hoàn trả</h1><p class="sub">Tiền hoàn cần chuyển cho khách. Ghi nhận mỗi lần chuyển (trả đủ hoặc một phần), kể cả lần đã chuyển trước đây mà chưa ghi.</p></div>
+          <div class="head-actions"><button class="btn ghost" type="button" id="refundCsv"><i data-i="download"></i>Xuất CSV</button></div>
+        </header>
+        <div class="kpis" id="refundStats"></div>
+        <div class="card flush">
+          <div class="card-title pad">
+            <div class="tabs bare" role="tablist" id="refundTabs">
+              <button type="button" role="tab" data-rtab="owed" aria-selected="true">Khách chờ hoàn trả</button>
+              <button type="button" role="tab" data-rtab="ledger" aria-selected="false">Sổ chi trả</button>
+            </div>
+            <div class="filters grow end">
+              <span class="search grow"><i data-i="search"></i><input id="refundQ" type="search" placeholder="Tìm số điện thoại, email, ghi chú, mã giao dịch…" /></span>
+              <select id="refundFilter" aria-label="Lọc">
+                <option value="owed">Còn phải trả</option>
+                <option value="ready">Đủ mức chi trả</option>
+                <option value="partial">Đã trả một phần</option>
+                <option value="unpaid">Chưa trả lần nào</option>
+                <option value="paid">Đã trả đủ</option>
+                <option value="all">Tất cả</option>
+              </select>
+            </div>
+          </div>
+          <div id="refundTable"></div>
         </div>
       </section>
 
@@ -270,6 +300,7 @@
     <nav class="tabbar" aria-label="Mục quản trị">
       <a href="#revenue" data-nav="revenue"><i data-i="chart"></i><span>Doanh thu</span></a>
       <a href="#customers" data-nav="customers"><i data-i="users"></i><span>Khách hàng</span></a>
+      <a href="#refunds" data-nav="refunds"><i data-i="wallet"></i><span>Hoàn trả</span></a>
       <a href="#settings" data-nav="settings"><i data-i="gear"></i><span>Cài đặt</span></a>
     </nav>
   </div>
@@ -277,6 +308,32 @@
   <!-- Chi tiết khách hàng -->
   <dialog id="drawer" class="drawer" aria-labelledby="dTitle">
     <div class="drawer-in" id="drawerBody"></div>
+  </dialog>
+
+  <!-- Ghi nhận chuyển tiền hoàn -->
+  <dialog id="payDlg" class="ask pay" aria-labelledby="payTitle">
+    <form id="payForm" novalidate>
+      <h3 id="payTitle">Ghi nhận chuyển tiền hoàn</h3>
+      <p class="sub" id="payWho"></p>
+      <div class="pay-sum" id="paySum"></div>
+      <label class="field"><span>Số tiền đã chuyển</span>
+        <span class="money-in"><input id="payAmount" inputmode="numeric" autocomplete="off" /><em>₫</em></span>
+        <span class="quick" id="payQuick"></span>
+      </label>
+      <div class="row-2">
+        <label class="field"><span>Ngày đã chuyển</span><input id="payDate" type="date" /></label>
+        <label class="field"><span>Hình thức</span><select id="payMethod"></select></label>
+      </div>
+      <small class="hint-line">Đã chuyển từ trước mà quên ghi nhận? Chọn đúng ngày đã chuyển.</small>
+      <label class="field"><span>Mã giao dịch <em class="opt">(không bắt buộc)</em></span><input id="payRef" maxlength="100" autocomplete="off" placeholder="Ví dụ: FT24350123456" /></label>
+      <label class="field"><span>Ghi chú <em class="opt">(không bắt buộc)</em></span><input id="payNote" maxlength="300" autocomplete="off" /></label>
+      <p class="pay-after" id="payAfter"></p>
+      <p class="msg" id="payMsg" role="alert"></p>
+      <div class="actions">
+        <button class="btn ghost" type="button" id="payCancel">Hủy</button>
+        <button class="btn primary" type="submit" id="payOk">Ghi nhận</button>
+      </div>
+    </form>
   </dialog>
 
   <!-- Hộp xác nhận / nhập liệu -->
