@@ -458,3 +458,16 @@ h3.sub { margin: 20px 0 8px; font-size: 15px; }
 /* ZaloPay chưa hỗ trợ */
 .tabs button .soon { display: block; font-style: normal; font-size: 10px; font-weight: 600; color: #b45309; line-height: 1.1; }
 .pay-unsupported { margin-top: 14px; line-height: 1.5; }
+/* Bước chọn phương thức nhận tiền (lần đầu) */
+.choose-list { display: grid; gap: 10px; margin-top: 14px; }
+.choose-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.choose-card:hover:not(:disabled) { border-color: var(--brand); background: var(--brand-soft, rgba(11,122,110,.08)); }
+.choose-card:disabled { cursor: not-allowed; opacity: .55; }
+.choose-card > i { width: 20px; height: 20px; margin-left: auto; color: var(--muted); display: inline-flex; flex: none; }
+.choose-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--brand-soft, rgba(11,122,110,.1)); color: var(--brand); }
+.choose-ico.momo { background: rgba(165, 0, 100, .1); color: #a50064; }
+.choose-ico.zalo { background: rgba(0, 104, 255, .1); color: #0068ff; }
+.choose-ico i { width: 22px; height: 22px; display: inline-flex; }
+.choose-txt { display: flex; flex-direction: column; min-width: 0; }
+.choose-txt small { color: var(--muted); font-size: 12.5px; }
+.choose-txt .soon-txt { color: #b45309; font-weight: 600; }

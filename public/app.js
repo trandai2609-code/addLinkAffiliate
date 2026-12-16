@@ -867,9 +867,20 @@ $('#payInfoRow').addEventListener('click', (e) => {
   payMethod = '';
   setPayMethod(x ? x.method : 'bank');
   if (x) { $('#payBank').value = x.bank || ''; $('#payHolder').value = x.holder; }
+  // Lần đầu: hiện bước chọn phương thức, chưa hiện form
+  $('#payChoose').hidden = !!x;
+  $('#payMain').hidden = !x;
   $('#payMsg').hidden = true;
   $('#payModal').showModal();
-  if (!PAY_UNSUPPORTED[payMethod]) (x ? $('#payAccount') : $('#payBank')).focus();
+  if (x && !PAY_UNSUPPORTED[payMethod]) $('#payAccount').focus();
+});
+$('#payChoose').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-choose]');
+  if (!b || b.disabled) return;
+  setPayMethod(b.dataset.choose);
+  $('#payChoose').hidden = true;
+  $('#payMain').hidden = false;
+  (payMethod === 'bank' ? $('#payBank') : $('#payAccount')).focus();
 });
 // Tên chủ tài khoản: in hoa, bỏ dấu ngay khi gõ
 $('#payHolder').addEventListener('input', (e) => {

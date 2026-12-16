@@ -254,6 +254,27 @@
     <form id="payForm" class="modal" novalidate>
       <button class="close" type="button" id="payClose" aria-label="Đóng"><i data-icon="x"></i></button>
       <h2>Thông tin thanh toán</h2>
+      <!-- Lần đầu (chưa lưu gì): bắt buộc chọn phương thức trước -->
+      <div id="payChoose" hidden>
+        <p class="muted small modal-lead">Bạn muốn nhận tiền hoàn qua phương thức nào? Chỉ chọn <b>một</b>, có thể đổi sau.</p>
+        <div class="choose-list">
+          <button type="button" class="choose-card" data-choose="bank">
+            <span class="choose-ico"><i data-icon="card"></i></span>
+            <span class="choose-txt"><b>Ngân hàng</b><small>Chuyển khoản vào tài khoản ngân hàng</small></span>
+            <i data-icon="chevRight"></i>
+          </button>
+          <button type="button" class="choose-card" data-choose="momo">
+            <span class="choose-ico momo"><i data-icon="phone"></i></span>
+            <span class="choose-txt"><b>Ví MoMo</b><small>Nhận qua số điện thoại MoMo</small></span>
+            <i data-icon="chevRight"></i>
+          </button>
+          <button type="button" class="choose-card" data-choose="zalopay" disabled>
+            <span class="choose-ico zalo"><i data-icon="phone"></i></span>
+            <span class="choose-txt"><b>ZaloPay</b><small class="soon-txt">Chưa hỗ trợ</small></span>
+          </button>
+        </div>
+      </div>
+      <div id="payMain">
       <p class="muted small modal-lead">Chọn <b>một</b> hình thức nhận tiền hoàn: Ngân hàng, MoMo hoặc ZaloPay. Tiền hoàn chỉ chuyển vào hình thức bạn lưu.</p>
       <div class="tabs tabs-3" role="tablist" id="payMethod">
         <button type="button" role="tab" data-method="bank" aria-selected="true">Ngân hàng</button>
@@ -281,6 +302,7 @@
       <div class="actions">
         <button id="payCancel" type="button" class="btn ghost">Hủy</button>
         <button id="payBtn" type="submit" class="btn primary">Lưu thông tin</button>
+      </div>
       </div>
     </form>
   </dialog>
