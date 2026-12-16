@@ -581,10 +581,6 @@ $('#drawer').addEventListener('click', async (e) => {
 
 /* ===================== QUẢN LÝ HOÀN TRẢ ===================== */
 let refundData = null, ledger = null, refundTab = 'owed', METHODS = { bank: 'Chuyển khoản', momo: 'MoMo', zalopay: 'ZaloPay', cash: 'Tiền mặt', other: 'Khác' };
-const REFUND_PILL = {
-  unpaid: '<span class="pill warn">Chưa trả</span>', partial: '<span class="pill info">Trả một phần</span>',
-  paid: '<span class="pill ok">Đã trả đủ</span>', over: '<span class="pill over">Trả dư</span>', none: '<span class="pill">Chờ đơn hoàn thành</span>',
-};
 function setRefundBadge(n) { const b = $('#refundBadge'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }
 
 async function loadRefunds() {
@@ -605,54 +601,52 @@ async function loadRefunds() {
 }
 function renderRefundStats(s) {
   setRefundBadge(s.owedCustomers);
+  $('#owedCount').textContent = s.owedCustomers || '';
   $('#refundStats').innerHTML = `
-    <div class="kpi hero"><span>Còn phải trả cho khách</span><b>${money(s.owed)}</b><small>${int(s.owedCustomers)} khách · đơn đã hoàn thành</small></div>
-    <div class="kpi"><span>Đủ mức để chi trả</span><b>${money(s.ready)}</b><small>${int(s.readyCustomers)} khách đạt tối thiểu ${money(s.min)}</small></div>
-    <div class="kpi"><span>Đang trả dở</span><b>${int(s.partial)} khách</b><small>Đã trả một phần, còn thiếu</small></div>
-    <div class="kpi"><span>Đã trả tháng này</span><b>${money(s.paidMonth)}</b><small>Tổng đã trả: ${money(s.paidTotal)}</small></div>
-    <div class="kpi"><span>Sắp phát sinh</span><b>${money(s.pending)}</b><small>Hoàn của đơn đang chờ duyệt</small></div>`;
+    <div class="kpi hero"><span>Cần trả cho khách</span><b>${money(s.owed)}</b><small>${int(s.owedCustomers)} khách</small></div>
+    <div class="kpi"><span>Trả được ngay</span><b>${money(s.ready)}</b><small>${int(s.readyCustomers)} khách đủ mức ${money(s.min)}</small></div>
+    <div class="kpi"><span>Đã trả tháng này</span><b>${money(s.paidMonth)}</b><small>${s.pending ? `Sắp phát sinh ${money(s.pending)}` : 'Theo ngày chuyển đã ghi'}</small></div>`;
+}
+// Một nhãn trạng thái duy nhất cho mỗi khách
+function refundState(c) {
+  if (!c.owed) return c.credit ? '<span class="pill over">Trả dư</span>' : '<span class="pill ok">Đã trả đủ</span>';
+  if (c.paid) return '<span class="pill info">Đang trả dở</span>';
+  return c.ready ? '<span class="pill warn">Chờ trả</span>' : '<span class="pill">Chưa đủ mức</span>';
 }
 function renderRefundList() {
   const items = refundData.items;
   if (!items.length) {
     const f = $('#refundFilter').value;
-    $('#refundTable').innerHTML = `<div class="empty"><div class="ico"><i data-i="wallet"></i></div><b>${f === 'owed' || f === 'ready' ? 'Không còn khoản nào phải trả' : 'Không có khách phù hợp'}</b><p>${f === 'owed' ? 'Khi đơn của khách chuyển sang "Hoàn thành", số tiền hoàn sẽ hiện ở đây.' : 'Thử bộ lọc hoặc từ khóa khác.'}</p></div>`;
+    $('#refundTable').innerHTML = `<div class="empty"><div class="ico"><i data-i="wallet"></i></div><b>${f === 'paid' ? 'Chưa có khách nào được trả đủ' : 'Không còn khoản nào phải trả'}</b><p>${f === 'owed' ? 'Khi đơn của khách chuyển sang "Hoàn thành", tiền hoàn sẽ hiện ở đây.' : 'Thử bộ lọc hoặc từ khóa khác.'}</p></div>`;
     return hydrate($('#refundTable'));
   }
-  $('#refundTable').innerHTML = `<div class="table-wrap"><table><thead><tr>
-    <th>Khách hàng</th><th>Nhận tiền (ghi chú)</th><th class="r">Hoàn đã duyệt</th><th class="r">Đã trả</th><th class="r">Còn phải trả</th><th>Trạng thái</th><th class="r">Thao tác</th></tr></thead><tbody>
-    ${items.map((c) => {
-      const pct = c.earned ? Math.min(100, Math.round((c.paid / c.earned) * 100)) : 0;
-      return `<tr>
-      <td><div class="who"><span class="av">${initials(c.phone)}</span><div><div class="t1">${c.exists ? `<a href="#" data-cust="${esc(c.phone)}">${phoneVN(c.phone)}</a>` : phoneVN(c.phone) + ' <span class="pill plain">Đã xóa TK</span>'}</div><div class="t2">${esc(c.email || 'Chưa có email')}</div></div></div></td>
-      <td>${c.note ? `<div class="bank-note" title="${esc(c.note)}">${esc(c.note)}</div>` : '<span class="t2">Chưa có · <a href="#" data-cust="' + esc(c.phone) + '">thêm ghi chú</a></span>'}</td>
-      <td class="r">${money(c.earned)}${c.pending ? `<div class="t2">+${money(c.pending)} chờ duyệt</div>` : ''}</td>
-      <td class="r money-cell">${money(c.paid)}${c.earned ? `<div class="progress" title="Đã trả ${pct}%"><i data-pct="${pct}"></i></div>` : ''}${c.payments ? `<a href="#" class="t2" data-history="${esc(c.phone)}">${c.payments} lần chuyển</a>` : ''}</td>
-      <td class="r">${c.owed ? `<b>${money(c.owed)}</b>${c.ready ? '' : '<div class="t2">chưa đủ tối thiểu</div>'}` : c.credit ? `<span class="t2">Trả dư ${money(c.credit)}</span>` : '–'}</td>
-      <td>${REFUND_PILL[c.state] || ''}<div class="t2 nowrap">${c.since ? 'Chờ từ ' + dateVN(c.since) : c.lastPaidAt ? 'Trả lần cuối ' + dateVN(c.lastPaidAt) : ''}</div></td>
-      <td class="r"><div class="row-actions">
-        ${c.owed ? `<button class="btn ${c.ready ? 'primary' : 'ghost'} sm" type="button" data-payto="${esc(c.phone)}">Ghi nhận trả</button>` : ''}
-      </div></td></tr>`;
-    }).join('')}</tbody></table></div>${refundData.total > items.length ? `<div class="more">Hiện ${items.length}/${int(refundData.total)} khách</div>` : ''}`;
-  $$('#refundTable [data-pct]').forEach((el) => { el.style.width = el.dataset.pct + '%'; }); // CSP không cho style viết trong HTML
+  $('#refundTable').innerHTML = `<div class="table-wrap"><table class="refund-table"><thead><tr>
+    <th>Khách hàng</th><th>Chuyển vào (ghi chú)</th><th class="r">Cần trả</th><th>Trạng thái</th><th class="r"></th></tr></thead><tbody>
+    ${items.map((c) => `<tr>
+      <td><div class="who"><span class="av">${initials(c.phone)}</span><div>
+        <div class="t1">${c.exists ? `<a href="#" data-cust="${esc(c.phone)}">${phoneVN(c.phone)}</a>` : phoneVN(c.phone) + ' <span class="pill plain">Đã xóa TK</span>'}</div>
+        <div class="t2">${c.since ? 'Chờ từ ' + dateVN(c.since) : c.lastPaidAt ? 'Trả lần cuối ' + dateVN(c.lastPaidAt) : esc(c.email || '')}</div></div></div></td>
+      <td>${c.note ? `<div class="bank-note" title="${esc(c.note)}">${esc(c.note)}</div>` : `<a href="#" class="t2" data-cust="${esc(c.phone)}">+ Thêm số tài khoản</a>`}</td>
+      <td class="r">${c.owed ? `<b class="due">${money(c.owed)}</b>` : '<span class="t2">–</span>'}${c.paid ? `<div class="t2"><a href="#" data-history="${esc(c.phone)}" title="Xem các lần chuyển">đã trả ${money(c.paid)}</a></div>` : ''}</td>
+      <td>${refundState(c)}</td>
+      <td class="r">${c.owed ? `<button class="btn ${c.ready ? 'primary' : 'ghost'} sm" type="button" data-payto="${esc(c.phone)}">Ghi nhận trả</button>` : ''}</td></tr>`).join('')}
+    </tbody></table></div>${refundData.total > items.length ? `<div class="more">Hiện ${items.length}/${int(refundData.total)} khách</div>` : ''}`;
 }
 function renderLedger() {
   const items = ledger.items;
   if (!items.length) {
-    $('#refundTable').innerHTML = `<div class="empty"><div class="ico"><i data-i="receipt"></i></div><b>Sổ chi trả trống</b><p>Mỗi lần bạn ghi nhận đã chuyển tiền hoàn cho khách sẽ được lưu ở đây.</p></div>`;
+    $('#refundTable').innerHTML = `<div class="empty"><div class="ico"><i data-i="receipt"></i></div><b>Chưa có lần chi trả nào</b><p>Mỗi lần bạn ghi nhận đã chuyển tiền cho khách sẽ được lưu ở đây.</p></div>`;
     return hydrate($('#refundTable'));
   }
-  $('#refundTable').innerHTML = `<div class="table-wrap"><table><thead><tr>
-    <th>Ngày chuyển</th><th>Khách hàng</th><th class="r">Số tiền</th><th>Hình thức</th><th>Mã giao dịch · ghi chú</th><th>Ghi nhận lúc</th><th class="r"></th></tr></thead><tbody>
+  $('#refundTable').innerHTML = `<div class="table-wrap"><table class="refund-table"><thead><tr>
+    <th>Ngày chuyển</th><th>Khách hàng</th><th class="r">Số tiền</th><th>Hình thức</th><th class="r"></th></tr></thead><tbody>
     ${items.map((x) => `<tr class="${x.voidedAt ? 'voided' : ''}">
-      <td>${dateVN(x.paidAt)}</td>
-      <td><a href="#" data-cust="${esc(x.phone)}">${phoneVN(x.phone)}</a></td>
+      <td class="nowrap">${dateVN(x.paidAt)}${x.source === 'demo' ? ' <span class="pill plain">Mẫu</span>' : ''}</td>
+      <td><a href="#" data-cust="${esc(x.phone)}">${phoneVN(x.phone)}</a>${x.note ? `<div class="t2 clip" title="${esc(x.note)}">${esc(x.note)}</div>` : ''}</td>
       <td class="r"><b>${money(x.amount)}</b></td>
-      <td>${esc(x.methodLabel)}${x.source === 'demo' ? ' <span class="pill plain">Mẫu</span>' : ''}</td>
-      <td><div class="clip">${esc([x.ref, x.note].filter(Boolean).join(' · ') || '–')}</div>${x.voidedAt ? `<div class="t2">Đã hủy ${dateVN(x.voidedAt)}${x.voidReason ? ': ' + esc(x.voidReason) : ''}</div>` : ''}</td>
-      <td><span class="t2">${timeVN(x.createdAt)}</span></td>
-      <td class="r">${x.voidedAt ? '<span class="pill bad plain">Đã hủy</span>' : `<button class="btn danger-ghost sm" type="button" data-void="${esc(x.id)}" data-amount="${x.amount}" data-phone="${esc(x.phone)}">Hủy</button>`}</td></tr>`).join('')}
-    </tbody></table></div><div class="more">Ghi nhầm thì bấm "Hủy" (dòng vẫn được giữ lại để đối soát, không tính vào số đã trả)</div>`;
+      <td>${esc(x.methodLabel)}${x.ref ? `<div class="t2">${esc(x.ref)}</div>` : ''}</td>
+      <td class="r">${x.voidedAt ? `<span class="pill bad plain" title="${esc(x.voidReason || '')}">Đã hủy</span>` : `<button class="btn ghost sm" type="button" data-void="${esc(x.id)}" data-amount="${x.amount}" data-phone="${esc(x.phone)}" title="Hủy nếu ghi nhầm">Hủy</button>`}</td></tr>`).join('')}
+    </tbody></table></div>`;
 }
 
 $('#refundTabs').addEventListener('click', (e) => {
@@ -661,6 +655,7 @@ $('#refundTabs').addEventListener('click', (e) => {
   refundTab = b.dataset.rtab;
   $$('#refundTabs [data-rtab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
   $('#refundFilter').hidden = refundTab === 'ledger';
+  $('#refundQ').placeholder = refundTab === 'ledger' ? 'Tìm số điện thoại, mã giao dịch, ghi chú…' : 'Tìm số điện thoại, email, ghi chú…';
   loadRefunds();
 });
 let refundT;

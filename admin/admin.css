@@ -446,3 +446,12 @@ tr.voided td.r b { text-decoration: line-through; }
 .list.access .ua { font-size: 10.5px; }
 .list.access .when { font-size: 12px; }
 @media (max-width: 600px) { .main .filters .search { flex: 1 1 100%; } }
+
+/* ---------- Quản lý hoàn trả: gọn ---------- */
+.tab-count { font-style: normal; font-size: 10.5px; font-weight: 700; margin-left: 5px; padding: 0 6px; border-radius: 99px; background: var(--brand-soft); color: var(--brand); }
+.tab-count:empty { display: none; }
+.refund-table .due { font-size: 13px; font-variant-numeric: tabular-nums; }
+.refund-table td.r, .refund-table th.r { text-align: right; }
+.refund-table tr.voided td { opacity: .55; }
+@media (max-width: 600px) { #refundStats { grid-template-columns: 1fr 1fr; } #refundStats .kpi.hero { grid-column: 1 / -1; } }
+.refund-table .t1 a, .refund-table td > a[data-cust] { white-space: nowrap; }

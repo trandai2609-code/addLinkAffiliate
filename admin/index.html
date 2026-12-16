@@ -153,25 +153,23 @@
       <!-- ========== QUẢN LÝ HOÀN TRẢ ========== -->
       <section class="view" data-view="refunds" hidden>
         <header class="page-head">
-          <div><h1>Quản lý hoàn trả</h1><p class="sub">Tiền hoàn cần chuyển cho khách. Ghi nhận mỗi lần chuyển (trả đủ hoặc một phần), kể cả lần đã chuyển trước đây mà chưa ghi.</p></div>
+          <div><h1>Quản lý hoàn trả</h1><p class="sub">Chuyển tiền cho khách rồi bấm "Ghi nhận trả" (trả đủ hoặc một phần).</p></div>
           <div class="head-actions"><button class="btn ghost" type="button" id="refundCsv"><i data-i="download"></i>Xuất CSV</button></div>
         </header>
         <div class="kpis" id="refundStats"></div>
         <div class="card flush">
           <div class="card-title pad">
             <div class="tabs bare" role="tablist" id="refundTabs">
-              <button type="button" role="tab" data-rtab="owed" aria-selected="true">Khách chờ hoàn trả</button>
-              <button type="button" role="tab" data-rtab="ledger" aria-selected="false">Sổ chi trả</button>
+              <button type="button" role="tab" data-rtab="owed" aria-selected="true">Cần trả <em class="tab-count" id="owedCount"></em></button>
+              <button type="button" role="tab" data-rtab="ledger" aria-selected="false">Lịch sử chi trả</button>
             </div>
             <div class="filters grow end">
-              <span class="search grow"><i data-i="search"></i><input id="refundQ" type="search" placeholder="Tìm số điện thoại, email, ghi chú, mã giao dịch…" /></span>
+              <span class="search grow"><i data-i="search"></i><input id="refundQ" type="search" placeholder="Tìm số điện thoại, email, ghi chú…" /></span>
               <select id="refundFilter" aria-label="Lọc">
-                <option value="owed">Còn phải trả</option>
-                <option value="ready">Đủ mức chi trả</option>
-                <option value="partial">Đã trả một phần</option>
-                <option value="unpaid">Chưa trả lần nào</option>
+                <option value="owed">Tất cả khách còn nợ</option>
+                <option value="ready">Đủ mức, trả được ngay</option>
+                <option value="partial">Đang trả dở</option>
                 <option value="paid">Đã trả đủ</option>
-                <option value="all">Tất cả</option>
               </select>
             </div>
           </div>
