@@ -829,28 +829,42 @@ function renderPayRow(x) {
   sub.textContent = x ? `${x.method === 'bank' ? x.bank : PAY_LABEL[x.method]} · ${maskAcc(x.account)} · ${x.holder}` : 'Chưa có – bấm để bổ sung tài khoản nhận tiền hoàn';
 }
 let payMethod = 'bank';
+// Mỗi hình thức giữ số tài khoản riêng: chuyển tab không mang số của tab này sang tab kia
+let payDrafts = { bank: '', momo: '', zalopay: '' };
+const PAY_UNSUPPORTED = { zalopay: true }; // chưa hỗ trợ chi trả qua ZaloPay
 function setPayMethod(m) {
+  if (m !== payMethod) payDrafts[payMethod] = $('#payAccount').value; // cất số của tab đang mở
   payMethod = m;
+  $('#payAccount').value = payDrafts[m] || '';
   $$('#payMethod [data-method]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.method === m)));
   $('#payBankRow').hidden = m !== 'bank';
   $('#payAccLabel').textContent = m === 'bank' ? 'Số tài khoản' : `Số điện thoại ${PAY_LABEL[m]}`;
   $('#payAccount').placeholder = m === 'bank' ? '0123456789' : '0912 345 678';
   $('#payAccount').inputMode = m === 'bank' ? 'numeric' : 'tel';
+  const off = !!PAY_UNSUPPORTED[m];
+  $('#payUnsupported').hidden = !off;
+  $('#payFields').hidden = off;
+  $('#payBtn').disabled = off;
+  $('#payMsg').hidden = true;
 }
 $('#payMethod').addEventListener('click', (e) => {
   const b = e.target.closest('[data-method]');
-  if (b) { setPayMethod(b.dataset.method); $('#payAccount').focus(); }
+  if (b) { setPayMethod(b.dataset.method); if (!PAY_UNSUPPORTED[payMethod]) $('#payAccount').focus(); }
 });
 $('#payInfoRow').addEventListener('click', (e) => {
   e.preventDefault();
   const x = state.me.bankInfo;
   $('#payForm').reset();
   $('#bankList').innerHTML = (state.me.banks || []).map((b) => `<option value="${esc(b)}"></option>`).join('');
+  // Nạp số đã lưu vào đúng tab của nó; các tab khác để trống
+  payDrafts = { bank: '', momo: '', zalopay: '' };
+  if (x) payDrafts[x.method] = x.account;
+  payMethod = '';
   setPayMethod(x ? x.method : 'bank');
-  if (x) { $('#payBank').value = x.bank || ''; $('#payAccount').value = x.account; $('#payHolder').value = x.holder; }
+  if (x) { $('#payBank').value = x.bank || ''; $('#payHolder').value = x.holder; }
   $('#payMsg').hidden = true;
   $('#payModal').showModal();
-  (x ? $('#payAccount') : $('#payBank')).focus();
+  if (!PAY_UNSUPPORTED[payMethod]) (x ? $('#payAccount') : $('#payBank')).focus();
 });
 // Tên chủ tài khoản: in hoa, bỏ dấu ngay khi gõ
 $('#payHolder').addEventListener('input', (e) => {

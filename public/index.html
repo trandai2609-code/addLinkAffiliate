@@ -258,8 +258,12 @@
       <div class="tabs tabs-3" role="tablist" id="payMethod">
         <button type="button" role="tab" data-method="bank" aria-selected="true">Ngân hàng</button>
         <button type="button" role="tab" data-method="momo" aria-selected="false">MoMo</button>
-        <button type="button" role="tab" data-method="zalopay" aria-selected="false">ZaloPay</button>
+        <button type="button" role="tab" data-method="zalopay" aria-selected="false">ZaloPay <em class="soon">Chưa hỗ trợ</em></button>
       </div>
+      <div id="payUnsupported" class="msg warn pay-unsupported" hidden>
+        <b>ZaloPay chưa được hỗ trợ.</b> Hiện LinkDeal chỉ chuyển tiền hoàn qua tài khoản ngân hàng hoặc ví MoMo. Vui lòng chọn Ngân hàng hoặc MoMo.
+      </div>
+      <div id="payFields">
       <label class="field" id="payBankRow">Ngân hàng
         <input id="payBank" list="bankList" autocomplete="off" placeholder="Ví dụ: Vietcombank" maxlength="60" />
         <datalist id="bankList"></datalist>
@@ -271,6 +275,7 @@
         <input id="payHolder" autocomplete="name" placeholder="NGUYEN VAN A" maxlength="60" />
       </label>
       <p class="muted small hint">Viết in hoa, không dấu, đúng như trên ngân hàng/ví.</p>
+      </div>
       <p id="payMsg" class="msg" hidden></p>
       <div class="actions">
         <button id="payCancel" type="button" class="btn ghost">Hủy</button>

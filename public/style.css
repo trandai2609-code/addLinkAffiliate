@@ -455,3 +455,6 @@ h3.sub { margin: 20px 0 8px; font-size: 15px; }
 .pay-review div { display: flex; justify-content: space-between; gap: 12px; }
 .pay-review span { color: var(--muted); }
 .pay-review b { text-align: right; word-break: break-all; }
+/* ZaloPay chưa hỗ trợ */
+.tabs button .soon { display: block; font-style: normal; font-size: 10px; font-weight: 600; color: #b45309; line-height: 1.1; }
+.pay-unsupported { margin-top: 14px; line-height: 1.5; }
