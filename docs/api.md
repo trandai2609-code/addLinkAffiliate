@@ -63,8 +63,8 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 ### Khách hàng
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
-| GET | `/api/admin/customers?q=&filter=&sort=` | `filter`: `online`, `owed`, `disabled`. `sort`: `new`, `login`, `links`, `commission`, `owed`. Trả `{ total, stats, items }` (tối đa 500) |
-| GET | `/api/admin/customer?phone=+849…` | `{ customer, devices, links (50), linksTotal, orders (100) }` |
+| GET | `/api/admin/customers?q=&filter=&sort=` | `q` tìm theo số, email, Sub ID, ghi chú, IP, vị trí. Mỗi dòng có `lastIp`, `lastLoc`, `lastDevice`. `filter`: `online`, `owed`, `disabled`. `sort`: `new`, `login`, `links`, `commission`, `owed`. Trả `{ total, stats, items }` (tối đa 500) |
+| GET | `/api/admin/customer?phone=+849…` | `{ customer, devices, access, links (50), linksTotal, orders (100) }`. `access`: 10 lần truy cập gần nhất `[{ at, type, typeLabel, ip, loc, device, ua }]`, `type`: `register`, `login`, `reset`, `phone`, `visit` |
 | POST | `/api/admin/customer` | `{ phone, action, … }` với `action`: `note` (+`note`), `lock`, `unlock`, `logout`, `password` (+`password`), `delete` |
 
 ### Doanh thu

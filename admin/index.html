@@ -129,7 +129,7 @@
         <div class="card flush">
           <div class="card-title pad">
             <div class="filters grow">
-              <span class="search grow"><i data-i="search"></i><input id="custQ" type="search" placeholder="Tìm số điện thoại, email, mã Sub ID, ghi chú…" /></span>
+              <span class="search grow"><i data-i="search"></i><input id="custQ" type="search" placeholder="Tìm số điện thoại, email, Sub ID, IP, vị trí, ghi chú…" /></span>
               <select id="custFilter" aria-label="Lọc">
                 <option value="">Tất cả</option>
                 <option value="online">Đang đăng nhập</option>
@@ -164,11 +164,15 @@
           </nav>
           <div class="settings-body">
             <!-- Chung -->
-            <form class="card" data-sub="general" data-fields="allowRegister,maxDevices,announcement" novalidate>
+            <form class="card" data-sub="general" data-fields="allowRegister,geoLookup,maxDevices,announcement" novalidate>
               <div class="card-title"><div><h2>Cài đặt chung</h2><p class="sub">Đăng ký, đăng nhập và thông báo hiển thị cho người dùng.</p></div></div>
               <label class="switch-row">
                 <span><b>Cho phép đăng ký tài khoản mới</b><small>Tắt thì ẩn tab "Đăng ký"; người đã có tài khoản vẫn đăng nhập bình thường.</small></span>
                 <input type="checkbox" name="allowRegister" class="toggle" />
+              </label>
+              <label class="switch-row">
+                <span><b>Tra vị trí theo IP trong lịch sử truy cập</b><small>Gửi IP của khách tới dịch vụ ipwho.is để ước tính tỉnh/thành, quốc gia. Tắt thì chỉ lưu IP và thiết bị.</small></span>
+                <input type="checkbox" name="geoLookup" class="toggle" />
               </label>
               <label class="field"><span>Số thiết bị đăng nhập cùng lúc / tài khoản</span>
                 <input name="maxDevices" type="number" min="1" max="10" step="1" inputmode="numeric" class="w-sm" />

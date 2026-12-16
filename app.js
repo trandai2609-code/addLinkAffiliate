@@ -14,6 +14,7 @@ const admin = require('./lib/admin');
 const db = require('./lib/db');
 const mail = require('./lib/mail');
 const orders = require('./lib/orders');
+const access = require('./lib/access'); // lịch sử truy cập của khách (10 lần gần nhất)
 
 // Trang quản trị nằm ở địa chỉ riêng (mặc định /admin), file giao diện trong thư mục admin/
 const ADMIN_PATH = '/' + String(process.env.ADMIN_PATH || 'admin').replace(/^\/+|\/+$/g, '');
@@ -143,6 +144,7 @@ const server = http.createServer(async (req, res) => {
         const r = p.endsWith('/register') ? await auth.register(phone, password, email, ua)
           : p.endsWith('/reset') ? await auth.resetPassword(token, password, ua)
           : await auth.login(phone, password, ua);
+        access.record(r.phone, { req, type: p.endsWith('/register') ? 'register' : p.endsWith('/reset') ? 'reset' : 'login', sid: r.sessionId });
         res.setHeader('Set-Cookie', auth.cookieHeader(r.token, r.expiresAt));
         return json(res, 200, {
           phone: r.phone, device: r.type, deviceLabel: auth.DEVICE_LABEL[r.type],
@@ -158,6 +160,7 @@ const server = http.createServer(async (req, res) => {
 
       // ===== Cần đăng nhập =====
       const { phone, sessionId, type, expiresAt } = auth.authenticate(auth.readToken(req));
+      access.seen(phone, sessionId, req);
 
       if (req.method === 'GET' && p === '/api/me') {
         return json(res, 200, {
@@ -173,7 +176,11 @@ const server = http.createServer(async (req, res) => {
 
       if (req.method === 'POST' && p === '/api/account/profile') {
         const r = await auth.updateProfile(phone, sessionId, await readJson(req), req.headers['user-agent']);
-        if (r.phoneChanged) { res.setHeader('Set-Cookie', auth.cookieHeader(r.token, r.expiresAt)); orders.renamePhone(phone, r.phone); }
+        if (r.phoneChanged) {
+          res.setHeader('Set-Cookie', auth.cookieHeader(r.token, r.expiresAt));
+          orders.renamePhone(phone, r.phone);
+          access.record(r.phone, { req, type: 'phone', sid: r.sessionId });
+        }
         return json(res, 200, { phone: r.phone, email: r.email, phoneChanged: r.phoneChanged, loggedOutOthers: r.loggedOutOthers || 0 });
       }
 
@@ -352,6 +359,7 @@ async function adminApi(req, res, p) {
     return json(res, 200, {
       customer: customerRow(u, orders.customerTotals()),
       devices: auth.listDevices(phone, null),
+      access: access.list(phone),
       links: links.slice(0, 50).map(publicItem), linksTotal: links.length,
       orders: orders.ordersOf(phone).slice(0, 100),
     });
@@ -416,7 +424,9 @@ async function adminApi(req, res, p) {
 function customerRow(u, totals) {
   const now = Date.now();
   const t = totals.get(u.phone) || { orders: 0, commission: 0, cashback: 0, paid: 0, owed: 0 };
+  const last = (Array.isArray(u.access) && u.access[0]) || {};
   return {
+    lastIp: last.ip || '', lastLoc: last.loc || '', lastDevice: last.device || '', ips: [...new Set((u.access || []).map((a) => a.ip))],
     phone: u.phone, email: u.email || '', code: u.code || '', createdAt: u.createdAt || 0, lastLoginAt: u.lastLoginAt || 0,
     disabled: !!u.disabled, note: u.note || '', hasPassword: !!u.passwordHash,
     links: db.allLinks(u.phone).length, favorites: db.listFavorites(u.phone).length,
@@ -429,7 +439,7 @@ function customerList(q) {
   const search = String(q.get('q') || '').trim().toLowerCase().replace(/^0/, '');
   const filter = q.get('filter') || '';
   let rows = db.allUsers().map((u) => customerRow(u, totals));
-  if (search) rows = rows.filter((r) => [r.phone, r.email, r.code, r.note].some((x) => x.toLowerCase().includes(search)));
+  if (search) rows = rows.filter((r) => [r.phone, r.email, r.code, r.note, r.lastLoc, ...r.ips].some((x) => x.toLowerCase().includes(search)));
   if (filter === 'disabled') rows = rows.filter((r) => r.disabled);
   if (filter === 'online') rows = rows.filter((r) => r.devices > 0);
   if (filter === 'owed') rows = rows.filter((r) => r.owed > 0);
@@ -443,7 +453,7 @@ function customerList(q) {
   return {
     total: rows.length,
     stats: { all: all.length, new7: all.filter((u) => (u.createdAt || 0) > weekAgo).length, active7: all.filter((u) => (u.lastLoginAt || 0) > weekAgo).length, disabled: all.filter((u) => u.disabled).length },
-    items: rows.slice(0, 500),
+    items: rows.slice(0, 500).map(({ ips, ...r }) => r),
   };
 }
 

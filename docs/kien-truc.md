@@ -32,6 +32,7 @@ Trình duyệt (khách)        Trình duyệt (quản trị)
 | `lib/auth.js` | Đăng ký/đăng nhập khách, băm mật khẩu scrypt, phiên & giới hạn thiết bị, quên mật khẩu, khóa tài khoản |
 | `lib/admin.js` | Thiết lập lần đầu, đăng nhập, phiên quản trị (cookie `adm`) |
 | `lib/settings.js` | Đọc/ghi/kiểm tra cấu hình; ẩn khóa bí mật khi trả về trình duyệt |
+| `lib/access.js` | Lịch sử truy cập của khách: lấy IP, nhận dạng thiết bị, tra vị trí, giữ 10 bản ghi |
 | `lib/orders.js` | Đọc CSV báo cáo Shopee, tính doanh thu, biểu đồ, chi trả hoàn tiền, dữ liệu mẫu |
 | `lib/shopee.js` | Gọi Shopee Affiliate API, ký request SHA256 |
 | `lib/mock.js` | 90 sản phẩm giả, cùng giao diện hàm với `shopee.js` |
@@ -59,7 +60,7 @@ Thiết kế này phù hợp với **một tiến trình server** (vài chục n
 
 | Bảng | Khóa chính | Nội dung |
 |---|---|---|
-| `users` | `phone` | Khách hàng: email (duy nhất), `code` = mã Sub ID (duy nhất), `password_hash`, mốc thời gian, `disabled`, `note` |
+| `users` | `phone` | Khách hàng: email (duy nhất), `code` = mã Sub ID (duy nhất), `password_hash`, mốc thời gian, `disabled`, `note`; `extra.access` = 10 lần truy cập gần nhất (IP, thiết bị, vị trí) |
 | `sessions` | `(phone, id)` | Phiên đăng nhập của khách: `token_hash` (SHA-256), hạn, thiết bị |
 | `links` | `id` | Link affiliate khách đã tạo: link rút gọn, sản phẩm, giá, tiền hoàn dự kiến, `sub_id` |
 | `favorites` | `(phone, id)` | Sản phẩm yêu thích |
@@ -86,6 +87,7 @@ Thiết kế này phù hợp với **một tiến trình server** (vài chục n
 | % hoa hồng | Server bỏ `commissionRate` khỏi mọi dữ liệu gửi cho khách; tiền hoàn do server tính, không tin số trình duyệt gửi |
 | Quên mật khẩu | Token 30 phút, dùng 1 lần, tối đa 3 yêu cầu/giờ, câu trả lời giống nhau dù tài khoản có tồn tại hay không |
 | SQL injection | Mọi truy vấn dùng tham số (`$1, $2…`) |
+| IP thật của khách | Chỉ đọc `X-Forwarded-For` khi `TRUST_PROXY=1` (chống giả IP). Vị trí tra qua ipwho.is, lưu đệm 1 ngày, tắt được ở Cài đặt; chỉ lưu 10 bản ghi/khách |
 | Dữ liệu nhạy cảm | `.env` và `data/` nằm trong `.gitignore`; PostgreSQL chỉ mở cổng cho `127.0.0.1` |
 
 ## Mô hình hoàn tiền

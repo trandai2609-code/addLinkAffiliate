@@ -43,6 +43,8 @@ const ICONS = {
   receipt: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-3 2-3-2-3 2-3-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   wallet: '<path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.5"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
+  monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
 };
 const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const hydrate = (root = document) => $$('i[data-i]', root).forEach((el) => { if (!el.firstChild) el.innerHTML = icon(el.dataset.i); });
@@ -431,7 +433,7 @@ async function loadCustomers() {
       <th>Khách hàng</th><th>Tham gia</th><th>Đăng nhập gần nhất</th><th class="r">Link</th><th class="r">Đơn</th><th class="r">Hoa hồng</th><th class="r">Cần trả hoàn</th><th>Trạng thái</th></tr></thead><tbody>
       ${customers.map((c) => `<tr class="click" data-open="${esc(c.phone)}" tabindex="0">
         <td><div class="who"><span class="av">${initials(c.phone)}</span><div><div class="t1">${phoneVN(c.phone)}</div><div class="t2">${esc(c.email || 'Chưa có email')}</div></div></div></td>
-        <td>${dateVN(c.createdAt)}</td><td>${ago(c.lastLoginAt)}</td>
+        <td>${dateVN(c.createdAt)}</td><td><div>${ago(c.lastLoginAt)}</div>${c.lastIp ? `<div class="t2 clip" title="${esc(c.lastDevice)}">${esc(c.lastIp)}${c.lastLoc ? ' · ' + esc(c.lastLoc) : ''}</div>` : ''}</td>
         <td class="r">${int(c.links)}</td><td class="r">${int(c.orders)}</td><td class="r">${money(c.commission)}</td>
         <td class="r">${c.owed ? `<b>${money(c.owed)}</b>` : '–'}</td>
         <td>${c.disabled ? '<span class="pill bad">Đã khóa</span>' : c.devices ? `<span class="pill ok">Online · ${c.devices}</span>` : '<span class="pill">Offline</span>'}</td></tr>`).join('')}
@@ -464,8 +466,19 @@ async function openCustomer(phone) {
     renderDrawer();
   } catch (err) { dlg.close(); fail(err); }
 }
+// Lịch sử truy cập: 10 lần gần nhất (thời điểm, loại, IP, thiết bị, vị trí)
+function accessList(list) {
+  if (!list.length) return '<div class="empty"><p>Chưa có lịch sử truy cập. Lịch sử được ghi từ lần đăng nhập tiếp theo của khách.</p></div>';
+  return `<ul class="list access">${list.map((a) => `<li>
+      <span class="dev-ico"><i data-i="${/iPhone|Android|iPad/.test(a.device) ? 'phone' : 'monitor'}"></i></span>
+      <div class="grow"><div class="t1">${esc(a.device || 'Thiết bị lạ')} <span class="pill plain${a.type === 'visit' ? ' warn' : ''}">${esc(a.typeLabel)}</span></div>
+        <div class="t2"><span class="mono">${esc(a.ip || '?')}</span> · ${a.loc ? esc(a.loc) : '<span class="muted">Không rõ vị trí</span>'}</div>
+        <div class="t2 ua clip" title="${esc(a.ua)}">${esc(a.ua)}</div></div>
+      <div class="when"><div>${timeVN(a.at)}</div><div class="t2">${ago(a.at)}</div></div></li>`).join('')}</ul>
+    <div class="more">Lưu tối đa 10 lần truy cập gần nhất · vị trí ước tính theo IP</div>`;
+}
 function renderDrawer(tab = 'orders') {
-  const { customer: c, devices, links, linksTotal, orders: ods } = detail;
+  const { customer: c, devices, links, linksTotal, orders: ods, access = [] } = detail;
   $('#drawerBody').innerHTML = `
     <div class="d-head"><span class="av">${initials(c.phone)}</span>
       <div><h3 id="dTitle">${phoneVN(c.phone)}</h3><div>${c.disabled ? '<span class="pill bad">Đã khóa</span>' : c.devices ? `<span class="pill ok">Đang đăng nhập ${c.devices} thiết bị</span>` : '<span class="pill">Offline</span>'}</div></div>
@@ -503,8 +516,9 @@ function renderDrawer(tab = 'orders') {
         <div class="tabs" role="tablist">
           <button type="button" role="tab" data-tab="orders" aria-selected="${tab === 'orders'}">Đơn hàng (${ods.length})</button>
           <button type="button" role="tab" data-tab="links" aria-selected="${tab === 'links'}">Link đã tạo (${int(linksTotal)})</button>
+          <button type="button" role="tab" data-tab="access" aria-selected="${tab === 'access'}">Truy cập (${access.length})</button>
         </div>
-        ${tab === 'orders'
+        ${tab === 'access' ? accessList(access) : tab === 'orders'
           ? (ods.length ? `<ul class="list">${ods.map((o) => `<li><div class="grow"><div class="t1 clip">${esc(o.name || '#' + o.orderId)}</div><div class="t2">${dateVN(o.purchaseTime)} · #${esc(o.orderId)} · hoa hồng ${money(o.commission)}</div></div>
               <div style="text-align:right"><div class="amount">${o.status === 'cancelled' ? '–' : money(o.cashback)}</div>${STATUS_PILL[o.status]}${o.payout === 'paid' ? ' <span class="pill info plain">Đã trả</span>' : ''}</div></li>`).join('')}</ul>`
             : '<div class="empty"><p>Chưa có đơn nào từ khách này.</p></div>')
@@ -570,6 +584,7 @@ function renderSettings(s) {
   chip($('#mailChip'), s.status.mail === 'resend', 'Gửi thật', 'Chế độ thử');
 
   field('allowRegister').checked = !!s.allowRegister;
+  field('geoLookup').checked = !!s.geoLookup;
   field('maxDevices').value = s.maxDevices;
   field('announcement').value = s.announcement || '';
   $('#annCount').textContent = field('announcement').value.length;

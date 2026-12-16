@@ -89,7 +89,19 @@ Bấm vào một khách để mở **ngăn chi tiết**:
 | Số liệu | Hoa hồng mang lại, đã hoàn, cần trả hoàn. |
 | Thông tin | Email, mã Sub ID, ngày tham gia, đăng nhập gần nhất, số link / yêu thích, thiết bị đang đăng nhập. |
 | Ghi chú nội bộ | Chỉ quản trị viên thấy (ví dụ: số tài khoản nhận hoàn tiền). |
-| Đơn hàng / Link đã tạo | Hai tab liệt kê đơn và link của khách. |
+| Đơn hàng / Link đã tạo / Truy cập | Ba tab: đơn hàng, link của khách và **lịch sử truy cập**. |
+
+### Lịch sử truy cập
+
+Mỗi khách lưu **10 lần truy cập gần nhất** (cũ hơn tự xóa). Mỗi dòng gồm:
+
+- **Thời điểm** và **loại**: Đăng ký, Đăng nhập, Đặt lại mật khẩu, Đổi số điện thoại, hoặc **Đổi mạng (IP mới)** khi khách đang đăng nhập mà chuyển sang mạng khác (ví dụ từ Wi-Fi sang 4G).
+- **IP** và **vị trí ước tính** (thành phố, tỉnh, quốc gia). Vị trí theo IP chỉ gần đúng, có thể là nơi đặt máy chủ của nhà mạng; IP mạng nội bộ ghi là "Mạng nội bộ".
+- **Thiết bị** (ví dụ "iPhone · Safari") và chuỗi trình duyệt đầy đủ (User-Agent).
+
+Danh sách khách hiện IP và vị trí lần gần nhất dưới cột "Đăng nhập gần nhất". Ô tìm kiếm tìm được theo **IP** hoặc **vị trí**, ví dụ để xem những tài khoản nào cùng dùng một IP.
+
+Dùng để phát hiện: một tài khoản đăng nhập từ nhiều nơi lạ, nhiều tài khoản cùng một IP (một người tạo nhiều tài khoản), hoặc để đối chiếu khi khách báo bị mất tài khoản.
 
 **Thao tác:**
 
@@ -108,6 +120,7 @@ Mọi cài đặt lưu trong PostgreSQL và **áp dụng ngay**, không cần kh
 ### Cài đặt chung
 - **Cho phép đăng ký tài khoản mới**: tắt thì ẩn tab "Đăng ký" ở trang mua sắm; người đã có tài khoản vẫn đăng nhập bình thường.
 - **Số thiết bị đăng nhập cùng lúc** (1–10, mặc định 4): thiết bị vượt số này sẽ đăng xuất thiết bị đăng nhập lâu nhất.
+- **Tra vị trí theo IP** (mặc định bật): gửi IP của khách tới dịch vụ miễn phí ipwho.is để ước tính vị trí cho lịch sử truy cập. Tắt thì chỉ lưu IP và thiết bị.
 - **Thông báo cho người dùng** (tối đa 300 ký tự): hiện thành dải màu vàng ở đầu trang mua sắm và màn đăng nhập. Để trống để tắt. Khách bấm × thì ẩn, chỉ hiện lại khi bạn đổi nội dung.
 
 ### Shopee API

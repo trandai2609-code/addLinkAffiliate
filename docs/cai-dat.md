@@ -86,6 +86,7 @@ Chỉ các thiết lập **máy chủ** nằm trong `.env`. Shopee key, email, t
 | `SESSION_RESET_HOUR` | `4` | Giờ mọi phiên khách hết hạn mỗi ngày |
 | `SESSION_TZ_OFFSET` | `7` | Múi giờ (giờ Việt Nam) |
 | `RATE_LIMIT_PER_MIN` | `120` | Số request tối đa mỗi phút mỗi IP |
+| `TRUST_PROXY` | – | `1` khi chạy sau Nginx/Caddy/Cloudflare: lấy IP thật của khách từ `X-Forwarded-For` / `CF-Connecting-IP` (lịch sử truy cập). Không bật khi không có proxy, vì khách có thể tự giả header |
 | `DATA_DIR` | `./data` | Thư mục file `db.json` (chế độ dự phòng / chuyển dữ liệu) |
 
 ## Đưa lên mạng (production)
@@ -93,7 +94,7 @@ Chỉ các thiết lập **máy chủ** nằm trong `.env`. Shopee key, email, t
 Gợi ý cho một máy chủ VPS (Ubuntu):
 
 1. Cài Node.js 22, Docker; clone mã nguồn, `npm install --omit=dev`.
-2. Tạo `.env` như trên, thêm `COOKIE_SECURE=1`.
+2. Tạo `.env` như trên, thêm `COOKIE_SECURE=1` và `TRUST_PROXY=1` (vì có Nginx/Caddy ở phía trước, bước 5).
 3. `docker compose up -d db` (hoặc dùng PostgreSQL có sẵn / dịch vụ cloud, đặt `PGSSL=1` nếu cần).
 4. Chạy app bằng trình quản lý tiến trình để tự khởi động lại, ví dụ **pm2**:
    ```bash
