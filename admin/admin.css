@@ -418,3 +418,31 @@ tr.voided td.r b { text-decoration: line-through; }
 .d-sec .tabs { overflow-x: auto; scrollbar-width: none; } .d-sec .tabs button { white-space: nowrap; flex: none; }
 @media (max-width: 860px) { .main .settings { grid-template-columns: 1fr; gap: 12px; } }
 @media (max-width: 600px) { .main .kpis { grid-template-columns: 1fr 1fr; } .main .kpi b { font-size: 18px; } }
+
+/* ---------- Bảng & danh sách gọn (main + ngăn chi tiết khách) ---------- */
+.main table { font-size: 12px; }
+.main th { font-size: 10.5px; padding: 7px 10px; letter-spacing: .03em; }
+.main td { padding: 6px 10px; line-height: 1.4; }
+.main td .t1, .main .list .t1, .drawer .list .t1 { font-size: 12.5px; font-weight: 600; }
+.main td .t2, .main .list .t2, .drawer .list .t2 { font-size: 11px; color: var(--muted); }
+.main .av { width: 26px; height: 26px; font-size: 10.5px; }
+.main .who { gap: 8px; }
+.main td .pill, .main .list .pill, .drawer .list .pill { font-size: 10.5px; padding: 1px 7px; gap: 4px; }
+.main td .pill::before, .main .list .pill::before, .drawer .list .pill::before { width: 5px; height: 5px; }
+.main td .btn.sm, .main .list .btn.sm { font-size: 11.5px; padding: 4px 8px; border-radius: 6px; }
+.main .list li { padding: 6px 0; gap: 8px; }
+.drawer .list { font-size: 12.5px; }
+.drawer .list li { padding: 7px 0; gap: 10px; }
+.main .list .amount, .drawer .list .amount { font-size: 12.5px; }
+.main .rank { font-size: 12px; width: 18px; }
+.main .bar-mini { height: 4px; margin-top: 4px; }
+.main .progress { height: 4px; margin-top: 4px; }
+.main .more { font-size: 11.5px; padding: 7px; }
+.main td .clip { max-width: 240px; }
+#refundTable .bank-note { font-size: 11.5px; }
+.dev-ico { width: 28px; height: 28px; border-radius: 8px; }
+.dev-ico svg { width: 15px; height: 15px; }
+.list.access .mono { font-size: 11.5px; }
+.list.access .ua { font-size: 10.5px; }
+.list.access .when { font-size: 12px; }
+@media (max-width: 600px) { .main .filters .search { flex: 1 1 100%; } }
