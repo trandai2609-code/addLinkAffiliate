@@ -729,7 +729,7 @@ function updatePayAfter() {
   $('#payOk').textContent = v && v < owed ? 'Ghi nhận trả một phần' : 'Ghi nhận trả đủ';
   $('#payAfter').innerHTML = !v ? '' : v > owed ? `<b class="neg">Lớn hơn số còn phải trả (${money(owed)}).</b>`
     : v === owed ? `Sau khi ghi nhận: khách được <b>trả đủ</b>, các đơn chuyển sang "Đã trả hoàn".`
-    : `Sau khi ghi nhận: còn phải trả <b>${money(owed - v)}</b>. Khách hiện ở trạng thái "Trả một phần".`;
+    : `Sau khi ghi nhận: còn phải trả <b>${money(owed - v)}</b>. Khách chuyển sang "Đang trả dở".`;
 }
 $('#payAmount').addEventListener('input', (e) => {
   const v = parseMoney(e.target.value);

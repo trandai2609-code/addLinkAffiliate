@@ -65,7 +65,7 @@ Khung **Cần chi trả hoàn tiền** cho xem nhanh 8 khách cần trả nhiề
 
 ### Dữ liệu mẫu
 
-Khi chưa có báo cáo thật, nút **Dữ liệu mẫu → Tạo 60 đơn mẫu** sinh đơn giả từ các link khách đã tạo để xem thử trang. **Xóa toàn bộ đơn mẫu** chỉ xóa các đơn này và các lần chi trả mẫu (nhãn "Mẫu" trong sổ chi trả), không đụng đến đơn nhập từ Shopee hay lần chi trả thật.
+Khi chưa có báo cáo thật, nút **Dữ liệu mẫu → Tạo 60 đơn mẫu** sinh đơn giả từ các link khách đã tạo để xem thử trang. **Xóa toàn bộ đơn mẫu** chỉ xóa các đơn này và các lần chi trả mẫu (nhãn "Mẫu" trong lịch sử chi trả), không đụng đến đơn nhập từ Shopee hay lần chi trả thật.
 
 ---
 
@@ -116,20 +116,19 @@ Nơi theo dõi và ghi nhận tiền hoàn chuyển cho khách. Tiền hoàn ch�
 
 | Ô | Ý nghĩa |
 |---|---|
-| **Còn phải trả cho khách** | Tổng tiền hoàn của đơn đã hoàn thành trừ đi số đã chuyển, và số khách đang chờ. |
-| **Đủ mức để chi trả** | Phần của những khách đã đạt mức tối thiểu (Cài đặt → Hoàn tiền). |
-| **Đang trả dở** | Số khách đã được trả một phần, còn thiếu. |
-| **Đã trả tháng này** | Tổng đã chuyển trong tháng (theo **ngày chuyển** bạn ghi), kèm tổng từ trước tới nay. |
-| **Sắp phát sinh** | Tiền hoàn của các đơn còn chờ duyệt. |
+| **Cần trả cho khách** | Tổng tiền hoàn của đơn đã hoàn thành trừ đi số đã chuyển, và số khách còn nợ. |
+| **Trả được ngay** | Phần của những khách đã đạt mức tối thiểu (Cài đặt → Hoàn tiền). |
+| **Đã trả tháng này** | Tổng đã chuyển trong tháng (theo **ngày chuyển** bạn ghi), kèm tiền hoàn "sắp phát sinh" của đơn còn chờ duyệt. |
 
-### Tab "Khách chờ hoàn trả"
+### Tab "Cần trả"
 
 Mỗi dòng là một khách, gồm:
-- **Nhận tiền (ghi chú)**: lấy từ Ghi chú nội bộ của khách, nên ghi số tài khoản hoặc ví vào đó.
-- **Hoàn đã duyệt**, **Đã trả** (có thanh tiến độ và số lần chuyển), **Còn phải trả**.
-- **Trạng thái**: *Chưa trả*, *Trả một phần*, *Đã trả đủ*, kèm "chờ từ" ngày của đơn cũ nhất chưa được trả.
+- **Khách hàng**, kèm "chờ từ" ngày của đơn cũ nhất chưa được trả.
+- **Chuyển vào (ghi chú)**: lấy từ Ghi chú nội bộ của khách, nên ghi số tài khoản hoặc ví vào đó. Chưa có thì bấm *+ Thêm số tài khoản*.
+- **Cần trả**: số còn phải chuyển; bên dưới là số đã trả (bấm vào để xem các lần chuyển).
+- **Trạng thái**: *Chờ trả* (đủ mức), *Chưa đủ mức*, *Đang trả dở*, *Đã trả đủ*.
 
-Lọc theo: Còn phải trả (mặc định), Đủ mức chi trả, Đã trả một phần, Chưa trả lần nào, Đã trả đủ, Tất cả. **Xuất CSV** để làm danh sách chuyển khoản.
+Lọc theo: Tất cả khách còn nợ (mặc định), Đủ mức (trả được ngay), Đang trả dở, Đã trả đủ. **Xuất CSV** để làm danh sách chuyển khoản.
 
 ### Ghi nhận đã chuyển tiền
 
@@ -137,7 +136,7 @@ Bấm **Ghi nhận trả** ở dòng của khách (hoặc trong ngăn chi tiết
 
 1. **Số tiền đã chuyển**: mặc định là toàn bộ số còn phải trả. Bấm *Trả đủ* hoặc *50%*, hoặc gõ số khác.
    - Bằng số còn lại: khách thành **Đã trả đủ**.
-   - Nhỏ hơn: khách thành **Trả một phần**, phần còn lại vẫn nằm trong danh sách chờ.
+   - Nhỏ hơn: khách thành **Đang trả dở**, phần còn lại vẫn nằm trong danh sách chờ.
    - Không được lớn hơn số còn phải trả.
 2. **Ngày đã chuyển**: mặc định hôm nay. **Đã chuyển từ trước mà quên ghi nhận** thì chọn đúng ngày đã chuyển (không chọn được ngày tương lai).
 3. **Hình thức** (Chuyển khoản, MoMo, ZaloPay, Tiền mặt, Khác), **mã giao dịch** và **ghi chú**: không bắt buộc nhưng nên ghi để đối soát.
@@ -146,11 +145,11 @@ Dòng dưới cùng của hộp cho biết sau khi ghi nhận khách còn phải
 
 Số đã trả được tính vào **các đơn cũ nhất trước**. Vì vậy trong danh sách đơn, mỗi đơn hiện *Đã trả hoàn*, *Trả một phần* hoặc chưa trả. Đơn đã được trả (đủ hoặc một phần) giữ nguyên số tiền hoàn đã chốt, kể cả khi bạn đổi tỉ lệ hoàn.
 
-### Tab "Sổ chi trả"
+### Tab "Lịch sử chi trả"
 
-Mọi lần chuyển tiền: ngày chuyển, khách, số tiền, hình thức, mã giao dịch, thời điểm ghi nhận. Tìm được theo số điện thoại, mã giao dịch hoặc ghi chú.
+Mọi lần chuyển tiền: ngày chuyển, khách, số tiền, hình thức, mã giao dịch. Tìm được theo số điện thoại, mã giao dịch hoặc ghi chú.
 
-**Ghi nhầm** (sai số tiền, nhầm khách): bấm **Hủy** ở dòng đó và nhập lý do, rồi ghi nhận lại cho đúng. Dòng đã hủy vẫn nằm trong sổ (gạch ngang) để đối soát nhưng không còn được tính; số còn phải trả của khách tăng lại tương ứng.
+**Ghi nhầm** (sai số tiền, nhầm khách): bấm **Hủy** ở dòng đó và nhập lý do, rồi ghi nhận lại cho đúng. Dòng đã hủy vẫn nằm trong lịch sử (mờ đi, nhãn "Đã hủy") để đối soát nhưng không còn được tính; số còn phải trả của khách tăng lại tương ứng.
 
 > Dữ liệu từ trước khi có sổ chi trả: các đơn đã bấm "Đã chuyển" ở phiên bản cũ được tự chuyển thành dòng chi trả với ghi chú "Ghi nhận trước khi có sổ chi trả".
 
@@ -190,6 +189,6 @@ Email dùng để gửi link đặt lại mật khẩu khi khách quên.
 ## 6. Quy trình gợi ý hằng tháng
 
 1. **Hằng tuần**: tải báo cáo đơn hàng từ Shopee Affiliate, nhập vào trang quản trị.
-2. **Sau khi Shopee thanh toán hoa hồng** (thường vào tháng sau khi đơn hoàn thành): mở **Quản lý hoàn trả**, lọc "Đủ mức chi trả", xuất CSV làm danh sách chuyển khoản. Chuyển xong thì **Ghi nhận trả** từng khách (ghi cả mã giao dịch). Trả chưa hết thì nhập đúng số đã chuyển, phần còn lại tự nằm lại trong danh sách.
+2. **Sau khi Shopee thanh toán hoa hồng** (thường vào tháng sau khi đơn hoàn thành): mở **Quản lý hoàn trả**, lọc "Đủ mức, trả được ngay", xuất CSV làm danh sách chuyển khoản. Chuyển xong thì **Ghi nhận trả** từng khách (ghi cả mã giao dịch). Trả chưa hết thì nhập đúng số đã chuyển, phần còn lại tự nằm lại trong danh sách.
 3. Xem **Khách mang lại nhiều hoa hồng** để chăm sóc khách tốt; dùng **Thông báo cho người dùng** để báo chương trình khuyến mãi.
 4. Sao lưu cơ sở dữ liệu (xem [cai-dat.md](cai-dat.md#sao-lưu-và-khôi-phục)).
