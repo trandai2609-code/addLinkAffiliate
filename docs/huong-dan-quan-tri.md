@@ -140,7 +140,7 @@ Bấm **Thanh toán** ở cột Thanh toán của khách (hoặc khung ở trang
    - Nhỏ hơn: khách thành **Đang trả dở**, phần còn lại vẫn nằm trong danh sách chờ.
    - Không được lớn hơn số còn phải trả.
 2. **Ngày đã chuyển**: mặc định hôm nay. **Đã chuyển từ trước mà quên ghi nhận** thì chọn đúng ngày đã chuyển (không chọn được ngày tương lai).
-3. **Hình thức** (Chuyển khoản, MoMo, ZaloPay, Tiền mặt, Khác), **mã giao dịch** và **ghi chú**: không bắt buộc nhưng nên ghi để đối soát.
+3. **Hình thức**: cùng danh sách với màn *Thông tin thanh toán* của khách. Chọn được **Ngân hàng** hoặc **Ví MoMo**, mặc định là phương thức khách đã khai; ZaloPay, ShopeePay, Viettel Money, VietQR, VNPAY-QR hiện mờ "(chưa hỗ trợ)". Các lần chi trả cũ ghi "Tiền mặt"/"Khác" vẫn giữ nhãn trong lịch sử. **Mã giao dịch** và **ghi chú**: không bắt buộc nhưng nên ghi để đối soát.
 
 Dòng dưới cùng của hộp cho biết sau khi ghi nhận khách còn phải trả bao nhiêu.
 

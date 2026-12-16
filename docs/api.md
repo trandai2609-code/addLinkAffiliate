@@ -78,7 +78,7 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 | POST | `/api/admin/orders/import` | `{ csv: "<nội dung file>" }` (tối đa ~8MB) → `{ rows, orders, added, updated, matched, unmatched, skipped, columns }` |
 | GET | `/api/admin/refunds?q=&filter=` | Quản lý hoàn trả. `filter`: `owed` (mặc định), `ready`, `partial`, `unpaid`, `paid`, `all`. Trả `{ stats, total, items, methods }`; mỗi khách `{ phone, email, note, earned, pending, paid, owed, credit, state, unpaidOrders, since, lastPaidAt, payments, ready }`, `state`: `unpaid`, `partial`, `paid`, `over`, `none` |
 | GET | `/api/admin/payments?phone=&q=` | Sổ chi trả (mới nhất trước, gồm cả dòng đã hủy): `[{ id, phone, amount, paidAt, method, methodLabel, ref, note, createdAt, voidedAt?, voidReason? }]` |
-| POST | `/api/admin/payout` | Ghi nhận chuyển tiền: `{ phone, amount?, paidAt?, method?, ref?, note? }`. Bỏ trống `amount` = trả đủ; `amount` không vượt số còn phải trả; `paidAt` (ms) không ở tương lai; `method`: `bank`, `momo`, `zalopay`, `cash`, `other`. Trả `{ payment, amount, owed, paid, full }` |
+| POST | `/api/admin/payout` | Ghi nhận chuyển tiền: `{ phone, amount?, paidAt?, method?, ref?, note? }`. Bỏ trống `amount` = trả đủ; `amount` không vượt số còn phải trả; `paidAt` (ms) không ở tương lai; `method`: `bank` hoặc `momo` (danh mục chung `payinfo.CATALOG`; `zalopay`, `shopeepay`, `viettelmoney`, `vietqr`, `vnpayqr` → 400 chưa hỗ trợ). `GET /api/admin/refunds` trả `methods` là danh mục này. Trả `{ payment, amount, owed, paid, full }` |
 | POST | `/api/admin/payout/void` | `{ id, reason? }` → hủy một lần chi trả ghi nhầm (giữ trong sổ) → `{ voided, owed }` |
 | POST | `/api/admin/orders/demo` | Tạo 60 đơn mẫu |
 | POST | `/api/admin/orders/clear-demo` | Xóa đơn mẫu |

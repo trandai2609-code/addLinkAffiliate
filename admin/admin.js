@@ -611,7 +611,8 @@ $('#drawer').addEventListener('click', async (e) => {
 });
 
 /* ===================== QUẢN LÝ HOÀN TRẢ ===================== */
-let refundData = null, ledger = null, refundTab = 'owed', METHODS = { bank: 'Chuyển khoản', momo: 'MoMo', zalopay: 'ZaloPay', cash: 'Tiền mặt', other: 'Khác' };
+// Danh mục phương thức chung với trang khách (server gửi kèm trong /refunds)
+let refundData = null, ledger = null, refundTab = 'owed', METHODS = [{ key: 'bank', label: 'Ngân hàng', supported: true }, { key: 'momo', label: 'Ví MoMo', supported: true }];
 // Nút Thanh toán: bấm được khi khách đủ điều kiện chi trả (đạt mức tối thiểu), còn lại mờ đi
 function payButton(ready, attrs, min) {
   return ready ? `<button class="btn primary sm pay-btn" type="button" ${attrs}>Thanh toán</button>`
@@ -630,7 +631,7 @@ async function loadRefunds() {
     } else {
       refundData = await api(`refunds?q=${q}&filter=${$('#refundFilter').value}`);
     }
-    METHODS = refundData.methods || METHODS;
+    if (Array.isArray(refundData.methods)) METHODS = refundData.methods;
     renderRefundStats(refundData.stats);
     refundTab === 'ledger' ? renderLedger() : renderRefundList();
   } catch (err) { fail(err); }
@@ -756,8 +757,9 @@ function openPay(c) {
   $('#payQuick').innerHTML = opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('');
   $('#payAmount').value = int(c.owed);
   $('#payDate').value = todayStr(); $('#payDate').max = todayStr();
-  $('#payMethod').innerHTML = Object.entries(METHODS).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('');
-  if (c.bankInfo && METHODS[c.bankInfo.method]) $('#payMethod').value = c.bankInfo.method;
+  $('#payMethod').innerHTML = METHODS.map((m) => `<option value="${m.key}"${m.supported ? '' : ' disabled'}>${esc(m.label)}${m.supported ? '' : ' (chưa hỗ trợ)'}</option>`).join('');
+  // Mặc định: phương thức khách đã khai (nếu đang hỗ trợ)
+  if (c.bankInfo && METHODS.some((m) => m.key === c.bankInfo.method && m.supported)) $('#payMethod').value = c.bankInfo.method;
   $('#payRef').value = ''; $('#payNote').value = ''; $('#payMsg').textContent = '';
   updatePayAfter();
   $('#payDlg').showModal();
