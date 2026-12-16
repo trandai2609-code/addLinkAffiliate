@@ -1,0 +1,24 @@
+# PostgreSQL cho LinkDeal.  Chạy:  docker compose up -d db
+# Mật khẩu lấy từ POSTGRES_PASSWORD trong file .env (không đưa lên git).
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: linkdeal-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: linkdeal
+      POSTGRES_DB: linkdeal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Hãy đặt POSTGRES_PASSWORD trong file .env}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"   # chỉ mở cho máy này, không mở ra mạng LAN
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U linkdeal -d linkdeal"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

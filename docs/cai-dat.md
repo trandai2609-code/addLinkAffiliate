@@ -1,0 +1,145 @@
+# Cài đặt, chạy và triển khai
+
+## Yêu cầu
+
+| Thành phần | Phiên bản |
+|---|---|
+| Node.js | 18 trở lên (khuyên dùng 22) |
+| PostgreSQL | 14 trở lên (khuyên dùng 17) |
+| Docker Desktop | Tùy chọn, một cách chạy PostgreSQL trên máy |
+
+> **Chưa có PostgreSQL?** Không đặt `DATABASE_URL` thì app chạy ở **chế độ dự phòng**, lưu tạm vào file `data/db.json`, mọi chức năng vẫn dùng được. Khi cài PostgreSQL xong và đặt `DATABASE_URL`, lần chạy đầu tiên sẽ **tự chuyển toàn bộ dữ liệu** (khách hàng, link, đơn hàng, cài đặt, tài khoản quản trị) từ file sang PostgreSQL. Chế độ dự phòng chỉ nên dùng để chạy thử, không dùng cho web thật.
+
+## Chạy trên máy (Windows / macOS / Linux)
+
+### 1. Lấy mã nguồn và cài thư viện
+```bash
+git clone https://github.com/trandai2609-code/addLinkAffiliate.git
+cd addLinkAffiliate
+npm install
+```
+
+### 2. Tạo file `.env`
+Copy `.env.example` thành `.env` rồi điền:
+
+```ini
+# Mật khẩu PostgreSQL (tự đặt, chuỗi ngẫu nhiên dài)
+POSTGRES_PASSWORD=doi-thanh-chuoi-ngau-nhien
+DATABASE_URL=postgres://linkdeal:doi-thanh-chuoi-ngau-nhien@localhost:5432/linkdeal
+
+# Mã thiết lập trang quản trị lần đầu (xóa sau khi đã đặt mật khẩu quản trị)
+ADMIN_SETUP_CODE=ma-bi-mat-cua-ban
+```
+
+`.env` đã nằm trong `.gitignore`, không bao giờ đưa lên GitHub.
+
+### 3. Chạy PostgreSQL
+
+**Cách A: cài trực tiếp trên Windows** (không cần Docker)
+```powershell
+winget install PostgreSQL.PostgreSQL.17
+```
+Hoặc tải bộ cài tại postgresql.org/download/windows. Khi cài, đặt mật khẩu cho user `postgres`. Sau đó mở **SQL Shell (psql)** (đăng nhập user `postgres`) và tạo database cho app:
+```sql
+CREATE USER linkdeal WITH PASSWORD 'mat-khau-trong-.env';
+CREATE DATABASE linkdeal OWNER linkdeal;
+```
+PostgreSQL chạy thành dịch vụ Windows, tự bật khi khởi động máy.
+
+**Cách B: Docker**
+```bash
+docker compose up -d db        # hoặc: npm run db:up
+```
+- Dùng ảnh chính thức `postgres:17-alpine`, dữ liệu lưu trong volume `pgdata` (không mất khi tắt container).
+- Cổng 5432 chỉ mở cho chính máy này (`127.0.0.1`), máy khác trong mạng LAN không kết nối được.
+
+### 4. Chạy server
+```bash
+npm start
+```
+Kết quả:
+```
+Chạy tại http://localhost:3000  (sản phẩm: DỮ LIỆU GIẢ, email: GIẢ)
+Trang quản trị: http://localhost:3000/admin
+```
+- Bảng dữ liệu được **tự tạo** ở lần chạy đầu.
+- Nếu còn file `data/db.json` (phiên bản cũ hoặc chế độ dự phòng), dữ liệu được **tự chuyển** sang PostgreSQL, file cũ đổi tên thành `db.json.migrated`. Dòng `Lưu trữ: PostgreSQL` trong log cho biết app đang dùng PostgreSQL.
+- Điện thoại trong cùng mạng Wi-Fi mở `http://<IP-máy-tính>:3000`.
+
+### 5. Thiết lập trang quản trị
+Mở `/admin`, nhập `ADMIN_SETUP_CODE`, đặt mật khẩu quản trị. Sau đó vào **Cài đặt** nhập Shopee App ID / Secret, email… Xem [huong-dan-quan-tri.md](huong-dan-quan-tri.md).
+
+## Biến môi trường (`.env`)
+
+Chỉ các thiết lập **máy chủ** nằm trong `.env`. Shopee key, email, tỉ lệ hoàn tiền, thông báo… nằm trong **trang quản trị** (lưu ở PostgreSQL).
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `DATABASE_URL` | – | Chuỗi kết nối PostgreSQL. Để trống = chế độ dự phòng (file `data/db.json`) |
+| `POSTGRES_PASSWORD` | – | Mật khẩu cho container PostgreSQL (docker compose) |
+| `POSTGRES_PORT` | `5432` | Cổng PostgreSQL mở trên máy (docker compose) |
+| `PGSSL` | – | `1` = kết nối PostgreSQL qua SSL (database trên cloud) |
+| `PORT` | `3000` | Cổng web |
+| `ADMIN_PATH` | `admin` | Đường dẫn trang quản trị |
+| `ADMIN_SETUP_CODE` | ngẫu nhiên | Mã thiết lập quản trị lần đầu |
+| `COOKIE_SECURE` | – | `1` khi chạy HTTPS (cookie chỉ gửi qua HTTPS) |
+| `SESSION_RESET_HOUR` | `4` | Giờ mọi phiên khách hết hạn mỗi ngày |
+| `SESSION_TZ_OFFSET` | `7` | Múi giờ (giờ Việt Nam) |
+| `RATE_LIMIT_PER_MIN` | `120` | Số request tối đa mỗi phút mỗi IP |
+| `DATA_DIR` | `./data` | Thư mục file `db.json` (chế độ dự phòng / chuyển dữ liệu) |
+
+## Đưa lên mạng (production)
+
+Gợi ý cho một máy chủ VPS (Ubuntu):
+
+1. Cài Node.js 22, Docker; clone mã nguồn, `npm install --omit=dev`.
+2. Tạo `.env` như trên, thêm `COOKIE_SECURE=1`.
+3. `docker compose up -d db` (hoặc dùng PostgreSQL có sẵn / dịch vụ cloud, đặt `PGSSL=1` nếu cần).
+4. Chạy app bằng trình quản lý tiến trình để tự khởi động lại, ví dụ **pm2**:
+   ```bash
+   npm install -g pm2
+   pm2 start server.js --name linkdeal
+   pm2 save && pm2 startup
+   ```
+5. Đặt **Nginx/Caddy** phía trước làm HTTPS (Let's Encrypt), chuyển tiếp về `http://127.0.0.1:3000`.
+6. Vào trang quản trị → Cài đặt → Email: nhập Resend key, địa chỉ gửi và **Địa chỉ web** (`https://ten-mien.vn`).
+
+Lưu ý:
+- Chỉ chạy **một** tiến trình app cho một database (app giữ bản làm việc trong bộ nhớ). Không chạy pm2 ở chế độ cluster.
+- Tắt server bằng `Ctrl+C` / `pm2 stop`: app ghi nốt dữ liệu còn chờ rồi mới thoát.
+- `GET /api/health` trả `200` khi app và PostgreSQL hoạt động, dùng cho công cụ giám sát.
+
+## Sao lưu và khôi phục
+
+```bash
+# Sao lưu (file .sql)
+docker compose exec -T db pg_dump -U linkdeal linkdeal > backup-$(date +%F).sql
+
+# Khôi phục vào database trống (dừng app trước)
+docker compose exec -T db psql -U linkdeal linkdeal < backup-2026-12-15.sql
+```
+Trên Windows PowerShell thay `$(date +%F)` bằng `$(Get-Date -Format yyyy-MM-dd)`.
+
+Nên sao lưu hằng ngày và giữ bản sao ở nơi khác (Google Drive, máy khác…).
+
+## Xem dữ liệu trực tiếp
+```bash
+npm run db:psql
+```
+```sql
+\dt                                   -- danh sách bảng
+SELECT phone, email, created_at FROM users ORDER BY created_at DESC LIMIT 10;
+SELECT status, count(*), sum(commission) FROM orders GROUP BY status;
+```
+Không sửa dữ liệu bằng SQL khi app đang chạy (app sẽ ghi đè bằng bản trong bộ nhớ). Dừng app trước khi sửa tay.
+
+## Lỗi thường gặp
+
+| Thông báo | Cách xử lý |
+|---|---|
+| `⚠ Chưa đặt DATABASE_URL: đang lưu tạm…` | App đang ở chế độ dự phòng. Cài PostgreSQL rồi thêm `DATABASE_URL` vào `.env`. |
+| `ECONNREFUSED ... 5432` | PostgreSQL chưa chạy: dịch vụ Windows `postgresql-x64-17` (Services) hoặc `docker compose up -d db`. |
+| Docker Desktop báo `integration service is already running` | Thoát Docker Desktop, chạy `wsl --shutdown`, khởi động lại máy nếu vẫn lỗi. Hoặc dùng Cách A (cài trực tiếp). |
+| `password authentication failed` | Mật khẩu trong `DATABASE_URL` khác `POSTGRES_PASSWORD` lúc tạo container. Volume giữ mật khẩu cũ: sửa `.env` cho khớp, hoặc `docker compose down -v` (**xóa sạch dữ liệu**) rồi tạo lại. |
+| `PostgreSQL: chưa ghi được, sẽ thử lại sau 5 giây` | Mất kết nối database trong lúc chạy. App giữ thay đổi và tự ghi bù khi kết nối lại. |
+| Trang quản trị báo "Mã thiết lập không đúng" | Kiểm tra `ADMIN_SETUP_CODE` trong `.env` (không phân biệt hoa thường) và đã khởi động lại server sau khi sửa. |

@@ -1,0 +1,83 @@
+# Tài liệu API
+
+Mọi API trả JSON. Mọi request `POST` phải có `Content-Type: application/json`. Lỗi trả `{ "error": "thông báo tiếng Việt", "code"?: "MÃ" }` với mã HTTP 4xx/5xx.
+
+Giới hạn: 120 request / phút / IP (`429` khi vượt).
+
+## API công khai
+
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/status` | `{ mode: "mock"\|"live", maxDevices, resetLabel, allowRegister, announcement }` |
+| GET | `/api/health` | `200 { ok, storage: "postgres"\|"file", ms, pending }` khi lưu trữ hoạt động, `503` khi không |
+| POST | `/api/auth/register` | `{ phone, password, email }` → tạo tài khoản + đăng nhập (đặt cookie `sid`). `403` khi tạm ngừng đăng ký |
+| POST | `/api/auth/login` | `{ phone, password }` → đăng nhập. `403` tài khoản bị khóa |
+| POST | `/api/auth/logout` | Đăng xuất thiết bị hiện tại |
+| POST | `/api/auth/forgot` | `{ identifier }` (số điện thoại hoặc email) → gửi link đặt lại. Luôn trả lời giống nhau |
+| POST | `/api/auth/reset-check` | `{ token }` → kiểm tra token đặt lại còn hiệu lực |
+| POST | `/api/auth/reset` | `{ token, password }` → đặt mật khẩu mới + đăng nhập |
+
+Kết quả đăng nhập: `{ phone, device, deviceLabel, expiresAt, resetLabel, kickedOther, kicked[] }`.
+
+## API khách (cần cookie `sid`)
+
+Phiên hết hạn hoặc bị thay thế → `401` với `code`: `NO_SESSION`, `SESSION_EXPIRED`, `SESSION_REPLACED`.
+
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/me` | Thông tin tài khoản |
+| POST | `/api/account/email` | `{ email }` |
+| POST | `/api/account/profile` | `{ phone, email }` → đổi số/email |
+| POST | `/api/auth/change-password` | `{ oldPassword, newPassword }` |
+| GET | `/api/devices` | `{ max, items: [{ id, name, type, createdAt, lastSeen, current }] }` |
+| POST | `/api/devices/logout` | `{ id }` → đăng xuất thiết bị khác |
+| GET | `/api/search?q=&page=&sort=` | `sort`: `discount`, `relevance`, `cashback`, `sales`, `price_asc`, `price_desc`. Mỗi sản phẩm: `{ id, name, price, priceMax, discount, cashback, sales, rating, image, shop, productLink }` (không có % hoa hồng) |
+| POST | `/api/link` | `{ url, product }` → `{ shortLink, entry, stats }` |
+| GET | `/api/stats` | `{ total, today, week, cashback, streak, activeToday, linkedIds }` |
+| GET | `/api/links?offset=&limit=` | Lịch sử link |
+| DELETE | `/api/links/:id` | Xóa một link khỏi lịch sử |
+| GET | `/api/favorites` | Danh sách yêu thích |
+| POST | `/api/favorites` | `{ product }` |
+| DELETE | `/api/favorites/:id` | Bỏ yêu thích |
+
+## API quản trị (cần cookie `adm`)
+
+Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
+
+### Đăng nhập
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/admin/status` | `{ configured, loggedIn }` |
+| POST | `/api/admin/setup` | `{ code, password }` → lần đầu: tạo mật khẩu quản trị |
+| POST | `/api/admin/login` | `{ password }` |
+| POST | `/api/admin/logout` | |
+| POST | `/api/admin/password` | `{ oldPassword, newPassword }` |
+
+### Cài đặt
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/admin/settings` | `{ settings, counts }`. Khóa bí mật trả dạng `{ set, hint: "••••abcd" }` |
+| POST | `/api/admin/settings` | Cập nhật một phần. Field: `shopeeAppId`, `shopeeSecret`, `shopeeEndpoint`, `useMock`, `cashbackShare` (0–1), `minPayout`, `allowRegister`, `maxDevices` (1–10), `announcement`, `resendApiKey`, `mailFrom`, `appUrl`. Khóa bí mật để trống = giữ nguyên; xóa bằng `{ clear: ["shopeeSecret"] }` |
+| POST | `/api/admin/test-shopee` | Gọi thử Shopee bằng key đã lưu → `{ ok, ms, count, sample }` hoặc `{ ok: false, error }` |
+
+### Khách hàng
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/admin/customers?q=&filter=&sort=` | `filter`: `online`, `owed`, `disabled`. `sort`: `new`, `login`, `links`, `commission`, `owed`. Trả `{ total, stats, items }` (tối đa 500) |
+| GET | `/api/admin/customer?phone=+849…` | `{ customer, devices, links (50), linksTotal, orders (100) }` |
+| POST | `/api/admin/customer` | `{ phone, action, … }` với `action`: `note` (+`note`), `lock`, `unlock`, `logout`, `password` (+`password`), `delete` |
+
+### Doanh thu
+`from`, `to`: mốc thời gian (ms), bỏ trống = không giới hạn.
+
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/admin/revenue?from=&to=` | `{ totals, series[], top[], unmatched, payouts, demo }` |
+| GET | `/api/admin/orders?from=&to=&status=&q=` | `status`: `pending`, `completed`, `cancelled`, `unpaid`. Tối đa 200 dòng mới nhất |
+| POST | `/api/admin/orders/import` | `{ csv: "<nội dung file>" }` (tối đa ~8MB) → `{ rows, orders, added, updated, matched, unmatched, skipped, columns }` |
+| POST | `/api/admin/payout` | `{ phone }` → đánh dấu đã chuyển tiền hoàn mọi đơn hoàn thành chưa trả → `{ orders, amount }` |
+| POST | `/api/admin/orders/demo` | Tạo 60 đơn mẫu |
+| POST | `/api/admin/orders/clear-demo` | Xóa đơn mẫu |
+
+### Định dạng CSV được hỗ trợ
+Nhận cả tiêu đề tiếng Việt và tiếng Anh của báo cáo Shopee Affiliate, phân cách `,` `;` hoặc tab, có/không BOM. Cột bắt buộc: **mã đơn** (`ID đơn hàng` / `Order ID`) và **hoa hồng** (`Hoa hồng ròng tiếp thị liên kết` / `Net Commission` / `Tổng hoa hồng`…). Cột nên có: `Sub_id1`, `Trạng thái đặt hàng`, `Thời gian đặt hàng`, `Item id`, `Tên Item`, `Giá trị đơn hàng`. Số tiền nhận `1.234.567`, `1,234,567`, `12345.5`; ngày nhận `YYYY-MM-DD HH:mm:ss` hoặc `DD/MM/YYYY HH:mm` (giờ Việt Nam).

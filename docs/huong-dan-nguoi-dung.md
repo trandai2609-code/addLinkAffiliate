@@ -1,0 +1,40 @@
+# Hướng dẫn cho người mua (khách hàng)
+
+LinkDeal giúp bạn **mua hàng Shopee rẻ hơn**: tìm sản phẩm, tạo link mua hàng, mua qua link đó và được **hoàn lại một phần tiền**.
+
+## Đăng ký và đăng nhập
+
+- **Đăng ký**: số điện thoại Việt Nam, email (dùng để lấy lại mật khẩu) và mật khẩu (ít nhất 5 ký tự).
+- **Đăng nhập**: số điện thoại + mật khẩu. Không cần mã OTP.
+- Mỗi tài khoản đăng nhập được trên tối đa **4 thiết bị** cùng lúc (quản trị viên có thể đổi). Đăng nhập thêm thiết bị thì thiết bị đăng nhập lâu nhất bị đăng xuất.
+- Vì an toàn, **mỗi ngày lúc 04:00 sáng** mọi phiên đăng nhập hết hạn, bạn đăng nhập lại.
+- Nhập sai mật khẩu 5 lần liên tiếp thì phải đợi 15 phút.
+
+### Quên mật khẩu
+Bấm **Quên mật khẩu?**, nhập số điện thoại hoặc email. Link đặt lại mật khẩu được gửi vào email, có hiệu lực 30 phút và dùng được 1 lần. Nếu tài khoản không có email, hãy liên hệ quản trị viên để được cấp mật khẩu tạm.
+
+## Tìm sản phẩm và tạo link mua hàng
+
+1. Ở mục **Khám phá**, gõ tên sản phẩm (ví dụ "tai nghe") hoặc chọn danh mục.
+2. Sắp xếp theo **Ưu đãi nhiều** (mặc định), Liên quan, Hoàn tiền nhiều, Bán chạy, Giá thấp → cao, Giá cao → thấp.
+3. Mỗi sản phẩm hiện giá đã giảm, giá gốc (gạch ngang), số tiền được hoàn và **giá thực trả sau hoàn**.
+4. Bấm vào sản phẩm → **Tạo link mua hàng** → **Mua ngay trên Shopee**.
+
+### Để chắc chắn được hoàn tiền
+1. Mở link LinkDeal rồi đặt hàng **trong cùng lần mở link** (không thoát ra tìm lại sản phẩm).
+2. Tiền hoàn chỉ được ghi nhận khi đơn **giao thành công**, không bị trả hàng hay hủy.
+3. Quản trị viên chuyển tiền hoàn cho bạn sau khi Shopee xác nhận đơn.
+
+## Các mục khác
+
+- **Yêu thích ♥**: lưu sản phẩm để mua sau, đồng bộ trên mọi thiết bị.
+- **Lịch sử link**: các link đã tạo, nhóm theo ngày, lọc theo tên, copy lại link, xem tiền hoàn dự kiến.
+- **Thống kê ở trang chủ**: số link hôm nay, 7 ngày, tổng, tiền hoàn dự kiến và chuỗi ngày hoạt động 🔥.
+- **Tài khoản** (bấm số điện thoại góc trên):
+  - **Chỉnh sửa thông tin**: đổi số điện thoại, email. Đổi số thì lịch sử và tiền hoàn chuyển theo.
+  - **Đổi mật khẩu**.
+  - Xem các **thiết bị đang đăng nhập** và đăng xuất thiết bị khác từ xa.
+
+## Cài như ứng dụng trên điện thoại
+- **Android (Chrome)**: menu ⋮ → *Thêm vào màn hình chính*.
+- **iPhone (Safari)**: nút Chia sẻ → *Thêm vào MH chính*.

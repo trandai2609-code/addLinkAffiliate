@@ -1,0 +1,109 @@
+# Kiến trúc và mã nguồn
+
+## Tổng quan
+
+```
+Trình duyệt (khách)        Trình duyệt (quản trị)
+  public/ (SPA)               admin/ (SPA)
+        │  /api/*                 │  /api/admin/*
+        └──────────┬──────────────┘
+                   ▼
+        Node.js HTTP server (app.js)
+        ├─ lib/auth.js      đăng nhập khách, phiên, thiết bị
+        ├─ lib/admin.js     tài khoản & phiên quản trị
+        ├─ lib/settings.js  cấu hình hệ thống (Shopee key, email, hoàn tiền…)
+        ├─ lib/orders.js    đơn hàng, doanh thu, chi trả hoàn tiền
+        ├─ lib/shopee.js ── Shopee Affiliate Open API (GraphQL)
+        ├─ lib/mock.js      dữ liệu sản phẩm giả
+        ├─ lib/mail.js ──── Resend (email đặt lại mật khẩu)
+        └─ lib/db.js   ──── PostgreSQL
+```
+
+- **Không dùng framework**: server viết bằng module `http` của Node; thư viện ngoài duy nhất là `pg` (driver PostgreSQL).
+- Giao diện là HTML/CSS/JS thuần, không cần bước build.
+
+## Cấu trúc thư mục
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `server.js` | Điểm khởi động: đọc `.env`, kết nối PostgreSQL, nạp dữ liệu, chạy `app.js`, tắt êm khi nhận Ctrl+C |
+| `app.js` | Định tuyến HTTP: API khách, API quản trị, phục vụ file tĩnh, giới hạn tốc độ |
+| `lib/db.js` | Lưu trữ PostgreSQL: lược đồ, nạp dữ liệu, ghi thay đổi, chuyển dữ liệu từ `db.json` cũ |
+| `lib/auth.js` | Đăng ký/đăng nhập khách, băm mật khẩu scrypt, phiên & giới hạn thiết bị, quên mật khẩu, khóa tài khoản |
+| `lib/admin.js` | Thiết lập lần đầu, đăng nhập, phiên quản trị (cookie `adm`) |
+| `lib/settings.js` | Đọc/ghi/kiểm tra cấu hình; ẩn khóa bí mật khi trả về trình duyệt |
+| `lib/orders.js` | Đọc CSV báo cáo Shopee, tính doanh thu, biểu đồ, chi trả hoàn tiền, dữ liệu mẫu |
+| `lib/shopee.js` | Gọi Shopee Affiliate API, ký request SHA256 |
+| `lib/mock.js` | 90 sản phẩm giả, cùng giao diện hàm với `shopee.js` |
+| `lib/mail.js` | Gửi email qua Resend hoặc chế độ thử |
+| `public/` | Trang mua sắm (`index.html`, `app.js`, `style.css`, PWA manifest) |
+| `admin/` | Trang quản trị (`index.html`, `admin.js`, `admin.css`) |
+| `scripts/reset-password.js` | Đặt lại mật khẩu khách từ dòng lệnh (khi server đã dừng) |
+| `docker-compose.yml` | PostgreSQL 17 cho máy phát triển / máy chủ |
+| `docs/` | Tài liệu này |
+
+## Lưu trữ PostgreSQL
+
+### Cách hoạt động
+1. **Khởi động**: `db.init()` tạo bảng nếu chưa có (`CREATE TABLE IF NOT EXISTS`), đọc toàn bộ dữ liệu vào bộ nhớ.
+2. **Đọc**: các module đọc thẳng từ bộ nhớ, nhanh và đồng bộ.
+3. **Ghi**: mỗi thay đổi đánh dấu phần bị đổi (vd `links:+84912…`). Sau 200ms, các thay đổi được so với bản đã ghi và ghi xuống PostgreSQL trong **một transaction** (`INSERT … ON CONFLICT DO UPDATE` / `DELETE`).
+4. **Mất kết nối**: transaction bị hủy, thay đổi được giữ lại và tự ghi lại sau 5 giây.
+5. **Tắt server**: ghi nốt mọi thay đổi còn chờ rồi mới thoát.
+
+**Chế độ dự phòng**: khi không có `DATABASE_URL`, cùng cấu trúc dữ liệu được ghi nguyên khối vào `data/db.json` (qua file tạm rồi đổi tên). Khi bật PostgreSQL với database trống, file này được chuyển vào các bảng.
+
+Thiết kế này phù hợp với **một tiến trình server** (vài chục nghìn khách). Khi cần chạy nhiều tiến trình song song, các hàm trong `lib/db.js` là chỗ duy nhất cần đổi sang truy vấn trực tiếp.
+
+### Các bảng
+
+| Bảng | Khóa chính | Nội dung |
+|---|---|---|
+| `users` | `phone` | Khách hàng: email (duy nhất), `code` = mã Sub ID (duy nhất), `password_hash`, mốc thời gian, `disabled`, `note` |
+| `sessions` | `(phone, id)` | Phiên đăng nhập của khách: `token_hash` (SHA-256), hạn, thiết bị |
+| `links` | `id` | Link affiliate khách đã tạo: link rút gọn, sản phẩm, giá, tiền hoàn dự kiến, `sub_id` |
+| `favorites` | `(phone, id)` | Sản phẩm yêu thích |
+| `orders` | `id` | Dòng đơn hàng từ báo cáo Shopee: mã đơn, sản phẩm, `sub_id`, khách, trạng thái, giá trị, hoa hồng, tiền hoàn, trạng thái chi trả |
+| `settings` | `key` | Cấu hình hệ thống dạng `jsonb` |
+| `admin_account` | `id = 1` | Mật khẩu quản trị (scrypt) |
+| `admin_sessions` | `token_hash` | Phiên quản trị |
+
+- `sessions`, `links`, `favorites` có khóa ngoại tới `users(phone)` với `ON DELETE CASCADE ON UPDATE CASCADE`: xóa/đổi số khách thì dữ liệu con đi theo.
+- `orders` **không** có khóa ngoại: xóa khách vẫn giữ đơn để đối soát.
+- Mốc thời gian lưu dạng `bigint` (mili giây, giống `Date.now()`); tiền lưu `bigint` (đồng).
+- Cột `extra jsonb` giữ các trường không có cột riêng (tương thích dữ liệu cũ).
+
+## Bảo mật
+
+| Vấn đề | Cách xử lý |
+|---|---|
+| Mật khẩu khách & quản trị | scrypt + salt ngẫu nhiên, so sánh thời gian hằng |
+| Phiên | Token ngẫu nhiên 32 byte; DB chỉ lưu SHA-256 của token; cookie `HttpOnly`, `SameSite` (Lax cho khách, Strict cho quản trị), `Secure` khi `COOKIE_SECURE=1` |
+| Dò mật khẩu | Khóa 15 phút sau 5 lần sai (khách: theo số; quản trị: theo IP); giới hạn 120 request/phút/IP |
+| CSRF | Mọi POST phải là `application/json` (form từ trang khác không gửi được) + SameSite cookie |
+| Khóa bí mật (Shopee Secret, Resend key) | Không bao giờ trả về trình duyệt, chỉ hiện 4 ký tự cuối |
+| Trang quản trị | Đường dẫn riêng, CSP chặt (`default-src 'self'`), `X-Frame-Options: DENY`, `noindex` |
+| % hoa hồng | Server bỏ `commissionRate` khỏi mọi dữ liệu gửi cho khách; tiền hoàn do server tính, không tin số trình duyệt gửi |
+| Quên mật khẩu | Token 30 phút, dùng 1 lần, tối đa 3 yêu cầu/giờ, câu trả lời giống nhau dù tài khoản có tồn tại hay không |
+| SQL injection | Mọi truy vấn dùng tham số (`$1, $2…`) |
+| Dữ liệu nhạy cảm | `.env` và `data/` nằm trong `.gitignore`; PostgreSQL chỉ mở cổng cho `127.0.0.1` |
+
+## Mô hình hoàn tiền
+
+```
+Tiền hoàn hiển thị = floor(giá × %hoa hồng × tỉ lệ hoàn / 100) × 100      (làm tròn xuống 100₫)
+Tiền hoàn của đơn   = floor(hoa hồng thực tế × tỉ lệ hoàn / 100) × 100   (chốt lúc nhập báo cáo)
+Lợi nhuận           = hoa hồng − tiền hoàn
+```
+
+- Mỗi khách có mã `code` (`u` + 10 ký tự hex), gắn vào **Sub ID** của mọi link khách tạo. Báo cáo Shopee trả lại Sub ID → biết đơn của ai.
+- Mã không chứa số điện thoại và giữ nguyên khi khách đổi số.
+
+## Nguồn sản phẩm
+
+`provider()` trong `app.js` chọn `lib/shopee.js` khi đã có App ID + Secret và không bật "Dùng dữ liệu giả", ngược lại dùng `lib/mock.js`. Hai module có cùng hàm:
+
+- `searchProducts({ keyword, page, limit, sort })` → `{ items, page, hasNextPage }`
+- `generateShortLink({ originUrl, subIds })` → link rút gọn
+
+Shopee API không có kiểu sắp xếp theo % giảm giá: "Ưu đãi nhiều" lấy theo bán chạy rồi sắp lại trong từng trang. Kết quả tìm kiếm được lưu đệm 5 phút.

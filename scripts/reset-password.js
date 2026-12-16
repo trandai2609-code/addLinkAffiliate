@@ -5,11 +5,12 @@
 //
 // Lịch sử link được giữ nguyên. Mọi thiết bị đang đăng nhập số này sẽ bị đăng xuất.
 // PHẢI DỪNG SERVER trước khi chạy, vì server giữ dữ liệu trong bộ nhớ và sẽ ghi đè.
+// Khi server đang chạy, dùng trang quản trị: Khách hàng → chọn khách → "Đặt mật khẩu tạm".
 const fs = require('fs');
 const net = require('net');
 const path = require('path');
 
-// Đọc .env để dùng đúng DATA_DIR / PORT như server
+// Đọc .env để dùng đúng DATABASE_URL / PORT như server
 const envFile = path.join(__dirname, '..', '.env');
 if (fs.existsSync(envFile)) {
   for (const line of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) {
@@ -35,6 +36,7 @@ sock.on('error', () => run().catch((e) => { console.error(e.message); process.ex
 
 async function run() {
   const db = require('../lib/db');
+  await db.init();
   const auth = require('../lib/auth');
   const phone = auth.normalizePhone(rawPhone);
   if (!phone) throw new Error('Số điện thoại không hợp lệ.');
@@ -47,7 +49,7 @@ async function run() {
     db.upsertUser(phone, { passwordHash: undefined, passwordChangedAt: Date.now() });
   }
   db.clearSessions(phone);
-  db.flush();
+  await db.close();
   console.log(newPassword
     ? `Đã đặt mật khẩu tạm cho ${phone}. Người dùng nên đổi lại trong mục Tài khoản.`
     : `Đã xóa mật khẩu của ${phone}. Người dùng vào tab "Đăng ký" để đặt mật khẩu mới (lịch sử link vẫn giữ).`);
