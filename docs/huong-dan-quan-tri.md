@@ -65,7 +65,7 @@ Khung **Cần chi trả hoàn tiền** cho xem nhanh 8 khách cần trả nhiề
 
 ### Dữ liệu mẫu
 
-Khi chưa có báo cáo thật, nút **Dữ liệu mẫu → Tạo 60 đơn mẫu** sinh đơn giả từ các link khách đã tạo để xem thử trang. **Xóa toàn bộ đơn mẫu** chỉ xóa các đơn này, không đụng đến đơn nhập từ Shopee.
+Khi chưa có báo cáo thật, nút **Dữ liệu mẫu → Tạo 60 đơn mẫu** sinh đơn giả từ các link khách đã tạo để xem thử trang. **Xóa toàn bộ đơn mẫu** chỉ xóa các đơn này và các lần chi trả mẫu (nhãn "Mẫu" trong sổ chi trả), không đụng đến đơn nhập từ Shopee hay lần chi trả thật.
 
 ---
 

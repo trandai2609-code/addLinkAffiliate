@@ -648,7 +648,7 @@ function renderLedger() {
       <td>${dateVN(x.paidAt)}</td>
       <td><a href="#" data-cust="${esc(x.phone)}">${phoneVN(x.phone)}</a></td>
       <td class="r"><b>${money(x.amount)}</b></td>
-      <td>${esc(x.methodLabel)}</td>
+      <td>${esc(x.methodLabel)}${x.source === 'demo' ? ' <span class="pill plain">Mẫu</span>' : ''}</td>
       <td><div class="clip">${esc([x.ref, x.note].filter(Boolean).join(' · ') || '–')}</div>${x.voidedAt ? `<div class="t2">Đã hủy ${dateVN(x.voidedAt)}${x.voidReason ? ': ' + esc(x.voidReason) : ''}</div>` : ''}</td>
       <td><span class="t2">${timeVN(x.createdAt)}</span></td>
       <td class="r">${x.voidedAt ? '<span class="pill bad plain">Đã hủy</span>' : `<button class="btn danger-ghost sm" type="button" data-void="${esc(x.id)}" data-amount="${x.amount}" data-phone="${esc(x.phone)}">Hủy</button>`}</td></tr>`).join('')}
