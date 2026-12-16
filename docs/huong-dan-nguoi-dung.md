@@ -32,6 +32,7 @@ Bấm **Quên mật khẩu?**, nhập số điện thoại hoặc email. Link đ
 - **Thống kê ở trang chủ**: số link hôm nay, 7 ngày, tổng, tiền hoàn dự kiến và chuỗi ngày hoạt động 🔥.
 - **Tài khoản** (bấm số điện thoại góc trên):
   - **Chỉnh sửa thông tin**: đổi số điện thoại, email. Đổi số thì lịch sử và tiền hoàn chuyển theo.
+  - **Thông tin thanh toán**: tài khoản nhận tiền hoàn. Chọn *Ngân hàng* (tên ngân hàng, số tài khoản) hoặc *MoMo* / *ZaloPay* (số điện thoại ví), và tên chủ tài khoản (tự chuyển sang in hoa, không dấu). Lần đầu bổ sung không cần mật khẩu; **đổi thông tin đã có thì phải nhập mật khẩu hiện tại**, để người khác dùng máy bạn không đổi được tài khoản nhận tiền. Nhập sai 5 lần thì phải chờ 15 phút.
   - **Đổi mật khẩu**.
   - Xem các **thiết bị đang đăng nhập** và đăng xuất thiết bị khác từ xa.
 

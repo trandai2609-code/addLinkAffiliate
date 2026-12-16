@@ -164,7 +164,7 @@
               <button type="button" role="tab" data-rtab="ledger" aria-selected="false">Lịch sử chi trả</button>
             </div>
             <div class="filters grow end">
-              <span class="search grow"><i data-i="search"></i><input id="refundQ" type="search" placeholder="Tìm số điện thoại, email, ghi chú…" /></span>
+              <span class="search grow"><i data-i="search"></i><input id="refundQ" type="search" placeholder="Tìm số điện thoại, số tài khoản, tên…" /></span>
               <select id="refundFilter" aria-label="Lọc">
                 <option value="owed">Tất cả khách còn nợ</option>
                 <option value="ready">Đủ mức, trả được ngay</option>
@@ -313,6 +313,7 @@
     <form id="payForm" novalidate>
       <h3 id="payTitle">Ghi nhận chuyển tiền hoàn</h3>
       <p class="sub" id="payWho"></p>
+      <div class="pay-to" id="payTo"></div>
       <div class="pay-sum" id="paySum"></div>
       <label class="field"><span>Số tiền đã chuyển</span>
         <span class="money-in"><input id="payAmount" inputmode="numeric" autocomplete="off" /><em>₫</em></span>

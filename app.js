@@ -15,6 +15,7 @@ const db = require('./lib/db');
 const mail = require('./lib/mail');
 const orders = require('./lib/orders');
 const access = require('./lib/access'); // lịch sử truy cập của khách (10 lần gần nhất)
+const payinfo = require('./lib/payinfo'); // thông tin nhận tiền hoàn của khách
 
 // Trang quản trị nằm ở địa chỉ riêng (mặc định /admin), file giao diện trong thư mục admin/
 const ADMIN_PATH = '/' + String(process.env.ADMIN_PATH || 'admin').replace(/^\/+|\/+$/g, '');
@@ -166,7 +167,18 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, {
           phone, device: type, deviceLabel: auth.DEVICE_LABEL[type], expiresAt, resetLabel: auth.resetLabel,
           hasPassword: !!db.getUser(phone)?.passwordHash, email: db.getUser(phone)?.email || '',
+          bankInfo: payinfo.get(phone), banks: payinfo.BANKS,
         });
+      }
+
+      // Thông tin nhận tiền hoàn: { method, bank?, account, holder, password? (khi đổi thông tin đã có) }
+      if (req.method === 'POST' && p === '/api/account/payinfo') {
+        const r = await payinfo.update(phone, await readJson(req));
+        if (r.changed) {
+          access.record(phone, { req, type: 'payinfo', sid: sessionId });
+          console.log(`[Tài khoản] ${phone} ${r.first ? 'thêm' : 'đổi'} thông tin nhận tiền (${r.bankInfo.methodLabel})`);
+        }
+        return json(res, 200, r);
       }
 
       if (req.method === 'POST' && p === '/api/account/email') {
@@ -444,6 +456,7 @@ function customerRow(u, totals) {
     lastIp: last.ip || '', lastLoc: last.loc || '', lastDevice: last.device || '', ips: [...new Set((u.access || []).map((a) => a.ip))],
     phone: u.phone, email: u.email || '', code: u.code || '', createdAt: u.createdAt || 0, lastLoginAt: u.lastLoginAt || 0,
     disabled: !!u.disabled, note: u.note || '', hasPassword: !!u.passwordHash,
+    bankInfo: payinfo.view(u.bankInfo), payText: payinfo.summary(u.bankInfo),
     links: db.allLinks(u.phone).length, favorites: db.listFavorites(u.phone).length,
     devices: db.getSessions(u.phone).filter((s) => s.expiresAt > now).length,
     ...t,
@@ -454,7 +467,7 @@ function customerList(q) {
   const search = String(q.get('q') || '').trim().toLowerCase().replace(/^0/, '');
   const filter = q.get('filter') || '';
   let rows = db.allUsers().map((u) => customerRow(u, totals));
-  if (search) rows = rows.filter((r) => [r.phone, r.email, r.code, r.note, r.lastLoc, ...r.ips].some((x) => x.toLowerCase().includes(search)));
+  if (search) rows = rows.filter((r) => [r.phone, r.email, r.code, r.note, r.payText, r.lastLoc, ...r.ips].some((x) => x.toLowerCase().includes(search)));
   if (filter === 'disabled') rows = rows.filter((r) => r.disabled);
   if (filter === 'online') rows = rows.filter((r) => r.devices > 0);
   if (filter === 'owed') rows = rows.filter((r) => r.owed > 0);

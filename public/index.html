@@ -206,6 +206,11 @@
         <div><h2 id="accPhone"></h2><p id="accEmail" class="small"></p><p id="accountInfo" class="muted small"></p></div>
       </div>
       <button type="button" id="editProfileBtn" class="btn ghost block" style="margin-top:14px"><i data-icon="edit"></i>Chỉnh sửa thông tin</button>
+      <a href="#" id="payInfoRow" class="link-row pay-row">
+        <i data-icon="card"></i>
+        <span class="pay-txt"><b>Thông tin thanh toán</b><small id="payInfoSub">Bổ sung tài khoản để nhận tiền hoàn</small></span>
+        <i data-icon="chevRight"></i>
+      </a>
       <h3 class="sub">Thiết bị đang đăng nhập <small id="deviceCount" class="muted"></small></h3>
       <div id="deviceList" class="devices"></div>
     </form>
@@ -240,6 +245,39 @@
       <div class="actions">
         <button id="profileCancel" type="button" class="btn ghost">Hủy</button>
         <button id="profileBtn" type="submit" class="btn primary">Lưu thay đổi</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Thông tin thanh toán (nhận tiền hoàn) -->
+  <dialog id="payModal" class="sheet">
+    <form id="payForm" class="modal" novalidate>
+      <button class="close" type="button" id="payClose" aria-label="Đóng"><i data-icon="x"></i></button>
+      <h2>Thông tin thanh toán</h2>
+      <p class="muted small modal-lead">Tiền hoàn sẽ được chuyển vào tài khoản này. Kiểm tra kỹ số tài khoản và tên chủ tài khoản.</p>
+      <div class="tabs tabs-3" role="tablist" id="payMethod">
+        <button type="button" role="tab" data-method="bank" aria-selected="true">Ngân hàng</button>
+        <button type="button" role="tab" data-method="momo" aria-selected="false">MoMo</button>
+        <button type="button" role="tab" data-method="zalopay" aria-selected="false">ZaloPay</button>
+      </div>
+      <label class="field" id="payBankRow">Ngân hàng
+        <input id="payBank" list="bankList" autocomplete="off" placeholder="Ví dụ: Vietcombank" maxlength="60" />
+        <datalist id="bankList"></datalist>
+      </label>
+      <label class="field"><span id="payAccLabel">Số tài khoản</span>
+        <input id="payAccount" inputmode="numeric" autocomplete="off" placeholder="0123456789" maxlength="24" />
+      </label>
+      <label class="field">Tên chủ tài khoản
+        <input id="payHolder" autocomplete="name" placeholder="NGUYEN VAN A" maxlength="60" />
+      </label>
+      <p class="muted small hint">Viết in hoa, không dấu, đúng như trên ngân hàng/ví.</p>
+      <label class="field" id="payPwRow" hidden>Mật khẩu hiện tại <span class="muted">(bắt buộc khi đổi thông tin đã có)</span>
+        <input id="payPw" type="password" autocomplete="current-password" />
+      </label>
+      <p id="payMsg" class="msg" hidden></p>
+      <div class="actions">
+        <button id="payCancel" type="button" class="btn ghost">Hủy</button>
+        <button id="payBtn" type="submit" class="btn primary">Lưu thông tin</button>
       </div>
     </form>
   </dialog>

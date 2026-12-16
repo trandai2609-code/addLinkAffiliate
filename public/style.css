@@ -438,3 +438,13 @@ h3.sub { margin: 20px 0 8px; font-size: 15px; }
 .announce-x { border: 0; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; padding: 2px 6px; opacity: .7; }
 .announce-x:hover { opacity: 1; }
 .announce-inline { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font-size: 14px; white-space: pre-line; }
+
+/* ----- Thông tin thanh toán ----- */
+.pay-row { margin-top: 10px; }
+.pay-row .pay-txt { display: flex; flex-direction: column; min-width: 0; }
+.pay-row .pay-txt small { font-weight: 400; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pay-row .pay-txt small.missing { color: #b45309; }
+.modal-lead { margin: 6px 0 4px; }
+.tabs.tabs-3 { grid-template-columns: repeat(3, 1fr); margin-top: 12px; }
+#payHolder { text-transform: uppercase; }
+.hint { margin: 6px 0 0; }

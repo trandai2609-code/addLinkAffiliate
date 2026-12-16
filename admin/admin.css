@@ -455,3 +455,19 @@ tr.voided td.r b { text-decoration: line-through; }
 .refund-table tr.voided td { opacity: .55; }
 @media (max-width: 600px) { #refundStats { grid-template-columns: 1fr 1fr; } #refundStats .kpi.hero { grid-column: 1 / -1; } }
 .refund-table .t1 a, .refund-table td > a[data-cust] { white-space: nowrap; }
+
+/* ---------- Thông tin thanh toán của khách ---------- */
+.bank { display: grid; gap: 1px; line-height: 1.35; }
+.bank-name { font-weight: 600; }
+.bank-acc .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-weight: 600; letter-spacing: .02em; }
+.bank-holder { color: var(--text-2); font-size: .92em; }
+.copy-btn { border: 0; background: none; padding: 1px 3px; margin-left: 2px; color: var(--muted); cursor: pointer; border-radius: 5px; vertical-align: middle; line-height: 0; }
+.copy-btn:hover { background: var(--hover); color: var(--brand); }
+.copy-btn i[data-i] { width: 13px; height: 13px; }
+.bank-empty { color: var(--text-2); font-size: 13px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; }
+.bank-upd { margin-top: 6px; }
+.d-sec .bank { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.pay-to { margin: 8px 0 4px; }
+.pay-to .bank { padding: 10px 12px; border-radius: 10px; background: var(--brand-soft); border: 1px solid color-mix(in srgb, var(--brand) 25%, transparent); }
+.refund-table .bank { font-size: 12px; }
+.copy-tmp { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; }

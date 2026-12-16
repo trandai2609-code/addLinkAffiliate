@@ -83,7 +83,8 @@ Bấm vào một khách để mở **ngăn chi tiết**:
 |---|---|
 | Số liệu | Hoa hồng mang lại, đã hoàn, cần trả hoàn. |
 | Thông tin | Email, mã Sub ID, ngày tham gia, đăng nhập gần nhất, số link / yêu thích, thiết bị đang đăng nhập. |
-| Ghi chú nội bộ | Chỉ quản trị viên thấy (ví dụ: số tài khoản nhận hoàn tiền). |
+| Thông tin thanh toán | Tài khoản nhận tiền hoàn do khách tự khai (ngân hàng / MoMo / ZaloPay, số tài khoản, tên chủ tài khoản) và thời điểm khách cập nhật. Bấm biểu tượng chép cạnh số tài khoản hoặc tên để dán vào ứng dụng ngân hàng. Mỗi lần khách đổi được ghi vào lịch sử truy cập ("Đổi thông tin nhận tiền"). |
+| Ghi chú nội bộ | Chỉ quản trị viên thấy. Khách chưa tự khai thì có thể ghi tạm số tài khoản ở đây. |
 | Đơn hàng / Link đã tạo / Chi trả / Truy cập | Các tab: đơn hàng, link của khách, các lần chuyển tiền hoàn và **lịch sử truy cập**. |
 
 ### Lịch sử truy cập
@@ -124,7 +125,7 @@ Nơi theo dõi và ghi nhận tiền hoàn chuyển cho khách. Tiền hoàn ch�
 
 Mỗi dòng là một khách, gồm:
 - **Khách hàng**, kèm "chờ từ" ngày của đơn cũ nhất chưa được trả.
-- **Chuyển vào (ghi chú)**: lấy từ Ghi chú nội bộ của khách, nên ghi số tài khoản hoặc ví vào đó. Chưa có thì bấm *+ Thêm số tài khoản*.
+- **Chuyển vào**: thông tin thanh toán khách tự khai (có nút chép). Khách chưa khai thì hiện Ghi chú nội bộ, hoặc nhãn *Khách chưa khai*.
 - **Cần trả**: số còn phải chuyển; bên dưới là số đã trả (bấm vào để xem các lần chuyển).
 - **Trạng thái**: *Chờ trả* (đủ mức), *Chưa đủ mức*, *Đang trả dở*, *Đã trả đủ*.
 
