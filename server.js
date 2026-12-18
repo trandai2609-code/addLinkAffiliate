@@ -6,8 +6,10 @@ const path = require('path');
 loadEnv(path.join(__dirname, '.env'));
 
 const db = require('./lib/db');
+const pg = require('./scripts/pg'); // PostgreSQL riêng ở data/pg: tự bật nếu chưa chạy
 
-db.init()
+pg.ensure(process.env.DATABASE_URL)
+  .then(() => db.init())
   .then(() => {
     const server = require('./app');
     // Tắt êm: ghi nốt dữ liệu còn chờ xuống PostgreSQL rồi mới thoát
@@ -25,7 +27,7 @@ db.init()
   })
   .catch((e) => {
     console.error('\nKhông khởi động được: ' + e.message);
-    if (/ECONNREFUSED|connect/i.test(e.message)) console.error('→ PostgreSQL chưa chạy? Chạy: docker compose up -d   (xem docs/cai-dat.md)');
+    if (/ECONNREFUSED|connect/i.test(e.message)) console.error('→ PostgreSQL chưa chạy? Chạy: npm run db:start   (hoặc docker compose up -d; xem docs/cai-dat.md)');
     process.exit(1);
   });
 

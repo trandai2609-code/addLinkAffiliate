@@ -6,6 +6,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "db:start": "node scripts/pg.js start",
+    "db:stop": "node scripts/pg.js stop",
+    "db:status": "node scripts/pg.js status",
     "db:up": "docker compose up -d db",
     "db:down": "docker compose stop db",
     "db:psql": "docker compose exec db psql -U linkdeal linkdeal",

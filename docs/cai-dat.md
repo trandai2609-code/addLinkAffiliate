@@ -53,6 +53,25 @@ docker compose up -d db        # hoặc: npm run db:up
 - Dùng ảnh chính thức `postgres:17-alpine`, dữ liệu lưu trong volume `pgdata` (không mất khi tắt container).
 - Cổng 5432 chỉ mở cho chính máy này (`127.0.0.1`), máy khác trong mạng LAN không kết nối được.
 
+**Cách C: cụm riêng trong `data/pg`** (máy phát triển hiện tại dùng cách này)
+
+Dùng chương trình PostgreSQL đã cài (Cách A) nhưng tạo một cụm dữ liệu riêng cho LinkDeal, do chính user `linkdeal` quản lý. Không cần mật khẩu `postgres`, không cần quyền admin, không cần Docker. Cổng 5433 để không đụng PostgreSQL cài sẵn ở 5432.
+```powershell
+$bin = 'C:\Program Files\PostgreSQL\17\bin'
+# pw.txt chứa đúng giá trị POSTGRES_PASSWORD trong .env; xóa file sau khi chạy
+& "$bin\initdb.exe" -D data\pg -U linkdeal --pwfile=pw.txt --auth=scram-sha-256 -E UTF8 --no-locale
+Add-Content data\pg\postgresql.conf "listen_addresses = 'localhost'`nport = 5433`ntimezone = 'Asia/Ho_Chi_Minh'"
+npm run db:start
+& "$bin\createdb.exe" -h localhost -p 5433 -U linkdeal linkdeal
+```
+Trong `.env`: `POSTGRES_PORT=5433` và `DATABASE_URL=postgres://linkdeal:<POSTGRES_PASSWORD>@localhost:5433/linkdeal`.
+
+- `npm run db:start` / `db:stop` / `db:status`: bật, tắt, xem trạng thái cụm (`scripts/pg.js`).
+- **Server tự bật cụm** nếu `DATABASE_URL` trỏ đúng cổng của `data/pg` mà cụm chưa chạy (ví dụ sau khi khởi động lại máy), nên chỉ cần `npm start`.
+- Cụm chạy độc lập: tắt server web thì PostgreSQL vẫn chạy; tắt bằng `npm run db:stop`.
+- Cụm **không phải dịch vụ Windows**, không tự bật khi mở máy (server sẽ bật giúp khi chạy).
+- `data/pg` **chính là database**: không xóa thư mục `data/`. Thư mục này nằm ngoài git.
+
 ### 4. Chạy server
 ```bash
 npm start
@@ -120,6 +139,11 @@ docker compose exec -T db pg_dump -U linkdeal linkdeal > backup-$(date +%F).sql
 docker compose exec -T db psql -U linkdeal linkdeal < backup-2026-12-15.sql
 ```
 Trên Windows PowerShell thay `$(date +%F)` bằng `$(Get-Date -Format yyyy-MM-dd)`.
+
+Với Cách C (cụm `data/pg`, cổng 5433), dùng `pg_dump` / `psql` trong thư mục `bin` của PostgreSQL (hỏi mật khẩu thì nhập POSTGRES_PASSWORD trong `.env`):
+```powershell
+& 'C:\Program Files\PostgreSQL\17\bin\pg_dump.exe' -h localhost -p 5433 -U linkdeal -f "backup-$(Get-Date -Format yyyy-MM-dd).sql" linkdeal
+```
 
 Nên sao lưu hằng ngày và giữ bản sao ở nơi khác (Google Drive, máy khác…).
 
