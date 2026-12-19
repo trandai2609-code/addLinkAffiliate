@@ -1,5 +1,4 @@
 // Ứng dụng HTTP (API + giao diện). Được nạp bởi server.js SAU KHI đã kết nối PostgreSQL.
-const http = require('http');
 const path = require('path');
 const crypto = require('crypto');
 
@@ -18,6 +17,7 @@ const payinfo = require('./lib/payinfo'); // thông tin nhận tiền hoàn củ
 const vietqr = require('./lib/vietqr'); // mã VietQR khi admin chi trả
 const statics = require('./lib/static'); // file tĩnh nén gzip + ETag, JSON nén gzip
 const TtlCache = require('./lib/ttlcache');
+const security = require('./lib/security'); // HTTPS, header bảo mật, chống CSRF, khóa IP đăng nhập sai
 
 // Trang quản trị nằm ở địa chỉ riêng (mặc định /admin), file giao diện trong thư mục admin/
 const ADMIN_PATH = '/' + String(process.env.ADMIN_PATH || 'admin').replace(/^\/+|\/+$/g, '');
@@ -100,13 +100,22 @@ function userStats(phone) {
   };
 }
 
-const server = http.createServer(async (req, res) => {
+// Các thao tác dùng mật khẩu/mã: sai nhiều lần từ một IP thì tạm khóa IP đó (lib/security.js)
+const AUTH_PATHS = new Set(['/api/auth/login', '/api/auth/register', '/api/auth/reset', '/api/auth/reset-check', '/api/auth/forgot']);
+
+const server = security.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const p = url.pathname;
   try {
     if (p.startsWith('/api/')) {
       // Theo IP thật của khách (sau proxy cần TRUST_PROXY=1, nếu không mọi khách chung một IP của proxy)
       if (rateLimited(access.clientIp(req))) return json(res, 429, { error: 'Quá nhiều yêu cầu, thử lại sau 1 phút.' });
+      // Thay đổi dữ liệu phải xuất phát từ chính trang LinkDeal (chống CSRF)
+      if (security.crossSite(req)) return json(res, 403, { error: 'Yêu cầu từ trang khác bị chặn.' });
+      if (AUTH_PATHS.has(p)) {
+        const min = security.ipBlocked(req);
+        if (min) return json(res, 429, { error: `Thử sai quá nhiều lần từ mạng này. Thử lại sau ${min} phút.` });
+      }
       // Chặn gửi form từ trang khác: mọi POST phải là JSON
       if (req.method === 'POST' && !String(req.headers['content-type']).startsWith('application/json')) {
         return json(res, 415, { error: 'Yêu cầu không hợp lệ.' });
@@ -151,7 +160,7 @@ const server = http.createServer(async (req, res) => {
           : p.endsWith('/reset') ? await auth.resetPassword(token, password, ua)
           : await auth.login(phone, password, ua);
         access.record(r.phone, { req, type: p.endsWith('/register') ? 'register' : p.endsWith('/reset') ? 'reset' : 'login', sid: r.sessionId });
-        res.setHeader('Set-Cookie', auth.cookieHeader(r.token, r.expiresAt));
+        res.setHeader('Set-Cookie', security.secureCookie(req, auth.cookieHeader(r.token, r.expiresAt)));
         return json(res, 200, {
           phone: r.phone, device: r.type, deviceLabel: auth.DEVICE_LABEL[r.type],
           expiresAt: r.expiresAt, resetLabel: auth.resetLabel, kickedOther: r.kickedOther, kicked: r.kicked,
@@ -160,7 +169,7 @@ const server = http.createServer(async (req, res) => {
 
       if (req.method === 'POST' && p === '/api/auth/logout') {
         auth.logout(auth.readToken(req));
-        res.setHeader('Set-Cookie', auth.cookieHeader(null));
+        res.setHeader('Set-Cookie', security.secureCookie(req, auth.cookieHeader(null)));
         return json(res, 200, { ok: true });
       }
 
@@ -194,7 +203,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'POST' && p === '/api/account/profile') {
         const r = await auth.updateProfile(phone, sessionId, await readJson(req), req.headers['user-agent']);
         if (r.phoneChanged) {
-          res.setHeader('Set-Cookie', auth.cookieHeader(r.token, r.expiresAt));
+          res.setHeader('Set-Cookie', security.secureCookie(req, auth.cookieHeader(r.token, r.expiresAt)));
           orders.renamePhone(phone, r.phone);
           access.record(r.phone, { req, type: 'phone', sid: r.sessionId });
         }
@@ -318,17 +327,22 @@ const server = http.createServer(async (req, res) => {
     // File tĩnh
     return sendFile(req, res, PUBLIC_DIR, p === '/' ? 'index.html' : p.slice(1));
   } catch (e) {
-    if (e instanceof auth.AuthError) return json(res, e.status, { error: e.message, code: e.code });
+    if (e instanceof auth.AuthError) {
+      if (AUTH_PATHS.has(p) && [400, 401, 404, 409].includes(e.status)) security.ipFail(req);
+      return json(res, e.status, { error: e.message, code: e.code });
+    }
     if (e instanceof settings.SettingsError) return json(res, 400, { error: e.message });
     if (e.status >= 400 && e.status < 500) return json(res, e.status, { error: e.message });
     console.error(e);
-    json(res, 502, { error: e.message || 'Lỗi máy chủ.' });
+    // Lỗi nội bộ (database...) không đưa chi tiết ra ngoài; lỗi Shopee / thiếu cấu hình thì báo rõ
+    const shown = /^(Shopee API|Chưa cấu hình)/.test(e.message || '') ? e.message : 'Lỗi máy chủ, vui lòng thử lại sau.';
+    json(res, 502, { error: shown });
   }
 });
 
 // ===== API trang quản trị =====
 async function adminApi(req, res, p) {
-  const ip = req.socket.remoteAddress;
+  const ip = access.clientIp(req); // khóa đăng nhập sai theo IP thật (sau proxy cần TRUST_PROXY=1)
   const ua = req.headers['user-agent'];
   const m = req.method;
 
@@ -338,12 +352,12 @@ async function adminApi(req, res, p) {
   if (m === 'POST' && (p === '/api/admin/setup' || p === '/api/admin/login')) {
     const { code, password } = await readJson(req);
     const r = p.endsWith('/setup') ? await admin.setup(code, password, ip, ua) : await admin.login(password, ip, ua);
-    res.setHeader('Set-Cookie', admin.cookieHeader(r.token, r.expiresAt));
+    res.setHeader('Set-Cookie', security.secureCookie(req, admin.cookieHeader(r.token, r.expiresAt)));
     return json(res, 200, { ok: true });
   }
   if (m === 'POST' && p === '/api/admin/logout') {
     admin.logout(req);
-    res.setHeader('Set-Cookie', admin.cookieHeader(null));
+    res.setHeader('Set-Cookie', security.secureCookie(req, admin.cookieHeader(null)));
     return json(res, 200, { ok: true });
   }
 
@@ -496,8 +510,8 @@ async function sendFile(req, res, dir, rel, headers = {}) {
 }
 
 server.listen(PORT, () => {
-  console.log(`Chạy tại http://localhost:${PORT}  (sản phẩm: ${settings.live() ? 'SHOPEE API THẬT' : 'DỮ LIỆU GIẢ'}, email: ${mail.isMock() ? 'GIẢ' : 'THẬT'})`);
-  console.log(`Trang quản trị: http://localhost:${PORT}${ADMIN_PATH}`);
+  console.log(`Chạy tại ${server.tls ? 'https' : 'http'}://localhost:${PORT}  (sản phẩm: ${settings.live() ? 'SHOPEE API THẬT' : 'DỮ LIỆU GIẢ'}, email: ${mail.isMock() ? 'GIẢ' : 'THẬT'})`);
+  console.log(`Trang quản trị: ${server.tls ? 'https' : 'http'}://localhost:${PORT}${ADMIN_PATH}`);
   console.log(`Lưu trữ: ${db.storage() === 'postgres' ? 'PostgreSQL' : 'file data/db.json (tạm, chưa có PostgreSQL)'}`);
   if (!admin.configured()) {
     console.log(admin.setupCodeFixed

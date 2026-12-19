@@ -108,6 +108,11 @@ Chỉ các thiết lập **máy chủ** nằm trong `.env`. Shopee key, email, t
 | `SEARCH_CACHE_MAX` | `2000` | Số trang kết quả tìm kiếm giữ trong bộ nhớ (mỗi trang ~4 KB) |
 | `UV_THREADPOOL_SIZE` | số nhân CPU | Số luồng băm mật khẩu khi nhiều người đăng nhập cùng lúc. Server tự đặt trên Linux; trên Windows phải đặt trước khi chạy `node` mới có tác dụng |
 | `TRUST_PROXY` | – | `1` khi chạy sau Nginx/Caddy/Cloudflare: lấy IP thật của khách từ `X-Forwarded-For` / `CF-Connecting-IP` (lịch sử truy cập, giới hạn request). **Sau proxy mà không bật thì mọi khách chung một IP của proxy và cả web chỉ được `RATE_LIMIT_PER_MIN` request/phút.** Không bật khi không có proxy, vì khách có thể tự giả header |
+| `DATA_ENCRYPTION_KEY` | tự tạo | Khóa mã hoá số tài khoản khách và khóa Shopee/Resend trong DB. Chưa có thì server tạo và ghi vào `.env` lần chạy đầu. **Mất khóa = mất các dữ liệu đó**: sao lưu `.env` riêng, ở nơi khác bản sao database |
+| `FORCE_HTTPS` | – | `1` = chuyển `http://` sang `https://` (dùng sau proxy HTTPS, cần `TRUST_PROXY=1`); `/api/health` không bị chuyển |
+| `TLS_CERT_FILE`, `TLS_KEY_FILE` | – | Server tự chạy HTTPS bằng chứng chỉ PEM (không cần Caddy/Nginx). Chỉ cho TLS 1.2 trở lên |
+| `HTTP_REDIRECT_PORT` | – | Khi tự chạy HTTPS: mở thêm cổng HTTP (vd `80`) chỉ để chuyển hướng sang HTTPS |
+| `LOGIN_FAILS_PER_IP` | `20` | Số lần đăng nhập / đăng ký / đặt lại mật khẩu sai tối đa mỗi IP trong 15 phút |
 | `DATA_DIR` | `./data` | Thư mục file `db.json` (chế độ dự phòng / chuyển dữ liệu) |
 
 ## Đưa lên mạng (production)
@@ -123,7 +128,14 @@ Gợi ý cho một máy chủ VPS (Ubuntu):
    pm2 start server.js --name linkdeal
    pm2 save && pm2 startup
    ```
-5. Đặt **Nginx/Caddy** phía trước làm HTTPS (Let's Encrypt), chuyển tiếp về `http://127.0.0.1:3000`.
+5. Đặt **Caddy** (hoặc Nginx) phía trước làm HTTPS: mật khẩu khách chỉ được mã hoá trên đường truyền khi web chạy HTTPS. Caddy tự xin và gia hạn chứng chỉ Let's Encrypt; `Caddyfile`:
+   ```
+   ten-mien.vn {
+       reverse_proxy 127.0.0.1:3000
+   }
+   ```
+   Trong `.env` đặt `TRUST_PROXY=1` và `FORCE_HTTPS=1`. Dùng Nginx thì nhớ `proxy_set_header Host $host;` và `proxy_set_header X-Forwarded-Proto $scheme;` (thiếu `Host` thì request đổi dữ liệu bị chặn 403 vì trông như từ trang khác).
+   Không dùng proxy: đặt `TLS_CERT_FILE`, `TLS_KEY_FILE`, `PORT=443`, `HTTP_REDIRECT_PORT=80`.
 6. Vào trang quản trị → Cài đặt → Email: nhập Resend key, địa chỉ gửi và **Địa chỉ web** (`https://ten-mien.vn`).
 
 Lưu ý:
@@ -141,6 +153,8 @@ docker compose exec -T db pg_dump -U linkdeal linkdeal > backup-$(date +%F).sql
 docker compose exec -T db psql -U linkdeal linkdeal < backup-2026-12-15.sql
 ```
 Trên Windows PowerShell thay `$(date +%F)` bằng `$(Get-Date -Format yyyy-MM-dd)`.
+
+**Sao lưu cả `.env`** (chứa `DATA_ENCRYPTION_KEY`): khôi phục database mà không có đúng khóa thì không đọc được số tài khoản của khách và khóa Shopee/Resend (server báo lỗi và không khởi động). Cất `.env` ở nơi khác với file sao lưu database, ví dụ trình quản lý mật khẩu.
 
 Với Cách C (cụm `data/pg`, cổng 5433), dùng `pg_dump` / `psql` trong thư mục `bin` của PostgreSQL (hỏi mật khẩu thì nhập POSTGRES_PASSWORD trong `.env`):
 ```powershell

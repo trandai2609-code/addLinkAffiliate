@@ -150,7 +150,7 @@ function setAuthMode(mode) {
   $('#confirmRow').hidden = !R;
   $('#emailRow').hidden = !R;
   $('#password').autocomplete = R ? 'new-password' : 'current-password';
-  $('#password').placeholder = R ? 'Ít nhất 5 ký tự' : '';
+  $('#password').placeholder = R ? 'Ít nhất 8 ký tự' : '';
   $('#loginBtn').textContent = R ? 'Tạo tài khoản' : 'Đăng nhập';
   $('#forgotHint').hidden = !L;
   [$('#authTitle').textContent, $('#authSub').textContent] = AUTH_TEXT[mode];
@@ -185,7 +185,7 @@ $('#phoneForm').addEventListener('submit', async (e) => {
   if (!$('#phone').value.trim()) return msg('Vui lòng nhập số điện thoại.');
   if (!$('#password').value) return msg('Vui lòng nhập mật khẩu.');
   if (reg) {
-    if ($('#password').value.length < 5) return msg('Mật khẩu phải có ít nhất 5 ký tự.');
+    if ($('#password').value.length < 8) return msg('Mật khẩu phải có ít nhất 8 ký tự.');
     if ($('#password').value !== $('#password2').value) return msg('Hai mật khẩu không khớp.');
     if (!$('#email').value.trim() || !$('#email').checkValidity()) return msg('Vui lòng nhập email hợp lệ để lấy lại mật khẩu khi quên.');
   }
@@ -231,7 +231,7 @@ $('#forgotForm').addEventListener('submit', async (e) => {
 $('#resetForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const el = $('#resetMsg');
-  if ($('#resetPw').value.length < 5) return showMsg(el, 'Mật khẩu phải có ít nhất 5 ký tự.', true);
+  if ($('#resetPw').value.length < 8) return showMsg(el, 'Mật khẩu phải có ít nhất 8 ký tự.', true);
   if ($('#resetPw').value !== $('#resetPw2').value) return showMsg(el, 'Hai mật khẩu không khớp.', true);
   const btn = $('#resetBtn');
   busy(btn, true, 'Đang lưu…');
@@ -1007,7 +1007,7 @@ function setPwMode(hasPassword) {
 $('#pwForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const el = $('#pwMsg');
-  if ($('#newPw').value.length < 5) return showMsg(el, 'Mật khẩu mới phải có ít nhất 5 ký tự.', true);
+  if ($('#newPw').value.length < 8) return showMsg(el, 'Mật khẩu mới phải có ít nhất 8 ký tự.', true);
   if ($('#newPw').value !== $('#newPw2').value) return showMsg(el, 'Hai mật khẩu mới không khớp.', true);
   const btn = $('#pwBtn');
   busy(btn, true, 'Đang lưu…');

@@ -8,6 +8,11 @@ loadEnv(path.join(__dirname, '.env'));
 // Cho bằng số nhân CPU. Có tác dụng trên Linux; trên Windows phải đặt biến UV_THREADPOOL_SIZE trước khi chạy node.
 process.env.UV_THREADPOOL_SIZE ||= String(Math.max(4, require('os').availableParallelism()));
 
+// Khóa mã hoá dữ liệu nhạy cảm (DATA_ENCRYPTION_KEY): chưa có thì tạo và ghi thêm vào .env
+if (require('./lib/secretbox').init(path.join(__dirname, '.env')).created) {
+  console.log('🔐 Đã tạo khóa mã hoá DATA_ENCRYPTION_KEY trong .env. HÃY SAO LƯU .env: mất khóa là mất số tài khoản khách và khóa Shopee/Resend đã lưu.');
+}
+
 const db = require('./lib/db');
 const pg = require('./scripts/pg'); // PostgreSQL riêng ở data/pg: tự bật nếu chưa chạy
 

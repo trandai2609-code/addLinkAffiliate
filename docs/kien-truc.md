@@ -79,11 +79,15 @@ Thiết kế này phù hợp với **một tiến trình server** (vài chục n
 
 | Vấn đề | Cách xử lý |
 |---|---|
-| Mật khẩu khách & quản trị | scrypt + salt ngẫu nhiên, so sánh thời gian hằng |
+| Mã hoá đường truyền | HTTPS: qua Caddy/Nginx (`TRUST_PROXY=1`, `FORCE_HTTPS=1`) hoặc server tự chạy HTTPS (`TLS_CERT_FILE`, `TLS_KEY_FILE`, TLS 1.2+). Khi là HTTPS: HSTS 180 ngày, cookie tự thêm `Secure` |
+| Mật khẩu khách & quản trị | scrypt + salt ngẫu nhiên, so sánh thời gian hằng. Mật khẩu mới: ít nhất 8 ký tự, không nằm trong danh sách mật khẩu phổ biến, không chứa số điện thoại (mật khẩu cũ ngắn hơn vẫn đăng nhập được) |
 | Phiên | Token ngẫu nhiên 32 byte; DB chỉ lưu SHA-256 của token; cookie `HttpOnly`, `SameSite` (Lax cho khách, Strict cho quản trị), `Secure` khi `COOKIE_SECURE=1` |
-| Dò mật khẩu | Khóa 15 phút sau 5 lần sai (khách: theo số; quản trị: theo IP); giới hạn 120 request API/phút/IP (cửa sổ trượt, O(1)) |
-| CSRF | Mọi POST phải là `application/json` (form từ trang khác không gửi được) + SameSite cookie |
-| Khóa bí mật (Shopee Secret, Resend key) | Không bao giờ trả về trình duyệt, chỉ hiện 4 ký tự cuối |
+| Dò mật khẩu | Khóa 15 phút sau 5 lần sai (khách: theo số; quản trị: theo IP). Mỗi IP sai tối đa 20 lần / 15 phút cho đăng nhập, đăng ký, đặt lại mật khẩu (chặn kiểu thử một mật khẩu trên nhiều số). Giới hạn 120 request API/phút/IP (cửa sổ trượt, O(1)) |
+| CSRF | Mọi POST phải là `application/json` + SameSite cookie + chặn POST/DELETE có `Origin` khác tên miền hoặc `Sec-Fetch-Site: cross-site` (403) |
+| Header bảo mật | Mọi trang: CSP (`script-src 'self'`, ảnh chỉ từ máy chủ ảnh Shopee), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` (`lib/security.js`) |
+| Mã hoá dữ liệu trong DB | Thông tin nhận tiền của khách (số tài khoản, tên chủ TK) và khóa Shopee/Resend được mã hoá AES-256-GCM (`lib/secretbox.js`), khóa `DATA_ENCRYPTION_KEY` nằm trong `.env`. Bản sao database bị lộ cũng không đọc được nếu không có `.env`. Khóa sai: server từ chối khởi động |
+| Lỗi máy chủ | Không trả chi tiết lỗi nội bộ (database…) cho trình duyệt, chỉ ghi log |
+| Khóa bí mật (Shopee Secret, Resend key) | Mã hoá trong DB, không bao giờ trả về trình duyệt, chỉ hiện 4 ký tự cuối |
 | Trang quản trị | Đường dẫn riêng, CSP chặt (`default-src 'self'`), `X-Frame-Options: DENY`, `noindex` |
 | % hoa hồng | Server bỏ `commissionRate` khỏi mọi dữ liệu gửi cho khách; tiền hoàn do server tính, không tin số trình duyệt gửi |
 | Quên mật khẩu | Token 30 phút, dùng 1 lần, tối đa 3 yêu cầu/giờ, câu trả lời giống nhau dù tài khoản có tồn tại hay không |

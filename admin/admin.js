@@ -15,6 +15,12 @@ const short = (n) => { // 1.250.000 -> 1,3tr
 const phoneVN = (p) => String(p || '').replace(/^\+84(\d{3})(\d{3})(\d{3})$/, '0$1 $2 $3');
 const dateVN = (t) => (t ? new Date(t).toLocaleDateString('vi-VN') : '–');
 const timeVN = (t) => (t ? new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '–');
+// Mật khẩu tạm ngẫu nhiên 10 ký tự (bỏ các ký tự dễ nhầm: 0/O, 1/l/I)
+function tempPassword() {
+  const A = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from(crypto.getRandomValues(new Uint32Array(10)), (n) => A[n % A.length]).join('');
+}
+
 function ago(t) {
   if (!t) return 'Chưa bao giờ';
   const s = (Date.now() - t) / 1000;
@@ -587,7 +593,7 @@ $('#drawer').addEventListener('click', async (e) => {
   if (act === 'lock' && !(await ask({ title: `Khóa tài khoản ${who}?`, text: 'Khách bị đăng xuất khỏi mọi thiết bị và không đăng nhập được cho đến khi mở khóa. Lịch sử và tiền hoàn được giữ nguyên.', ok: 'Khóa tài khoản', danger: true }))) return;
   if (act === 'logout' && !(await ask({ title: 'Đăng xuất mọi thiết bị?', text: `${who} sẽ phải đăng nhập lại trên tất cả thiết bị.`, ok: 'Đăng xuất' }))) return;
   if (act === 'password') {
-    const pw = await ask({ title: 'Đặt mật khẩu tạm', text: `Đặt mật khẩu mới cho ${who}, rồi gửi cho khách qua kênh riêng. Khách nên đổi lại sau khi đăng nhập. Mọi thiết bị của khách sẽ bị đăng xuất.`, ok: 'Đặt mật khẩu', input: { label: 'Mật khẩu tạm (ít nhất 5 ký tự)', value: Math.random().toString(36).slice(2, 10) }, validate: (v) => (v.length < 5 ? 'Mật khẩu phải có ít nhất 5 ký tự.' : '') });
+    const pw = await ask({ title: 'Đặt mật khẩu tạm', text: `Đặt mật khẩu mới cho ${who}, rồi gửi cho khách qua kênh riêng. Khách nên đổi lại sau khi đăng nhập. Mọi thiết bị của khách sẽ bị đăng xuất.`, ok: 'Đặt mật khẩu', input: { label: 'Mật khẩu tạm (ít nhất 8 ký tự)', value: tempPassword() }, validate: (v) => (v.length < 8 ? 'Mật khẩu phải có ít nhất 8 ký tự.' : '') });
     if (!pw) return;
     body.password = pw;
   }

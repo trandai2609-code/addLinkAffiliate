@@ -4,7 +4,7 @@ LinkDeal giúp bạn **mua hàng Shopee rẻ hơn**: tìm sản phẩm, tạo li
 
 ## Đăng ký và đăng nhập
 
-- **Đăng ký**: số điện thoại Việt Nam, email (dùng để lấy lại mật khẩu) và mật khẩu (ít nhất 5 ký tự).
+- **Đăng ký**: số điện thoại Việt Nam, email (dùng để lấy lại mật khẩu) và mật khẩu (ít nhất 8 ký tự, không dùng mật khẩu quá dễ đoán như `12345678` hay chứa số điện thoại; tài khoản cũ đặt mật khẩu ngắn hơn vẫn đăng nhập bình thường, áp dụng khi đổi mật khẩu).
 - **Đăng nhập**: số điện thoại + mật khẩu. Không cần mã OTP.
 - Mỗi tài khoản đăng nhập được trên tối đa **4 thiết bị** cùng lúc (quản trị viên có thể đổi). Đăng nhập thêm thiết bị thì thiết bị đăng nhập lâu nhất bị đăng xuất.
 - Vì an toàn, **mỗi ngày lúc 04:00 sáng** mọi phiên đăng nhập hết hạn, bạn đăng nhập lại.
