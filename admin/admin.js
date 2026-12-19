@@ -79,8 +79,9 @@ function say(el, text, ok = false) { el.textContent = text; el.classList.toggle(
 async function busy(btn, fn) { btn.disabled = true; try { return await fn(); } finally { btn.disabled = false; } }
 
 // Hộp xác nhận (và nhập 1 giá trị). Trả về false nếu hủy, true hoặc giá trị đã nhập nếu đồng ý.
-function ask({ title, text = '', ok = 'Đồng ý', danger = false, input = null, validate = null }) {
+function ask({ title, text = '', ok = 'Đồng ý', cancel = 'Hủy', danger = false, input = null, validate = null }) {
   const dlg = $('#ask');
+  $('#askCancel').textContent = cancel;
   $('#askTitle').textContent = title;
   $('#askText').textContent = text;
   $('#askOk').textContent = ok;
@@ -185,7 +186,7 @@ async function openApp() {
   await loadSettings(); // cần cho thanh trạng thái và ví dụ hoàn tiền
   loaded.settings = true;
   route();
-  api('refunds?filter=owed').then((r) => setRefundBadge(r.stats.owedCustomers)).catch(() => {});
+  api('refunds?filter=owed').then((r) => setRefundBadge(r.stats.readyCustomers)).catch(() => {});
 }
 
 /* ===================== DOANH THU ===================== */
@@ -618,7 +619,7 @@ $('#drawer').addEventListener('click', async (e) => {
 
 /* ===================== QUẢN LÝ HOÀN TRẢ ===================== */
 // Danh mục phương thức chung với trang khách (server gửi kèm trong /refunds)
-let refundData = null, ledger = null, refundTab = 'owed', METHODS = [{ key: 'bank', label: 'Ngân hàng', supported: true }, { key: 'momo', label: 'Ví MoMo', supported: true }];
+let refundData = null, ledger = null, refundTab = 'owed', refundFilter = 'ready', METHODS = [{ key: 'bank', label: 'Ngân hàng', supported: true }, { key: 'momo', label: 'Ví MoMo', supported: true }];
 // Nút Thanh toán: bấm được khi khách đủ điều kiện chi trả (đạt mức tối thiểu), còn lại mờ đi
 function payButton(ready, attrs, min) {
   return ready ? `<button class="btn primary sm pay-btn" type="button" ${attrs}>Thanh toán</button>`
@@ -635,44 +636,58 @@ async function loadRefunds() {
       if (r) refundData = r;
       ledger = l;
     } else {
-      refundData = await api(`refunds?q=${q}&filter=${$('#refundFilter').value}`);
+      refundData = await api(`refunds?q=${q}&filter=${refundFilter}`);
     }
     if (Array.isArray(refundData.methods)) METHODS = refundData.methods;
     renderRefundStats(refundData.stats);
     refundTab === 'ledger' ? renderLedger() : renderRefundList();
   } catch (err) { fail(err); }
 }
+// Bộ lọc: mỗi nhóm một câu giải thích để không phải đoán
+const REFUND_FILTERS = [
+  { key: 'ready', label: 'Cần trả ngay', count: (s) => s.readyCustomers, help: (s) => `Khách đã đủ mức tối thiểu ${money(s.min)}. Bấm "Thanh toán" để chuyển tiền.` },
+  { key: 'below', label: 'Chưa đủ mức', count: (s) => s.belowCustomers, help: (s) => `Khách có tiền hoàn nhưng chưa tới ${money(s.min)}. Chưa cần trả, tiền tiếp tục cộng dồn với các đơn sau.` },
+  { key: 'paid', label: 'Đã trả đủ', count: (s) => s.paidCustomers, help: () => 'Khách đã nhận hết tiền hoàn. Không còn gì phải trả.' },
+  { key: 'owed', label: 'Tất cả còn nợ', count: (s) => s.owedCustomers, help: () => 'Mọi khách còn tiền hoàn chưa trả: cả đủ mức lẫn chưa đủ mức.' },
+];
 function renderRefundStats(s) {
-  setRefundBadge(s.owedCustomers);
-  $('#owedCount').textContent = s.owedCustomers || '';
+  setRefundBadge(s.readyCustomers);
+  $('#refundSub').textContent = `Tiền hoàn của khách được tính khi đơn Shopee chuyển "Hoàn thành", cộng dồn đến khi đủ ${money(s.min)} mới trả. Cách trả: bấm Thanh toán → quét mã QR để chuyển → bấm Ghi nhận.`;
   $('#refundStats').innerHTML = `
-    <div class="kpi hero"><span>Cần trả cho khách</span><b>${money(s.owed)}</b><small>${int(s.owedCustomers)} khách</small></div>
-    <div class="kpi"><span>Trả được ngay</span><b>${money(s.ready)}</b><small>${int(s.readyCustomers)} khách đủ mức ${money(s.min)}</small></div>
-    <div class="kpi"><span>Đã trả tháng này</span><b>${money(s.paidMonth)}</b><small>${s.pending ? `Sắp phát sinh ${money(s.pending)}` : 'Theo ngày chuyển đã ghi'}</small></div>`;
+    <div class="kpi hero"><span>Cần trả ngay</span><b>${money(s.ready)}</b><small>${s.readyCustomers ? `${int(s.readyCustomers)} khách đã đủ mức ${money(s.min)}` : 'Chưa có khách nào đủ mức'}</small></div>
+    <div class="kpi"><span>Chưa đủ mức trả</span><b>${money(s.below)}</b><small>${int(s.belowCustomers)} khách · cộng dồn, chưa cần trả</small></div>
+    <div class="kpi"><span>Chờ Shopee duyệt</span><b>${money(s.pending)}</b><small>Đơn chưa hoàn thành, chưa tính nợ</small></div>
+    <div class="kpi"><span>Đã chuyển tháng này</span><b>${money(s.paidMonth)}</b><small>Tổng đã chuyển ${money(s.paidTotal)}</small></div>`;
+  $('#refundFilter').innerHTML = REFUND_FILTERS.map((f) => `<button type="button" role="radio" data-filter="${f.key}" aria-checked="${f.key === refundFilter}">${f.label} <em class="seg-n">${int(f.count(s) || 0)}</em></button>`).join('');
+  $('#refundFilterHelp').textContent = REFUND_FILTERS.find((f) => f.key === refundFilter).help(s);
 }
-// Một nhãn trạng thái duy nhất cho mỗi khách
-function refundState(c) {
-  if (!c.owed) return c.credit ? '<span class="pill over">Trả dư</span>' : '<span class="pill ok">Đã trả đủ</span>';
-  if (c.paid) return '<span class="pill info">Đang trả dở</span>';
-  return c.ready ? '<span class="pill warn">Chờ trả</span>' : '<span class="pill">Chưa đủ mức</span>';
+// Cột "Việc cần làm": nút Thanh toán khi đủ mức, còn lại nói rõ vì sao chưa trả
+function refundAction(c, min) {
+  if (!c.owed) return c.credit ? `<span class="pill over">Trả dư ${money(c.credit)}</span>` : '<span class="pill ok">Đã trả đủ</span>';
+  if (c.ready) return `<button class="btn primary sm pay-btn" type="button" data-payto="${esc(c.phone)}">Thanh toán</button>${c.paid ? '<div class="t2">trả tiếp phần còn lại</div>' : ''}`;
+  return `<span class="wait-min">Chưa đủ mức</span><div class="t2">thiếu ${money(min - c.owed)} nữa</div>`;
 }
 function renderRefundList() {
   const items = refundData.items;
   if (!items.length) {
-    const f = $('#refundFilter').value;
-    $('#refundTable').innerHTML = `<div class="empty"><div class="ico"><i data-i="wallet"></i></div><b>${f === 'paid' ? 'Chưa có khách nào được trả đủ' : 'Không còn khoản nào phải trả'}</b><p>${f === 'owed' ? 'Khi đơn của khách chuyển sang "Hoàn thành", tiền hoàn sẽ hiện ở đây.' : 'Thử bộ lọc hoặc từ khóa khác.'}</p></div>`;
+    const f = refundFilter, q = $('#refundQ').value.trim();
+    const [t, d] = q ? ['Không tìm thấy khách phù hợp', 'Thử từ khóa khác hoặc chọn nhóm khác.']
+      : { ready: ['Không có khách nào cần trả ngay', 'Chưa ai đủ mức tối thiểu. Xem nhóm "Chưa đủ mức" để biết ai sắp đủ.'],
+        below: ['Không có khách nào ở mức dưới tối thiểu', 'Khách có tiền hoàn nhỏ hơn mức tối thiểu sẽ hiện ở đây.'],
+        paid: ['Chưa có khách nào được trả đủ', 'Sau khi bạn ghi nhận trả đủ, khách sẽ chuyển sang nhóm này.'],
+        owed: ['Không còn khoản nào phải trả', 'Khi đơn của khách chuyển sang "Hoàn thành", tiền hoàn sẽ hiện ở đây.'] }[f];
+    $('#refundTable').innerHTML = `<div class="empty"><div class="ico"><i data-i="wallet"></i></div><b>${t}</b><p>${d}</p></div>`;
     return hydrate($('#refundTable'));
   }
-  $('#refundTable').innerHTML = `<div class="table-wrap"><table class="refund-table"><thead><tr>
-    <th>Khách hàng</th><th>Chuyển vào</th><th class="r">Cần trả</th><th>Trạng thái</th><th class="r">Thanh toán</th></tr></thead><tbody>
+  $('#refundTable').innerHTML = `<div class="table-wrap"><table class="refund-table cards-sm"><thead><tr>
+    <th>Khách hàng</th><th>Tài khoản nhận tiền</th><th class="r">Còn phải trả</th><th class="r">Việc cần làm</th></tr></thead><tbody>
     ${items.map((c) => `<tr>
-      <td><div class="who"><span class="av">${initials(c.phone)}</span><div>
-        <div class="t1">${c.exists ? `<a href="#" data-cust="${esc(c.phone)}">${phoneVN(c.phone)}</a>` : phoneVN(c.phone) + ' <span class="pill plain">Đã xóa TK</span>'}</div>
-        <div class="t2">${c.since ? 'Chờ từ ' + dateVN(c.since) : c.lastPaidAt ? 'Trả lần cuối ' + dateVN(c.lastPaidAt) : esc(c.email || '')}</div></div></div></td>
-      <td>${c.bankInfo ? bankBlock(c.bankInfo) : c.note ? `<div class="bank-note" title="${esc(c.note)}">${esc(c.note)}</div><div class="t2">ghi chú nội bộ</div>` : '<span class="pill warn plain">Khách chưa khai</span>'}</td>
-      <td class="r">${c.owed ? `<b class="due">${money(c.owed)}</b>` : '<span class="t2">–</span>'}${c.paid ? `<div class="t2"><a href="#" data-history="${esc(c.phone)}" title="Xem các lần chuyển">đã trả ${money(c.paid)}</a></div>` : ''}</td>
-      <td>${refundState(c)}</td>
-      <td class="r">${c.owed ? payButton(c.ready, `data-payto="${esc(c.phone)}"`, refundData.stats.min) : ''}</td></tr>`).join('')}
+      <td><div class="t1">${c.exists ? `<a href="#" data-cust="${esc(c.phone)}">${phoneVN(c.phone)}</a>` : phoneVN(c.phone) + ' <span class="pill plain">Đã xóa TK</span>'}</div>
+        <div class="t2">${c.owed && c.since ? 'Chờ trả từ ' + dateVN(c.since) : c.lastPaidAt ? 'Chuyển lần cuối ' + dateVN(c.lastPaidAt) : esc(c.email || '')}</div></td>
+      <td>${c.bankInfo ? bankBlock(c.bankInfo) : c.note ? `<div class="bank-note" title="${esc(c.note)}">${esc(c.note)}</div><div class="t2">ghi chú nội bộ</div>` : '<span class="pill warn plain">Khách chưa khai tài khoản</span>'}</td>
+      <td class="r">${c.owed ? `<b class="due">${money(c.owed)}</b>` : '<span class="t2">0₫</span>'}
+        <div class="t2">Tổng hoàn ${money(c.earned)}${c.paid ? ` · <a href="#" data-history="${esc(c.phone)}" title="Xem các lần đã chuyển">đã chuyển ${money(c.paid)}</a>` : ''}</div></td>
+      <td class="r">${refundAction(c, refundData.stats.min)}</td></tr>`).join('')}
     </tbody></table></div>${refundData.total > items.length ? `<div class="more">Hiện ${items.length}/${int(refundData.total)} khách</div>` : ''}`;
 }
 function renderLedger() {
@@ -688,7 +703,7 @@ function renderLedger() {
       <td><a href="#" data-cust="${esc(x.phone)}">${phoneVN(x.phone)}</a>${x.note ? `<div class="t2 clip" title="${esc(x.note)}">${esc(x.note)}</div>` : ''}</td>
       <td class="r"><b>${money(x.amount)}</b></td>
       <td>${esc(x.methodLabel)}${x.ref ? `<div class="t2">${esc(x.ref)}</div>` : ''}</td>
-      <td class="r">${x.voidedAt ? `<span class="pill bad plain" title="${esc(x.voidReason || '')}">Đã hủy</span>` : `<button class="btn ghost sm" type="button" data-void="${esc(x.id)}" data-amount="${x.amount}" data-phone="${esc(x.phone)}" title="Hủy nếu ghi nhầm">Hủy</button>`}</td></tr>`).join('')}
+      <td class="r">${x.voidedAt ? `<span class="pill bad plain" title="${esc(x.voidReason || '')}">Đã hủy</span>` : `<button class="btn ghost sm" type="button" data-void="${esc(x.id)}" data-amount="${x.amount}" data-phone="${esc(x.phone)}" title="Dùng khi ghi nhầm: bỏ lần chuyển này khỏi sổ, số còn phải trả của khách tăng lại">Hủy ghi nhận</button>`}</td></tr>`).join('')}
     </tbody></table></div>`;
 }
 
@@ -697,13 +712,18 @@ $('#refundTabs').addEventListener('click', (e) => {
   if (!b) return;
   refundTab = b.dataset.rtab;
   $$('#refundTabs [data-rtab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-  $('#refundFilter').hidden = refundTab === 'ledger';
+  $('#refundFilterRow').hidden = refundTab === 'ledger';
   $('#refundQ').placeholder = refundTab === 'ledger' ? 'Tìm số điện thoại, mã giao dịch, ghi chú…' : 'Tìm số điện thoại, số tài khoản, tên…';
   loadRefunds();
 });
 let refundT;
 $('#refundQ').addEventListener('input', () => { clearTimeout(refundT); refundT = setTimeout(loadRefunds, 250); });
-$('#refundFilter').addEventListener('change', loadRefunds);
+$('#refundFilter').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-filter]');
+  if (!b || b.dataset.filter === refundFilter) return;
+  refundFilter = b.dataset.filter;
+  loadRefunds();
+});
 $('#refundTable').addEventListener('click', async (e) => {
   const cust = e.target.closest('[data-cust]');
   if (cust) { e.preventDefault(); return openCustomer(cust.dataset.cust); }
@@ -714,14 +734,14 @@ $('#refundTable').addEventListener('click', async (e) => {
     e.preventDefault();
     refundTab = 'ledger'; $('#refundQ').value = phoneVN(h.dataset.history).replace(/\s/g, '');
     $$('#refundTabs [data-rtab]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.rtab === 'ledger')));
-    $('#refundFilter').hidden = true;
+    $('#refundFilterRow').hidden = true;
     return loadRefunds();
   }
   const v = e.target.closest('[data-void]');
   if (v) {
-    const reason = await ask({ title: 'Hủy lần chi trả này?', text: `Lần chi trả ${money(v.dataset.amount)} cho ${phoneVN(v.dataset.phone)} sẽ không còn được tính. Số còn phải trả của khách tăng lại tương ứng. Dòng này vẫn được giữ trong sổ.`, ok: 'Hủy lần chi trả', danger: true, input: { label: 'Lý do (không bắt buộc)', value: 'Ghi nhầm' } });
+    const reason = await ask({ title: 'Hủy ghi nhận lần chuyển này?', text: `Chỉ dùng khi bạn ghi nhầm. Lần chuyển ${money(v.dataset.amount)} cho ${phoneVN(v.dataset.phone)} sẽ không được tính nữa và số còn phải trả của khách tăng lại ${money(v.dataset.amount)}. Dòng này vẫn nằm trong lịch sử với nhãn "Đã hủy". Việc này không lấy lại được tiền đã chuyển thật.`, ok: 'Hủy ghi nhận', cancel: 'Giữ lại', danger: true, input: { label: 'Lý do (không bắt buộc)', value: 'Ghi nhầm' } });
     if (reason === false) return;
-    try { await api('payout/void', { id: v.dataset.void, reason }); toast('Đã hủy lần chi trả'); afterPayment(); } catch (err) { fail(err); }
+    try { await api('payout/void', { id: v.dataset.void, reason }); toast('Đã hủy ghi nhận lần chuyển'); afterPayment(); } catch (err) { fail(err); }
   }
 });
 $('#refundCsv').addEventListener('click', () => {
@@ -753,12 +773,13 @@ function openPay(c) {
   // c: { phone, owed, paid, note? }
   payFor = c;
   const earned = (c.paid || 0) + (c.owed || 0);
-  $('#payWho').textContent = phoneVN(c.phone) + (!c.bankInfo && c.note ? ' · ' + c.note.split('\n')[0].slice(0, 80) : '');
+  $('#payWho').textContent = 'Khách ' + phoneVN(c.phone) + (!c.bankInfo && c.note ? ' · ' + c.note.split('\n')[0].slice(0, 80) : '');
+  $('#payNoAcc').hidden = !!(c.bankInfo || c.note);
   // Thông tin cần thanh toán: mã VietQR (số tài khoản + số tiền) + chi tiết chuyển khoản
   $('#payTo').innerHTML = c.bankInfo ? `<div class="pay-box">
       <div class="pay-qr" id="payQr"><div class="qr-img" id="payQrImg"><span class="qr-wait">Đang tạo mã…</span></div><small>Quét bằng app ngân hàng</small></div>
       <div class="pay-info">
-        <div class="pay-info-h">Thông tin cần thanh toán</div>
+        <div class="pay-info-h">Chuyển vào tài khoản</div>
         ${bankBlock(c.bankInfo)}
         <div class="pay-amt"><span>Số tiền cần chuyển</span><b id="payQrAmt"></b></div>
         <div class="pay-content" id="payQrInfoRow" hidden><span>Nội dung</span><b id="payQrInfo"></b></div>
@@ -767,7 +788,7 @@ function openPay(c) {
     <p class="qr-note" id="payQrNote"></p>` : '';
   $('#payTo').hidden = !c.bankInfo;
   hydrate($('#payTo'));
-  $('#paySum').innerHTML = `<div><span>Hoàn đã duyệt</span><b>${money(earned)}</b></div><div><span>Đã trả</span><b>${money(c.paid)}</b></div><div class="due"><span>Còn phải trả</span><b>${money(c.owed)}</b></div>`;
+  $('#paySum').innerHTML = `<div><span>Tổng tiền hoàn</span><b>${money(earned)}</b></div><div><span>Đã chuyển trước đây</span><b>${money(c.paid)}</b></div><div class="due"><span>Còn phải trả</span><b>${money(c.owed)}</b></div>`;
   const opts = [[c.owed, 'Trả đủ ' + money(c.owed)]];
   if (c.owed >= 20000) opts.push([Math.round(c.owed / 2 / 1000) * 1000, '50%']);
   $('#payQuick').innerHTML = opts.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('');
@@ -818,10 +839,10 @@ function updatePayAfter() {
   refreshPayQr();
   const v = parseMoney($('#payAmount').value), owed = payFor.owed;
   $$('#payQuick button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.v) === v)));
-  $('#payOk').textContent = v && v < owed ? 'Ghi nhận trả một phần' : 'Ghi nhận trả đủ';
+  $('#payOk').textContent = v && v < owed ? 'Đã chuyển · Ghi nhận trả một phần' : 'Đã chuyển · Ghi nhận trả đủ';
   $('#payAfter').innerHTML = !v ? '' : v > owed ? `<b class="neg">Lớn hơn số còn phải trả (${money(owed)}).</b>`
-    : v === owed ? `Sau khi ghi nhận: khách được <b>trả đủ</b>, các đơn chuyển sang "Đã trả hoàn".`
-    : `Sau khi ghi nhận: còn phải trả <b>${money(owed - v)}</b>. Khách chuyển sang "Đang trả dở".`;
+    : v === owed ? 'Sau khi ghi nhận: khách đã nhận <b>đủ</b> tiền hoàn, chuyển sang nhóm "Đã trả đủ".'
+    : `Sau khi ghi nhận: khách còn chờ <b>${money(owed - v)}</b>${owed - v < (refundData?.stats.min || 0) ? ', dưới mức tối thiểu nên sẽ trả cùng các đơn sau' : ''}.`;
 }
 $('#payAmount').addEventListener('input', (e) => {
   const v = parseMoney(e.target.value);

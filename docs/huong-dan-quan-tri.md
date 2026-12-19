@@ -111,50 +111,59 @@ Dùng để phát hiện: một tài khoản đăng nhập từ nhiều nơi l�
 
 ## 4. Quản lý hoàn trả
 
-Nơi theo dõi và ghi nhận tiền hoàn chuyển cho khách. Tiền hoàn chỉ **phải trả** khi đơn đã **hoàn thành**; đơn đang chờ duyệt hiện ở ô "Sắp phát sinh".
+Nơi theo dõi và chuyển tiền hoàn cho khách. Dòng giải thích đầu trang nhắc lại quy tắc: tiền hoàn chỉ **phải trả** khi đơn Shopee đã **hoàn thành**, và được **cộng dồn** đến khi đủ mức tối thiểu (Cài đặt → Hoàn tiền) mới trả. Cách trả: bấm **Thanh toán** → quét mã QR để chuyển → bấm **Ghi nhận**.
 
 ### Các con số
 
 | Ô | Ý nghĩa |
 |---|---|
-| **Cần trả cho khách** | Tổng tiền hoàn của đơn đã hoàn thành trừ đi số đã chuyển, và số khách còn nợ. |
-| **Trả được ngay** | Phần của những khách đã đạt mức tối thiểu (Cài đặt → Hoàn tiền). |
-| **Đã trả tháng này** | Tổng đã chuyển trong tháng (theo **ngày chuyển** bạn ghi), kèm tiền hoàn "sắp phát sinh" của đơn còn chờ duyệt. |
+| **Cần trả ngay** | Tổng tiền của những khách đã đủ mức tối thiểu: đây là việc bạn cần làm. Số trên menu bên trái cũng là số khách này. |
+| **Chưa đủ mức trả** | Khách có tiền hoàn nhưng chưa tới mức tối thiểu. Chưa cần trả, tiền cộng dồn với các đơn sau. |
+| **Chờ Shopee duyệt** | Tiền hoàn của đơn chưa hoàn thành. Chưa tính là nợ (đơn có thể bị hủy). |
+| **Đã chuyển tháng này** | Tổng đã chuyển trong tháng (theo **ngày chuyển** bạn ghi), kèm tổng đã chuyển từ trước tới nay. |
 
-### Tab "Cần trả"
+### Tab "Khách cần trả tiền"
 
-Mỗi dòng là một khách, gồm:
-- **Khách hàng**, kèm "chờ từ" ngày của đơn cũ nhất chưa được trả.
-- **Chuyển vào**: thông tin thanh toán khách tự khai (có nút chép). Khách chưa khai thì hiện Ghi chú nội bộ, hoặc nhãn *Khách chưa khai*.
-- **Cần trả**: số còn phải chuyển; bên dưới là số đã trả (bấm vào để xem các lần chuyển).
-- **Trạng thái**: *Chờ trả* (đủ mức), *Chưa đủ mức*, *Đang trả dở*, *Đã trả đủ*.
+Hàng nút lọc, mỗi nút kèm số khách, bên dưới có một câu giải thích nhóm đang xem:
+- **Cần trả ngay** (mặc định): khách đủ mức, có nút **Thanh toán**.
+- **Chưa đủ mức**: khách chưa tới mức tối thiểu, ghi rõ còn thiếu bao nhiêu.
+- **Đã trả đủ**: khách đã nhận hết tiền hoàn.
+- **Tất cả còn nợ**: cả hai nhóm đầu.
 
-Lọc theo: Tất cả khách còn nợ (mặc định), Đủ mức (trả được ngay), Đang trả dở, Đã trả đủ. **Xuất CSV** để làm danh sách chuyển khoản.
+Mỗi dòng là một khách:
+- **Khách hàng**, kèm "Chờ trả từ" ngày của đơn cũ nhất chưa được trả (hoặc ngày chuyển lần cuối nếu đã trả đủ).
+- **Tài khoản nhận tiền**: thông tin khách tự khai (có nút chép). Khách chưa khai thì hiện Ghi chú nội bộ, hoặc nhãn *Khách chưa khai tài khoản*.
+- **Còn phải trả**: số tiền cần chuyển; dòng nhỏ bên dưới là **tổng tiền hoàn** và số **đã chuyển** (bấm vào để xem các lần chuyển).
+- **Việc cần làm**: nút **Thanh toán** khi khách đủ mức (khách đã được trả một phần thì ghi thêm "trả tiếp phần còn lại"); *Chưa đủ mức · thiếu …* khi chưa tới mức; *Đã trả đủ* hoặc *Trả dư* khi không còn nợ.
 
-### Ghi nhận đã chuyển tiền
+**Xuất CSV** để làm danh sách chuyển khoản. Trên điện thoại, mỗi khách hiện thành một thẻ để luôn thấy số tiền và nút Thanh toán.
 
-Bấm **Thanh toán** ở cột Thanh toán của khách (hoặc khung ở trang Doanh thu). Nút chỉ **bấm được khi khách đủ điều kiện**, tức số cần trả đạt mức tối thiểu (Cài đặt → Hoàn tiền); khách chưa đủ thì nút mờ đi, rê chuột vào để xem mức tối thiểu. Cần ghi nhận cho khách chưa đủ mức (ví dụ ghi bù lần đã chuyển) thì mở ngăn chi tiết khách và bấm **Ghi nhận trả hoàn**.
+### Thanh toán cho khách
 
-Đầu hộp là khung **Thông tin cần thanh toán**: ngân hàng, số tài khoản, chủ tài khoản (có nút chép), **số tiền cần chuyển** và **mã VietQR**. Mở app ngân hàng, quét mã: người nhận, số tiền và nội dung "LinkDeal hoan tien" được điền sẵn. **Luôn kiểm tra tên người nhận app hiện ra khớp tên chủ tài khoản** trước khi xác nhận. Mã vẽ lại theo số tiền đang nhập (đổi sang *50%* hay gõ số khác là mã đổi theo). Không có mã khi: khách nhận qua ví MoMo (chuyển theo số điện thoại ví), khách gõ tên ngân hàng lạ không tra được mã BIN, hoặc số tiền vượt số còn phải trả. Mã được tạo ngay trên máy chủ, không gửi số tài khoản ra dịch vụ ngoài.
+Bấm **Thanh toán** ở cột Việc cần làm (hoặc ở khung trang Doanh thu). Cần ghi nhận cho khách chưa đủ mức (ví dụ ghi bù lần đã chuyển) thì mở ngăn chi tiết khách và bấm **Ghi nhận trả hoàn**.
 
-Chuyển xong thì điền:
+Đầu hộp là 3 ô: **Tổng tiền hoàn**, **Đã chuyển trước đây**, **Còn phải trả**. Sau đó là 2 bước:
 
-1. **Số tiền đã chuyển**: mặc định là toàn bộ số còn phải trả. Bấm *Trả đủ* hoặc *50%*, hoặc gõ số khác.
-   - Bằng số còn lại: khách thành **Đã trả đủ**.
-   - Nhỏ hơn: khách thành **Đang trả dở**, phần còn lại vẫn nằm trong danh sách chờ.
+**Bước 1: Chuyển tiền cho khách.** Nhập **Số tiền trả lần này** (mặc định là toàn bộ số còn phải trả; bấm *Trả đủ* hoặc *50%*, hoặc gõ số khác). Khung **Chuyển vào tài khoản** hiện ngân hàng, số tài khoản, chủ tài khoản (có nút chép), số tiền và **mã VietQR**. Mở app ngân hàng, quét mã: người nhận, số tiền và nội dung "LinkDeal hoan tien" được điền sẵn. **Luôn kiểm tra tên người nhận app hiện ra khớp tên chủ tài khoản** trước khi xác nhận. Mã vẽ lại theo số tiền đang nhập. Không có mã khi: khách nhận qua ví MoMo (chuyển theo số điện thoại ví), khách gõ tên ngân hàng lạ không tra được mã BIN, hoặc số tiền vượt số còn phải trả. Khách chưa khai tài khoản thì hộp nhắc liên hệ khách trước. Mã được tạo ngay trên máy chủ, không gửi số tài khoản ra dịch vụ ngoài.
+
+**Bước 2: Ghi nhận sau khi đã chuyển xong.**
+
+1. Số tiền đã nhập ở bước 1:
+   - Bằng số còn lại: khách chuyển sang nhóm **Đã trả đủ**.
+   - Nhỏ hơn: phần còn lại vẫn chờ trả. Nếu phần còn lại dưới mức tối thiểu, hộp báo trước là sẽ trả cùng các đơn sau.
    - Không được lớn hơn số còn phải trả.
-2. **Ngày đã chuyển**: mặc định hôm nay. **Đã chuyển từ trước mà quên ghi nhận** thì chọn đúng ngày đã chuyển (không chọn được ngày tương lai).
+2. **Ngày chuyển**: mặc định hôm nay. **Đã chuyển từ trước mà quên ghi nhận** thì chọn đúng ngày đã chuyển (không chọn được ngày tương lai).
 3. **Hình thức**: cùng danh sách với màn *Thông tin thanh toán* của khách. Chọn được **Ngân hàng** hoặc **Ví MoMo**, mặc định là phương thức khách đã khai; ZaloPay, ShopeePay, Viettel Money, VietQR, VNPAY-QR hiện mờ "(chưa hỗ trợ)". Các lần chi trả cũ ghi "Tiền mặt"/"Khác" vẫn giữ nhãn trong lịch sử. **Mã giao dịch** và **ghi chú**: không bắt buộc nhưng nên ghi để đối soát.
 
-Dòng dưới cùng của hộp cho biết sau khi ghi nhận khách còn phải trả bao nhiêu.
+Dòng dưới cùng của hộp cho biết sau khi ghi nhận khách còn chờ bao nhiêu. Nút xác nhận ghi rõ *Đã chuyển · Ghi nhận trả đủ* hoặc *… trả một phần*: chỉ bấm **sau khi** đã chuyển tiền thật.
 
 Số đã trả được tính vào **các đơn cũ nhất trước**. Vì vậy trong danh sách đơn, mỗi đơn hiện *Đã trả hoàn*, *Trả một phần* hoặc chưa trả. Đơn đã được trả (đủ hoặc một phần) giữ nguyên số tiền hoàn đã chốt, kể cả khi bạn đổi tỉ lệ hoàn.
 
-### Tab "Lịch sử chi trả"
+### Tab "Lịch sử đã chuyển"
 
 Mọi lần chuyển tiền: ngày chuyển, khách, số tiền, hình thức, mã giao dịch. Tìm được theo số điện thoại, mã giao dịch hoặc ghi chú.
 
-**Ghi nhầm** (sai số tiền, nhầm khách): bấm **Hủy** ở dòng đó và nhập lý do, rồi ghi nhận lại cho đúng. Dòng đã hủy vẫn nằm trong lịch sử (mờ đi, nhãn "Đã hủy") để đối soát nhưng không còn được tính; số còn phải trả của khách tăng lại tương ứng.
+**Ghi nhầm** (sai số tiền, nhầm khách): bấm **Hủy ghi nhận** ở dòng đó, nhập lý do, bấm **Hủy ghi nhận** (hoặc **Giữ lại** nếu bấm nhầm), rồi ghi nhận lại cho đúng. Việc này chỉ sửa sổ sách, không lấy lại tiền đã chuyển thật. Dòng đã hủy vẫn nằm trong lịch sử (mờ đi, nhãn "Đã hủy") để đối soát nhưng không còn được tính; số còn phải trả của khách tăng lại tương ứng.
 
 > Dữ liệu từ trước khi có sổ chi trả: các đơn đã bấm "Đã chuyển" ở phiên bản cũ được tự chuyển thành dòng chi trả với ghi chú "Ghi nhận trước khi có sổ chi trả".
 
@@ -194,6 +203,6 @@ Email dùng để gửi link đặt lại mật khẩu khi khách quên.
 ## 6. Quy trình gợi ý hằng tháng
 
 1. **Hằng tuần**: tải báo cáo đơn hàng từ Shopee Affiliate, nhập vào trang quản trị.
-2. **Sau khi Shopee thanh toán hoa hồng** (thường vào tháng sau khi đơn hoàn thành): mở **Quản lý hoàn trả**, lọc "Đủ mức, trả được ngay", xuất CSV làm danh sách chuyển khoản. Chuyển xong thì **Ghi nhận trả** từng khách (ghi cả mã giao dịch). Trả chưa hết thì nhập đúng số đã chuyển, phần còn lại tự nằm lại trong danh sách.
+2. **Sau khi Shopee thanh toán hoa hồng** (thường vào tháng sau khi đơn hoàn thành): mở **Quản lý hoàn trả**, chọn nhóm "Cần trả ngay", xuất CSV làm danh sách chuyển khoản. Chuyển xong thì **ghi nhận** từng khách (ghi cả mã giao dịch). Trả chưa hết thì nhập đúng số đã chuyển, phần còn lại tự nằm lại trong danh sách.
 3. Xem **Khách mang lại nhiều hoa hồng** để chăm sóc khách tốt; dùng **Thông báo cho người dùng** để báo chương trình khuyến mãi.
 4. Sao lưu cơ sở dữ liệu (xem [cai-dat.md](cai-dat.md#sao-lưu-và-khôi-phục)).

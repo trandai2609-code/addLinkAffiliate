@@ -153,25 +153,23 @@
       <!-- ========== QUẢN LÝ HOÀN TRẢ ========== -->
       <section class="view" data-view="refunds" hidden>
         <header class="page-head">
-          <div><h1>Quản lý hoàn trả</h1><p class="sub">Khách đủ mức chi trả có nút "Thanh toán": chuyển tiền rồi ghi nhận (trả đủ hoặc một phần).</p></div>
+          <div><h1>Quản lý hoàn trả</h1><p class="sub" id="refundSub">Tiền hoàn của khách được tính khi đơn Shopee chuyển "Hoàn thành" và cộng dồn đến khi đủ mức tối thiểu mới trả.</p></div>
           <div class="head-actions"><button class="btn ghost" type="button" id="refundCsv"><i data-i="download"></i>Xuất CSV</button></div>
         </header>
         <div class="kpis" id="refundStats"></div>
         <div class="card flush">
           <div class="card-title pad">
             <div class="tabs bare" role="tablist" id="refundTabs">
-              <button type="button" role="tab" data-rtab="owed" aria-selected="true">Cần trả <em class="tab-count" id="owedCount"></em></button>
-              <button type="button" role="tab" data-rtab="ledger" aria-selected="false">Lịch sử chi trả</button>
+              <button type="button" role="tab" data-rtab="owed" aria-selected="true">Khách cần trả tiền</button>
+              <button type="button" role="tab" data-rtab="ledger" aria-selected="false">Lịch sử đã chuyển</button>
             </div>
             <div class="filters grow end">
               <span class="search grow"><i data-i="search"></i><input id="refundQ" type="search" placeholder="Tìm số điện thoại, số tài khoản, tên…" /></span>
-              <select id="refundFilter" aria-label="Lọc">
-                <option value="owed">Tất cả khách còn nợ</option>
-                <option value="ready">Đủ mức, trả được ngay</option>
-                <option value="partial">Đang trả dở</option>
-                <option value="paid">Đã trả đủ</option>
-              </select>
             </div>
+          </div>
+          <div class="refund-filter" id="refundFilterRow">
+            <div class="seg" role="radiogroup" aria-label="Lọc khách" id="refundFilter"></div>
+            <p class="filter-help" id="refundFilterHelp"></p>
           </div>
           <div id="refundTable"></div>
         </div>
@@ -311,19 +309,22 @@
   <!-- Ghi nhận chuyển tiền hoàn -->
   <dialog id="payDlg" class="ask pay" aria-labelledby="payTitle">
     <form id="payForm" novalidate>
-      <h3 id="payTitle">Ghi nhận chuyển tiền hoàn</h3>
+      <h3 id="payTitle">Thanh toán tiền hoàn</h3>
       <p class="sub" id="payWho"></p>
-      <div class="pay-to" id="payTo"></div>
       <div class="pay-sum" id="paySum"></div>
-      <label class="field"><span>Số tiền đã chuyển</span>
+      <div class="step-h"><span>1</span>Chuyển tiền cho khách</div>
+      <label class="field"><span>Số tiền trả lần này</span>
         <span class="money-in"><input id="payAmount" inputmode="numeric" autocomplete="off" /><em>₫</em></span>
         <span class="quick" id="payQuick"></span>
       </label>
+      <div class="pay-to" id="payTo"></div>
+      <p class="qr-note warn" id="payNoAcc" hidden>Khách chưa khai tài khoản nhận tiền. Liên hệ khách để lấy số tài khoản trước khi chuyển.</p>
+      <div class="step-h"><span>2</span>Ghi nhận sau khi đã chuyển xong</div>
       <div class="row-2">
-        <label class="field"><span>Ngày đã chuyển</span><input id="payDate" type="date" /></label>
+        <label class="field"><span>Ngày chuyển</span><input id="payDate" type="date" /></label>
         <label class="field"><span>Hình thức</span><select id="payMethod"></select></label>
       </div>
-      <small class="hint-line">Đã chuyển từ trước mà quên ghi nhận? Chọn đúng ngày đã chuyển.</small>
+      <small class="hint-line">Chuyển từ hôm trước mà quên ghi nhận? Chọn đúng ngày đã chuyển.</small>
       <label class="field"><span>Mã giao dịch <em class="opt">(không bắt buộc)</em></span><input id="payRef" maxlength="100" autocomplete="off" placeholder="Ví dụ: FT24350123456" /></label>
       <label class="field"><span>Ghi chú <em class="opt">(không bắt buộc)</em></span><input id="payNote" maxlength="300" autocomplete="off" /></label>
       <p class="pay-after" id="payAfter"></p>
