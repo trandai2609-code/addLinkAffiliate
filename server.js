@@ -4,6 +4,9 @@ const fs = require('fs');
 const path = require('path');
 
 loadEnv(path.join(__dirname, '.env'));
+// Băm mật khẩu (scrypt) chạy trong nhóm luồng của Node, mặc định chỉ 4 luồng: nhiều người đăng nhập cùng lúc phải xếp hàng.
+// Cho bằng số nhân CPU. Có tác dụng trên Linux; trên Windows phải đặt biến UV_THREADPOOL_SIZE trước khi chạy node.
+process.env.UV_THREADPOOL_SIZE ||= String(Math.max(4, require('os').availableParallelism()));
 
 const db = require('./lib/db');
 const pg = require('./scripts/pg'); // PostgreSQL riêng ở data/pg: tự bật nếu chưa chạy

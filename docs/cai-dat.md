@@ -104,8 +104,10 @@ Chỉ các thiết lập **máy chủ** nằm trong `.env`. Shopee key, email, t
 | `COOKIE_SECURE` | – | `1` khi chạy HTTPS (cookie chỉ gửi qua HTTPS) |
 | `SESSION_RESET_HOUR` | `4` | Giờ mọi phiên khách hết hạn mỗi ngày |
 | `SESSION_TZ_OFFSET` | `7` | Múi giờ (giờ Việt Nam) |
-| `RATE_LIMIT_PER_MIN` | `120` | Số request tối đa mỗi phút mỗi IP |
-| `TRUST_PROXY` | – | `1` khi chạy sau Nginx/Caddy/Cloudflare: lấy IP thật của khách từ `X-Forwarded-For` / `CF-Connecting-IP` (lịch sử truy cập). Không bật khi không có proxy, vì khách có thể tự giả header |
+| `RATE_LIMIT_PER_MIN` | `120` | Số request API tối đa mỗi phút mỗi IP (file tĩnh không tính) |
+| `SEARCH_CACHE_MAX` | `2000` | Số trang kết quả tìm kiếm giữ trong bộ nhớ (mỗi trang ~4 KB) |
+| `UV_THREADPOOL_SIZE` | số nhân CPU | Số luồng băm mật khẩu khi nhiều người đăng nhập cùng lúc. Server tự đặt trên Linux; trên Windows phải đặt trước khi chạy `node` mới có tác dụng |
+| `TRUST_PROXY` | – | `1` khi chạy sau Nginx/Caddy/Cloudflare: lấy IP thật của khách từ `X-Forwarded-For` / `CF-Connecting-IP` (lịch sử truy cập, giới hạn request). **Sau proxy mà không bật thì mọi khách chung một IP của proxy và cả web chỉ được `RATE_LIMIT_PER_MIN` request/phút.** Không bật khi không có proxy, vì khách có thể tự giả header |
 | `DATA_DIR` | `./data` | Thư mục file `db.json` (chế độ dự phòng / chuyển dữ liệu) |
 
 ## Đưa lên mạng (production)

@@ -81,7 +81,7 @@ Thiết kế này phù hợp với **một tiến trình server** (vài chục n
 |---|---|
 | Mật khẩu khách & quản trị | scrypt + salt ngẫu nhiên, so sánh thời gian hằng |
 | Phiên | Token ngẫu nhiên 32 byte; DB chỉ lưu SHA-256 của token; cookie `HttpOnly`, `SameSite` (Lax cho khách, Strict cho quản trị), `Secure` khi `COOKIE_SECURE=1` |
-| Dò mật khẩu | Khóa 15 phút sau 5 lần sai (khách: theo số; quản trị: theo IP); giới hạn 120 request/phút/IP |
+| Dò mật khẩu | Khóa 15 phút sau 5 lần sai (khách: theo số; quản trị: theo IP); giới hạn 120 request API/phút/IP (cửa sổ trượt, O(1)) |
 | CSRF | Mọi POST phải là `application/json` (form từ trang khác không gửi được) + SameSite cookie |
 | Khóa bí mật (Shopee Secret, Resend key) | Không bao giờ trả về trình duyệt, chỉ hiện 4 ký tự cuối |
 | Trang quản trị | Đường dẫn riêng, CSP chặt (`default-src 'self'`), `X-Frame-Options: DENY`, `noindex` |
@@ -111,4 +111,29 @@ Lợi nhuận           = hoa hồng − tiền hoàn
 - `searchProducts({ keyword, page, limit, sort })` → `{ items, page, hasNextPage }`
 - `generateShortLink({ originUrl, subIds })` → link rút gọn
 
-Shopee API không có kiểu sắp xếp theo % giảm giá: "Ưu đãi nhiều" lấy theo bán chạy rồi sắp lại trong từng trang. Kết quả tìm kiếm được lưu đệm 5 phút.
+Shopee API không có kiểu sắp xếp theo % giảm giá: "Ưu đãi nhiều" lấy theo bán chạy rồi sắp lại trong từng trang.
+
+## Hiệu năng
+
+- **Cache tìm kiếm** (`lib/ttlcache.js`): mỗi trang kết quả giữ 5 phút, tối đa `SEARCH_CACHE_MAX` trang (bỏ trang lâu không dùng). Nhiều người tìm cùng từ khóa cùng lúc chỉ gọi Shopee **một lần**. Shopee lỗi thì trả tạm kết quả cũ (tối đa thêm 30 phút). Kết quả được giữ sẵn dạng JSON đã nén gzip. Đổi cấu hình ở trang quản trị thì xóa cache.
+- **File tĩnh** (`lib/static.js`): giữ trong bộ nhớ, nén gzip sẵn (trang khách ~110 KB → ~30 KB), có `ETag`: tải lại trang chỉ nhận 304 rỗng. File sửa trên đĩa thì tự đọc lại (so thời gian sửa).
+- **JSON API** trên 1 KB được nén gzip.
+- **Giới hạn request**: đếm theo cửa sổ 1 phút, mỗi request tốn O(1) (bản cũ lọc lại mọi mốc thời gian của IP nên IP gửi càng nhiều server càng chậm).
+
+### Kết quả chạy thử tải (12/2026)
+
+Máy i5-1135G7 (4 nhân / 8 luồng), một tiến trình Node, PostgreSQL cùng máy, công cụ đo chạy chung máy (`load.cjs`, 10 giây mỗi kịch bản):
+
+| Kịch bản | Kết nối | Trước tối ưu | Sau tối ưu | p95 sau |
+|---|---|---|---|---|
+| Trang chủ + JS + CSS (gzip) | 50 | – | ~6.000 req/s | 13 ms |
+| Tải lại trang (304) | 200 | – | ~7.500 req/s | 36 ms |
+| Tìm kiếm (đã cache) | 50 | 2.440 req/s | ~9.000 req/s | 8 ms |
+| Tìm kiếm (đã cache) | 200 | 1.225 req/s | ~6.700 req/s | 46 ms |
+| Đọc tài khoản | 200 | 826 req/s | ~4.700–6.500 req/s | 61–81 ms |
+| Ghi DB (yêu thích) | 100 | 710 req/s | ~4.900–6.300 req/s | 25 ms |
+| Đăng nhập (scrypt) | 20 | 40 req/s | 40 req/s | 570 ms |
+
+Số "trước" đo khi giới hạn request còn là bản O(n). Đăng nhập chậm là cố ý: băm mật khẩu scrypt tốn CPU để chống dò mật khẩu (~2.400 lượt đăng nhập/phút vẫn đủ). Với dữ liệu hiện tại (file ~90 KB), chế độ file cũng nhanh tương đương; PostgreSQL cần khi dữ liệu lớn và để an toàn dữ liệu.
+
+Muốn chịu tải hơn nữa: chạy nhiều tiến trình (cần chuyển phiên đăng nhập và cache vào PostgreSQL/Redis vì hiện giữ trong bộ nhớ của một tiến trình) và đặt CDN trước file tĩnh.

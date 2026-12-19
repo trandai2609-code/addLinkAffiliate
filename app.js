@@ -1,6 +1,5 @@
 // Ứng dụng HTTP (API + giao diện). Được nạp bởi server.js SAU KHI đã kết nối PostgreSQL.
 const http = require('http');
-const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
@@ -17,20 +16,18 @@ const orders = require('./lib/orders');
 const access = require('./lib/access'); // lịch sử truy cập của khách (10 lần gần nhất)
 const payinfo = require('./lib/payinfo'); // thông tin nhận tiền hoàn của khách
 const vietqr = require('./lib/vietqr'); // mã VietQR khi admin chi trả
+const statics = require('./lib/static'); // file tĩnh nén gzip + ETag, JSON nén gzip
+const TtlCache = require('./lib/ttlcache');
 
 // Trang quản trị nằm ở địa chỉ riêng (mặc định /admin), file giao diện trong thư mục admin/
 const ADMIN_PATH = '/' + String(process.env.ADMIN_PATH || 'admin').replace(/^\/+|\/+$/g, '');
 const ADMIN_DIR = path.join(__dirname, 'admin');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const MIME = {
-  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
-};
-
-// Cache kết quả tìm kiếm 5 phút để tiết kiệm hạn mức API
-const cache = new Map();
-const CACHE_TTL = 5 * 60 * 1000;
+// Cache kết quả tìm kiếm 5 phút để tiết kiệm hạn mức API Shopee và trả lời nhanh khi đông người.
+// Tối đa SEARCH_CACHE_MAX trang kết quả; nhiều người tìm cùng từ khóa cùng lúc chỉ gọi Shopee một lần;
+// Shopee lỗi thì dùng tạm kết quả cũ thêm tối đa 30 phút.
+const cache = new TtlCache({ ttl: 5 * 60 * 1000, max: Number(process.env.SEARCH_CACHE_MAX) || 2000, staleOnError: 30 * 60 * 1000 });
 const knownCashback = new Map(); // id sản phẩm -> tiền hoàn (lấy từ kết quả tìm kiếm)
 // Tiền hoàn của sản phẩm: ưu tiên số server đã tính; không có thì nhận số gửi lên nhưng giới hạn tối đa 25% giá
 const cashbackFor = (pr) => knownCashback.get(String(pr.id)) ?? Math.max(0, Math.min(Number(pr.cashback) || 0, Math.floor((Number(pr.price) || 0) * 0.25)));
@@ -41,16 +38,22 @@ settings.onChange(() => { cache.clear(); knownCashback.clear(); });
 // Giới hạn tốc độ đơn giản theo IP (mặc định 120 request / phút)
 const RATE_LIMIT = Number(process.env.RATE_LIMIT_PER_MIN) || 120;
 const hits = new Map();
+// Đếm theo cửa sổ trượt xấp xỉ: số lần trong phút hiện tại + phần còn lại của phút trước.
+// Mỗi request chỉ tốn vài phép tính (trước đây lưu và lọc lại mọi mốc thời gian: IP gửi càng nhiều càng chậm).
 function rateLimited(ip) {
   const now = Date.now();
-  const arr = (hits.get(ip) || []).filter((t) => now - t < 60_000);
-  arr.push(now);
-  hits.set(ip, arr);
-  return arr.length > RATE_LIMIT;
+  const win = Math.floor(now / 60_000);
+  let h = hits.get(ip);
+  if (!h || h.win < win - 1) h = { win, cur: 0, prev: 0 };
+  else if (h.win === win - 1) h = { win, cur: 0, prev: h.cur };
+  h.cur++;
+  hits.set(ip, h);
+  const weight = 1 - (now % 60_000) / 60_000;
+  return h.cur + h.prev * weight > RATE_LIMIT;
 }
 setInterval(() => { // dọn IP không còn hoạt động
-  const now = Date.now();
-  for (const [ip, arr] of hits) if (!arr.length || now - arr[arr.length - 1] > 60_000) hits.delete(ip);
+  const win = Math.floor(Date.now() / 60_000);
+  for (const [ip, h] of hits) if (h.win < win - 1) hits.delete(ip);
 }, 5 * 60 * 1000).unref();
 
 // ===== Hoàn tiền =====
@@ -102,7 +105,8 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   try {
     if (p.startsWith('/api/')) {
-      if (rateLimited(req.socket.remoteAddress)) return json(res, 429, { error: 'Quá nhiều yêu cầu, thử lại sau 1 phút.' });
+      // Theo IP thật của khách (sau proxy cần TRUST_PROXY=1, nếu không mọi khách chung một IP của proxy)
+      if (rateLimited(access.clientIp(req))) return json(res, 429, { error: 'Quá nhiều yêu cầu, thử lại sau 1 phút.' });
       // Chặn gửi form từ trang khác: mọi POST phải là JSON
       if (req.method === 'POST' && !String(req.headers['content-type']).startsWith('application/json')) {
         return json(res, 415, { error: 'Yêu cầu không hợp lệ.' });
@@ -217,15 +221,14 @@ const server = http.createServer(async (req, res) => {
         const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
         const sort = url.searchParams.get('sort') || 'relevance';
         // Không có từ khóa = danh sách gợi ý (thường sắp theo hoàn tiền nhiều)
-        const key = `${q.toLowerCase()}|${page}|${sort}`;
-        const hit = cache.get(key);
-        if (hit && Date.now() - hit.t < CACHE_TTL) return json(res, 200, hit.data);
-        const raw = await provider().searchProducts({ keyword: q, page, sort: sort === 'cashback' ? 'commission' : sort, limit: 20 });
-        const data = { ...raw, items: raw.items.map(publicItem) };
+        const key = `${q.toLowerCase().replace(/\s+/g, ' ')}|${page}|${sort}`;
+        const prep = await cache.get(key, async () => {
+          const raw = await provider().searchProducts({ keyword: q, page, sort: sort === 'cashback' ? 'commission' : sort, limit: 20 });
+          return statics.prepareJson({ ...raw, items: raw.items.map(publicItem) }); // giữ sẵn bản JSON + gzip
+        });
         // Nhớ tiền hoàn theo sản phẩm để server tự tính khi tạo link / lưu yêu thích (không tin số do trình duyệt gửi)
-        for (const it of data.items) knownCashback.set(it.id, it.cashback);
-        cache.set(key, { t: Date.now(), data });
-        return json(res, 200, data);
+        for (const it of prep.data.items) knownCashback.set(it.id, it.cashback);
+        return statics.sendPrepared(res, 200, prep);
       }
 
       if (req.method === 'POST' && p === '/api/link') {
@@ -306,20 +309,14 @@ const server = http.createServer(async (req, res) => {
     if (p === ADMIN_PATH) { res.writeHead(301, { Location: ADMIN_PATH + '/' }); return res.end(); }
     if (p.startsWith(ADMIN_PATH + '/')) {
       const rel = p === ADMIN_PATH + '/' ? 'index.html' : p.slice(ADMIN_PATH.length + 1);
-      return sendFile(res, ADMIN_DIR, rel, {
+      return sendFile(req, res, ADMIN_DIR, rel, {
         'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex',
       });
     }
 
     // File tĩnh
-    const file = path.normalize(path.join(PUBLIC_DIR, p === '/' ? 'index.html' : p));
-    if (!file.startsWith(PUBLIC_DIR)) return json(res, 403, { error: 'Forbidden' });
-    fs.readFile(file, (err, buf) => {
-      if (err) return json(res, 404, { error: 'Không tìm thấy.' });
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-      res.end(buf);
-    });
+    return sendFile(req, res, PUBLIC_DIR, p === '/' ? 'index.html' : p.slice(1));
   } catch (e) {
     if (e instanceof auth.AuthError) return json(res, e.status, { error: e.message, code: e.code });
     if (e instanceof settings.SettingsError) return json(res, 400, { error: e.message });
@@ -491,14 +488,11 @@ function customerList(q) {
   };
 }
 
-function sendFile(res, dir, rel, headers = {}) {
-  const file = path.normalize(path.join(dir, rel));
+async function sendFile(req, res, dir, rel, headers = {}) {
+  let file;
+  try { file = path.normalize(path.join(dir, decodeURIComponent(rel))); } catch { return json(res, 400, { error: 'Đường dẫn không hợp lệ.' }); }
   if (!file.startsWith(dir + path.sep)) return json(res, 403, { error: 'Forbidden' });
-  fs.readFile(file, (err, buf) => {
-    if (err) return json(res, 404, { error: 'Không tìm thấy.' });
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ...headers });
-    res.end(buf);
-  });
+  if (!(await statics.send(req, res, file, headers))) return json(res, 404, { error: 'Không tìm thấy.' });
 }
 
 server.listen(PORT, () => {
@@ -513,8 +507,7 @@ server.listen(PORT, () => {
 });
 
 function json(res, status, data) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-  res.end(JSON.stringify(data));
+  statics.sendJson(res, status, data);
 }
 
 function readJson(req, max = 20_000) {
