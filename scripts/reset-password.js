@@ -1,7 +1,7 @@
 // Đặt lại mật khẩu cho người dùng quên mật khẩu (dành cho quản trị viên).
 //
 //   node scripts/reset-password.js 0912345678            -> xóa mật khẩu; người dùng vào "Đăng ký" để đặt mật khẩu mới
-//   node scripts/reset-password.js 0912345678 matkhau123 -> đặt mật khẩu tạm, báo lại cho người dùng
+//   node scripts/reset-password.js 0912345678 Tam-Thoi-2026 -> đặt mật khẩu tạm (ít nhất 8 ký tự), báo lại cho người dùng
 //
 // Lịch sử link được giữ nguyên. Mọi thiết bị đang đăng nhập số này sẽ bị đăng xuất.
 // PHẢI DỪNG SERVER trước khi chạy, vì server giữ dữ liệu trong bộ nhớ và sẽ ghi đè.
@@ -35,6 +35,10 @@ sock.on('connect', () => {
 sock.on('error', () => run().catch((e) => { console.error(e.message); process.exit(1); }));
 
 async function run() {
+  // Giống server.js: nạp khóa mã hoá (dữ liệu nhạy cảm trong DB được mã hoá) và bật PostgreSQL riêng nếu chưa chạy
+  if (!process.env.DATA_ENCRYPTION_KEY) throw new Error('Thiếu DATA_ENCRYPTION_KEY trong .env. Chạy server một lần để tạo khóa, hoặc khôi phục .env từ bản sao lưu.');
+  require('../lib/secretbox').init(envFile);
+  await require('./pg').ensure(process.env.DATABASE_URL);
   const db = require('../lib/db');
   await db.init();
   const auth = require('../lib/auth');
@@ -43,8 +47,7 @@ async function run() {
   if (!db.getUser(phone)) throw new Error(`Không có tài khoản ${phone}.`);
 
   if (newPassword) {
-    if (newPassword.length < auth.MIN_PASSWORD) throw new Error(`Mật khẩu phải có ít nhất ${auth.MIN_PASSWORD} ký tự.`);
-    db.upsertUser(phone, { passwordHash: await auth.hashPassword(newPassword), passwordChangedAt: Date.now() });
+    await auth.adminSetPassword(phone, newPassword); // cùng quy tắc mật khẩu như trang quản trị
   } else {
     db.upsertUser(phone, { passwordHash: undefined, passwordChangedAt: Date.now() });
   }

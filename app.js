@@ -145,7 +145,11 @@ const server = security.createServer(async (req, res) => {
           if (!mail.isMock()) throw new Error('Chưa cấu hình "Địa chỉ web" ở trang quản trị cho link trong email.');
           base = `http://${req.headers.host}`; // chỉ dùng khi email ở chế độ giả
         }
-        return json(res, 200, await auth.requestReset(identifier, base.replace(/\/+$/, ''), mail.sendMail));
+        // Email chế độ thử: link đặt lại chỉ hiện trên màn hình khi mở web ngay trên máy chủ (localhost, không qua proxy);
+        // người khác chỉ nhận câu trả lời chung, link nằm trong cửa sổ chạy server
+        const fromThisMachine = /^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/.test(req.socket.remoteAddress || '')
+          && !req.headers['x-forwarded-for'] && !req.headers['x-forwarded-host'] && !req.headers['cf-connecting-ip'];
+        return json(res, 200, await auth.requestReset(identifier, base.replace(/\/+$/, ''), mail.sendMail, { showDevLink: fromThisMachine }));
       }
 
       if (req.method === 'POST' && p === '/api/auth/reset-check') {

@@ -183,7 +183,7 @@ Mọi cài đặt lưu trong PostgreSQL và **áp dụng ngay**, không cần kh
 
 ### Email
 Email dùng để gửi link đặt lại mật khẩu khi khách quên.
-- Chưa nhập: **chế độ thử**, link đặt lại hiện ngay trên màn hình (chỉ dùng khi thử nghiệm).
+- Chưa nhập: **chế độ thử**, email không gửi thật; link đặt lại được in ra cửa sổ chạy server. Link chỉ hiện trên màn hình khi bạn mở web **ngay trên máy chạy server** (`localhost`); người truy cập từ máy khác chỉ thấy câu báo chung, không lấy được link. Trước khi mở web cho khách, hãy nhập Resend để khách tự lấy lại mật khẩu được.
 - Gửi thật qua [Resend](https://resend.com) (miễn phí 3.000 email/tháng): nhập **Resend API key**, **Địa chỉ gửi** (thuộc tên miền đã xác minh ở Resend) và **Địa chỉ web** (ví dụ `https://linkdeal.vn`, dùng làm link trong email).
 
 ### Bảo mật
