@@ -61,7 +61,7 @@ Kết quả hiện ngay: số dòng mới, số dòng cập nhật, số dòng k
 
 ### Chi trả tiền hoàn cho khách
 
-Khung **Cần chi trả hoàn tiền** cho xem nhanh 8 khách cần trả nhiều nhất. Bấm **Thanh toán** để mở hộp ghi nhận (nút chỉ bấm được khi khách đủ mức chi trả tối thiểu), hoặc mở mục **Quản lý hoàn trả** để xem đầy đủ (mục 4).
+Khung **Khách cần trả tiền hoàn** cho xem nhanh 8 khách còn phải trả nhiều nhất. Khách đủ mức tối thiểu có nút **Thanh toán**; khách chưa đủ ghi *Chưa đủ mức*. Mở mục **Quản lý hoàn trả** để xem đầy đủ (mục 4).
 
 ### Dữ liệu mẫu
 
@@ -81,11 +81,11 @@ Bấm vào một khách để mở **ngăn chi tiết**:
 
 | Phần | Nội dung |
 |---|---|
-| Số liệu | Hoa hồng mang lại, đã hoàn, cần trả hoàn. |
+| Số liệu | Hoa hồng mang lại, **Đã chuyển** (tiền hoàn đã trả khách), **Còn phải trả**. |
 | Thông tin | Email, mã Sub ID, ngày tham gia, đăng nhập gần nhất, số link / yêu thích, thiết bị đang đăng nhập. |
-| Thông tin thanh toán | Tài khoản nhận tiền hoàn do khách tự khai (ngân hàng / MoMo / ZaloPay, số tài khoản, tên chủ tài khoản) và thời điểm khách cập nhật. Bấm biểu tượng chép cạnh số tài khoản hoặc tên để dán vào ứng dụng ngân hàng. Mỗi lần khách đổi được ghi vào lịch sử truy cập ("Đổi thông tin nhận tiền"). |
+| Tài khoản nhận tiền hoàn | Tài khoản do khách tự khai ở màn *Thông tin thanh toán* (ngân hàng / MoMo / ZaloPay, số tài khoản, tên chủ tài khoản) và thời điểm khách cập nhật. Bấm biểu tượng chép cạnh số tài khoản hoặc tên để dán vào ứng dụng ngân hàng. Mỗi lần khách đổi được ghi vào lịch sử truy cập ("Đổi thông tin nhận tiền"). |
 | Ghi chú nội bộ | Chỉ quản trị viên thấy. Khách chưa tự khai thì có thể ghi tạm số tài khoản ở đây. |
-| Đơn hàng / Link đã tạo / Chi trả / Truy cập | Các tab: đơn hàng, link của khách, các lần chuyển tiền hoàn và **lịch sử truy cập**. |
+| Đơn hàng / Link đã tạo / Đã chuyển / Truy cập | Các tab: đơn hàng, link của khách, các lần chuyển tiền hoàn và **lịch sử truy cập**. |
 
 ### Lịch sử truy cập
 
@@ -140,7 +140,7 @@ Mỗi dòng là một khách:
 
 ### Thanh toán cho khách
 
-Bấm **Thanh toán** ở cột Việc cần làm (hoặc ở khung trang Doanh thu). Cần ghi nhận cho khách chưa đủ mức (ví dụ ghi bù lần đã chuyển) thì mở ngăn chi tiết khách và bấm **Ghi nhận trả hoàn**.
+Bấm **Thanh toán** ở cột Việc cần làm (hoặc ở khung trang Doanh thu). Cần ghi nhận cho khách chưa đủ mức (ví dụ ghi bù lần đã chuyển) thì mở ngăn chi tiết khách và bấm **Thanh toán (còn …)** ở phần Thao tác.
 
 Đầu hộp là 3 ô: **Tổng tiền hoàn**, **Đã chuyển trước đây**, **Còn phải trả**. Sau đó là 2 bước:
 
@@ -157,7 +157,7 @@ Bấm **Thanh toán** ở cột Việc cần làm (hoặc ở khung trang Doanh 
 
 Dòng dưới cùng của hộp cho biết sau khi ghi nhận khách còn chờ bao nhiêu. Nút xác nhận ghi rõ *Đã chuyển · Ghi nhận trả đủ* hoặc *… trả một phần*: chỉ bấm **sau khi** đã chuyển tiền thật.
 
-Số đã trả được tính vào **các đơn cũ nhất trước**. Vì vậy trong danh sách đơn, mỗi đơn hiện *Đã trả hoàn*, *Trả một phần* hoặc chưa trả. Đơn đã được trả (đủ hoặc một phần) giữ nguyên số tiền hoàn đã chốt, kể cả khi bạn đổi tỉ lệ hoàn.
+Số đã trả được tính vào **các đơn cũ nhất trước**. Vì vậy trong danh sách đơn, mỗi đơn hiện *Đã trả khách*, *Đã trả khách một phần* hoặc chưa trả. Đơn đã được trả (đủ hoặc một phần) giữ nguyên số tiền hoàn đã chốt, kể cả khi bạn đổi tỉ lệ hoàn.
 
 ### Tab "Lịch sử đã chuyển"
 

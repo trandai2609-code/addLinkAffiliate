@@ -93,7 +93,7 @@
 
         <div class="grid-2">
           <div class="card">
-            <div class="card-title"><div><h2>Cần chi trả hoàn tiền</h2><p class="sub" id="payoutSub">Đơn đã hoàn thành, chưa chuyển tiền cho khách.</p></div></div>
+            <div class="card-title"><div><h2>Khách cần trả tiền hoàn</h2><p class="sub" id="payoutSub">Tiền hoàn của đơn đã hoàn thành, chưa chuyển cho khách.</p></div></div>
             <div id="payouts"></div>
           </div>
           <div class="card">
@@ -111,7 +111,7 @@
                 <option value="">Mọi trạng thái</option>
                 <option value="pending">Chờ duyệt</option>
                 <option value="completed">Hoàn thành</option>
-                <option value="unpaid">Hoàn thành, chưa trả hoàn</option>
+                <option value="unpaid">Hoàn thành, chưa trả khách</option>
                 <option value="cancelled">Đã hủy</option>
               </select>
             </div>
@@ -134,7 +134,7 @@
               <select id="custFilter" aria-label="Lọc">
                 <option value="">Tất cả</option>
                 <option value="online">Đang đăng nhập</option>
-                <option value="owed">Cần chi trả hoàn</option>
+                <option value="owed">Còn tiền hoàn chưa trả</option>
                 <option value="disabled">Đang bị khóa</option>
               </select>
               <select id="custSort" aria-label="Sắp xếp">
@@ -142,7 +142,7 @@
                 <option value="login">Đăng nhập gần đây</option>
                 <option value="links">Nhiều link nhất</option>
                 <option value="commission">Hoa hồng nhiều nhất</option>
-                <option value="owed">Cần trả nhiều nhất</option>
+                <option value="owed">Còn phải trả nhiều nhất</option>
               </select>
             </div>
           </div>
@@ -247,7 +247,7 @@
                 <label class="field"><span>Tỉ lệ hoàn (% của hoa hồng)</span>
                   <span class="suffix"><input name="cashbackShare" type="number" min="0" max="100" step="1" inputmode="numeric" /><i>%</i></span>
                 </label>
-                <label class="field"><span>Mức tối thiểu để chi trả</span>
+                <label class="field"><span>Mức tối thiểu để trả tiền hoàn</span>
                   <span class="suffix"><input name="minPayout" type="number" min="0" step="1000" inputmode="numeric" /><i>₫</i></span>
                 </label>
               </div>
@@ -306,7 +306,7 @@
     <div class="drawer-in" id="drawerBody"></div>
   </dialog>
 
-  <!-- Ghi nhận chuyển tiền hoàn -->
+  <!-- Thanh toán tiền hoàn: chuyển tiền rồi ghi nhận -->
   <dialog id="payDlg" class="ask pay" aria-labelledby="payTitle">
     <form id="payForm" novalidate>
       <h3 id="payTitle">Thanh toán tiền hoàn</h3>

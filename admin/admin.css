@@ -515,3 +515,5 @@ tr.voided td.r b { text-decoration: line-through; }
   .refund-table.cards-sm td:nth-child(4) { grid-column: 2; grid-row: 2; text-align: right; align-self: end; }
   .refund-table.cards-sm td:nth-child(3) .t2 { white-space: normal; }
 }
+.list li.click { cursor: pointer; }
+.ta-r { text-align: right; }

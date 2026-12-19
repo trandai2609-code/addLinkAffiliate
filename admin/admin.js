@@ -324,17 +324,18 @@ let resizeT;
 window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => revenue && !$('[data-view=revenue]').hidden && renderChart(revenue.series), 150); });
 
 function renderPayouts(p) {
-  $('#payoutSub').textContent = `Đơn đã hoàn thành, chưa chuyển tiền. Mức tối thiểu để chi trả: ${money(p.min)}.`;
+  $('#payoutSub').textContent = `Tiền hoàn của đơn đã hoàn thành, chưa chuyển cho khách. Đủ ${money(p.min)} mới trả.`;
   if (!p.items.length) {
-    $('#payouts').innerHTML = `<div class="empty"><div class="ico"><i data-i="wallet"></i></div><b>Không có khoản nào cần chi trả</b><p>Khi đơn của khách chuyển sang "Hoàn thành", số tiền hoàn sẽ hiện ở đây.</p></div>`;
+    $('#payouts').innerHTML = `<div class="empty"><div class="ico"><i data-i="wallet"></i></div><b>Không có khách nào còn phải trả</b><p>Khi đơn của khách chuyển sang "Hoàn thành", số tiền hoàn sẽ hiện ở đây.</p></div>`;
     return hydrate($('#payouts'));
   }
   $('#payouts').innerHTML = `<ul class="list">${p.items.slice(0, 8).map((x) => `
-    <li><span class="av">${initials(x.phone)}</span>
-      <div class="grow"><div class="t1">${phoneVN(x.phone)}</div><div class="t2">${int(x.orders)} đơn · từ ${dateVN(x.since)}${x.partial ? ' · đã trả ' + money(x.paid) : ''}${x.ready ? '' : ' · chưa đủ mức tối thiểu'}</div></div>
+    <li>
+      <div class="grow"><div class="t1">${phoneVN(x.phone)}</div><div class="t2">${int(x.orders)} đơn chờ trả từ ${dateVN(x.since)}${x.partial ? ' · đã chuyển ' + money(x.paid) : ''}</div></div>
       <span class="amount">${money(x.amount)}</span>
-      ${payButton(x.ready, `data-pay="${esc(x.phone)}" data-amount="${x.amount}"`, p.min)}</li>`).join('')}</ul>
-    <div class="more">Tổng cần chi trả: <b>${money(p.total)}</b> · <a href="#refunds">Mở Quản lý hoàn trả${p.items.length > 8 ? ` (thêm ${p.items.length - 8} khách)` : ''} →</a></div>`;
+      ${x.ready ? `<button class="btn primary sm pay-btn" type="button" data-pay="${esc(x.phone)}" data-amount="${x.amount}">Thanh toán</button>`
+        : `<span class="wait-min" title="Đủ ${money(p.min)} mới trả">Chưa đủ mức</span>`}</li>`).join('')}</ul>
+    <div class="more">Tổng còn phải trả: <b>${money(p.total)}</b> · <a href="#refunds">Mở Quản lý hoàn trả${p.items.length > 8 ? ` (thêm ${p.items.length - 8} khách)` : ''} →</a></div>`;
 }
 $('#payouts').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-pay]');
@@ -350,15 +351,16 @@ function renderTop(top, totalCommission) {
   }
   const max = top[0].commission || 1;
   $('#topCustomers').innerHTML = `<ul class="list">${top.map((c, i) => `
-    <li class="click" data-open="${esc(c.phone)}" style="cursor:pointer"><span class="rank">${i + 1}</span>
+    <li class="click" data-open="${esc(c.phone)}"><span class="rank">${i + 1}</span>
       <div class="grow"><div class="t1">${phoneVN(c.phone)}</div><div class="t2">${int(c.orders)} đơn · doanh số ${money(c.gmv)}</div>
-        <div class="bar-mini"><i style="width:${Math.max(3, (c.commission / max) * 100)}%"></i></div></div>
+        <div class="bar-mini"><i data-w="${Math.max(3, (c.commission / max) * 100).toFixed(1)}"></i></div></div>
       <span class="amount">${money(c.commission)}</span></li>`).join('')}</ul>
     <div class="more">${totalCommission ? Math.round((top.reduce((s, c) => s + c.commission, 0) / totalCommission) * 100) : 0}% tổng hoa hồng đến từ ${top.length} khách này</div>`;
+  document.querySelectorAll('#topCustomers .bar-mini i').forEach((el) => { el.style.width = el.dataset.w + '%'; }); // CSP chặn style="" viết trong HTML, đặt độ dài bằng JS
 }
 $('#topCustomers').addEventListener('click', (e) => { const li = e.target.closest('[data-open]'); if (li) openCustomer(li.dataset.open); });
 
-const PAYOUT_PILL = { paid: ' <span class="pill info plain">Đã trả hoàn</span>', partial: ' <span class="pill info plain">Trả một phần</span>' };
+const PAYOUT_PILL = { paid: ' <span class="pill info plain">Đã trả khách</span>', partial: ' <span class="pill info plain">Đã trả khách một phần</span>' };
 const STATUS_PILL = { pending: '<span class="pill warn">Chờ duyệt</span>', completed: '<span class="pill ok">Hoàn thành</span>', cancelled: '<span class="pill bad">Đã hủy</span>' };
 let orderT;
 ['input', 'change'].forEach((ev) => { $('#orderQ').addEventListener(ev, () => { clearTimeout(orderT); orderT = setTimeout(loadOrders, 250); }); });
@@ -439,7 +441,7 @@ async function loadCustomers() {
       return hydrate($('#custTable'));
     }
     $('#custTable').innerHTML = `<div class="table-wrap"><table><thead><tr>
-      <th>Khách hàng</th><th>Tham gia</th><th>Đăng nhập gần nhất</th><th class="r">Link</th><th class="r">Đơn</th><th class="r">Hoa hồng</th><th class="r">Cần trả hoàn</th><th>Trạng thái</th></tr></thead><tbody>
+      <th>Khách hàng</th><th>Tham gia</th><th>Đăng nhập gần nhất</th><th class="r">Link</th><th class="r">Đơn</th><th class="r">Hoa hồng</th><th class="r">Còn phải trả</th><th>Trạng thái</th></tr></thead><tbody>
       ${customers.map((c) => `<tr class="click" data-open="${esc(c.phone)}" tabindex="0">
         <td><div class="who"><span class="av">${initials(c.phone)}</span><div><div class="t1">${phoneVN(c.phone)}</div><div class="t2">${esc(c.email || 'Chưa có email')}</div></div></div></td>
         <td>${dateVN(c.createdAt)}</td><td><div>${ago(c.lastLoginAt)}</div>${c.lastIp ? `<div class="t2 clip" title="${esc(c.lastDevice)}">${esc(c.lastIp)}${c.lastLoc ? ' · ' + esc(c.lastLoc) : ''}</div>` : ''}</td>
@@ -530,8 +532,8 @@ function renderDrawer(tab = 'orders') {
     <div class="d-body">
       <div class="mini-stats">
         <div><span>Hoa hồng</span><b>${money(c.commission)}</b></div>
-        <div><span>Đã hoàn</span><b>${money(c.paid)}</b></div>
-        <div><span>Cần trả hoàn</span><b>${money(c.owed)}</b></div>
+        <div><span>Đã chuyển</span><b>${money(c.paid)}</b></div>
+        <div><span>Còn phải trả</span><b>${money(c.owed)}</b></div>
       </div>
       <section class="d-sec"><h4>Thông tin</h4>
         <dl class="info">
@@ -543,7 +545,7 @@ function renderDrawer(tab = 'orders') {
           <div><dt>Thiết bị</dt><dd>${devices.length ? devices.map((d) => esc(d.name)).join(', ') : 'Không có'}</dd></div>
         </dl>
       </section>
-      <section class="d-sec"><h4>Thông tin thanh toán</h4>
+      <section class="d-sec"><h4>Tài khoản nhận tiền hoàn</h4>
         ${c.bankInfo ? `${bankBlock(c.bankInfo)}<div class="t2 bank-upd">Khách cập nhật ${timeVN(c.bankInfo.updatedAt)}</div>`
           : '<div class="bank-empty">Khách chưa khai thông tin nhận tiền. Khách tự bổ sung ở <b>Tài khoản → Thông tin thanh toán</b>; hoặc ghi tạm vào Ghi chú nội bộ.</div>'}
       </section>
@@ -553,7 +555,7 @@ function renderDrawer(tab = 'orders') {
       </section>
       <section class="d-sec"><h4>Thao tác</h4>
         <div class="d-actions">
-          ${c.owed ? `<button class="btn primary sm" type="button" data-act="pay">Ghi nhận trả hoàn (còn ${money(c.owed)})</button>` : ''}
+          ${c.owed ? `<button class="btn primary sm" type="button" data-act="pay">Thanh toán (còn ${money(c.owed)})</button>` : ''}
           <button class="btn ghost sm" type="button" data-act="logout" ${c.devices ? '' : 'disabled'}>Đăng xuất mọi thiết bị</button>
           <button class="btn ghost sm" type="button" data-act="password">Đặt mật khẩu tạm</button>
           <button class="btn ${c.disabled ? 'ghost' : 'danger-ghost'} sm" type="button" data-act="${c.disabled ? 'unlock' : 'lock'}">${c.disabled ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}</button>
@@ -564,12 +566,12 @@ function renderDrawer(tab = 'orders') {
         <div class="tabs" role="tablist">
           <button type="button" role="tab" data-tab="orders" aria-selected="${tab === 'orders'}">Đơn hàng (${ods.length})</button>
           <button type="button" role="tab" data-tab="links" aria-selected="${tab === 'links'}">Link đã tạo (${int(linksTotal)})</button>
-          <button type="button" role="tab" data-tab="payments" aria-selected="${tab === 'payments'}">Chi trả (${pays.filter((x) => !x.voidedAt).length})</button>
+          <button type="button" role="tab" data-tab="payments" aria-selected="${tab === 'payments'}">Đã chuyển (${pays.filter((x) => !x.voidedAt).length})</button>
           <button type="button" role="tab" data-tab="access" aria-selected="${tab === 'access'}">Truy cập (${access.length})</button>
         </div>
         ${tab === 'access' ? accessList(access) : tab === 'payments' ? paymentList(pays) : tab === 'orders'
           ? (ods.length ? `<ul class="list">${ods.map((o) => `<li><div class="grow"><div class="t1 clip">${esc(o.name || '#' + o.orderId)}</div><div class="t2">${dateVN(o.purchaseTime)} · #${esc(o.orderId)} · hoa hồng ${money(o.commission)}</div></div>
-              <div style="text-align:right"><div class="amount">${o.status === 'cancelled' ? '–' : money(o.cashback)}</div>${STATUS_PILL[o.status]}${PAYOUT_PILL[o.payout] || ''}</div></li>`).join('')}</ul>`
+              <div class="ta-r"><div class="amount">${o.status === 'cancelled' ? '–' : money(o.cashback)}</div>${STATUS_PILL[o.status]}${PAYOUT_PILL[o.payout] || ''}</div></li>`).join('')}</ul>`
             : '<div class="empty"><p>Chưa có đơn nào từ khách này.</p></div>')
           : (links.length ? `<ul class="list">${links.map((l) => `<li><div class="grow"><div class="t1 clip">${esc(l.name || l.productLink)}</div><div class="t2">${timeVN(l.createdAt)} · ${l.price ? money(l.price) : ''} · <a href="${esc(l.shortLink)}" target="_blank" rel="noopener noreferrer">${esc(l.shortLink)}</a></div></div>
               <span class="amount">${l.cashback ? 'Hoàn ~' + money(l.cashback) : ''}</span></li>`).join('')}</ul>${linksTotal > links.length ? `<div class="more">Hiện 50/${int(linksTotal)} link mới nhất</div>` : ''}`
@@ -621,10 +623,6 @@ $('#drawer').addEventListener('click', async (e) => {
 // Danh mục phương thức chung với trang khách (server gửi kèm trong /refunds)
 let refundData = null, ledger = null, refundTab = 'owed', refundFilter = 'ready', METHODS = [{ key: 'bank', label: 'Ngân hàng', supported: true }, { key: 'momo', label: 'Ví MoMo', supported: true }];
 // Nút Thanh toán: bấm được khi khách đủ điều kiện chi trả (đạt mức tối thiểu), còn lại mờ đi
-function payButton(ready, attrs, min) {
-  return ready ? `<button class="btn primary sm pay-btn" type="button" ${attrs}>Thanh toán</button>`
-    : `<span class="pay-off" title="Chưa đủ mức chi trả tối thiểu ${money(min)}"><button class="btn ghost sm pay-btn" type="button" disabled>Thanh toán</button></span>`;
-}
 function setRefundBadge(n) { const b = $('#refundBadge'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }
 
 async function loadRefunds() {
@@ -693,7 +691,7 @@ function renderRefundList() {
 function renderLedger() {
   const items = ledger.items;
   if (!items.length) {
-    $('#refundTable').innerHTML = `<div class="empty"><div class="ico"><i data-i="receipt"></i></div><b>Chưa có lần chi trả nào</b><p>Mỗi lần bạn ghi nhận đã chuyển tiền cho khách sẽ được lưu ở đây.</p></div>`;
+    $('#refundTable').innerHTML = `<div class="empty"><div class="ico"><i data-i="receipt"></i></div><b>Chưa chuyển tiền hoàn lần nào</b><p>Mỗi lần bạn ghi nhận đã chuyển tiền cho khách sẽ được lưu ở đây.</p></div>`;
     return hydrate($('#refundTable'));
   }
   $('#refundTable').innerHTML = `<div class="table-wrap"><table class="refund-table"><thead><tr>
@@ -747,13 +745,13 @@ $('#refundTable').addEventListener('click', async (e) => {
 $('#refundCsv').addEventListener('click', () => {
   let head, rows, name;
   if (refundTab === 'ledger') {
-    head = ['Ngay chuyen', 'So dien thoai', 'So tien', 'Hinh thuc', 'Ma giao dich', 'Ghi chu', 'Ghi nhan luc', 'Trang thai'];
-    rows = ledger.items.map((x) => [dateVN(x.paidAt), phoneVN(x.phone).replace(/\s/g, ''), x.amount, x.methodLabel, x.ref, x.note, timeVN(x.createdAt), x.voidedAt ? 'Da huy' : 'Hop le']);
-    name = 'so-chi-tra';
+    head = ['Ngày chuyển', 'Số điện thoại', 'Số tiền', 'Hình thức', 'Mã giao dịch', 'Ghi chú', 'Ghi nhận lúc', 'Trạng thái'];
+    rows = ledger.items.map((x) => [dateVN(x.paidAt), phoneVN(x.phone).replace(/\s/g, ''), x.amount, x.methodLabel, x.ref, x.note, timeVN(x.createdAt), x.voidedAt ? 'Đã hủy ghi nhận' : 'Hợp lệ']);
+    name = 'lich-su-da-chuyen';
   } else {
-    head = ['So dien thoai', 'Email', 'Hinh thuc', 'Ngan hang', 'So tai khoan', 'Chu tai khoan', 'Ghi chu noi bo', 'Hoan da duyet', 'Da tra', 'Con phai tra', 'Trang thai', 'Cho tu'];
-    const L = { unpaid: 'Chua tra', partial: 'Tra mot phan', paid: 'Da tra du', over: 'Tra du', none: '' };
-    rows = refundData.items.map((c) => [phoneVN(c.phone).replace(/\s/g, ''), c.email, c.bankInfo?.methodLabel || '', c.bankInfo?.bank || '', c.bankInfo?.account ? '\t' + c.bankInfo.account : '', c.bankInfo?.holder || '', c.note, c.earned, c.paid, c.owed, L[c.state], c.since ? dateVN(c.since) : '']);
+    head = ['Số điện thoại', 'Email', 'Hình thức', 'Ngân hàng', 'Số tài khoản', 'Chủ tài khoản', 'Ghi chú nội bộ', 'Tổng tiền hoàn', 'Đã chuyển', 'Còn phải trả', 'Việc cần làm', 'Chờ trả từ'];
+    const todo = (c) => (!c.owed ? (c.credit ? 'Trả dư ' + c.credit : 'Đã trả đủ') : c.ready ? 'Cần trả ngay' : 'Chưa đủ mức');
+    rows = refundData.items.map((c) => [phoneVN(c.phone).replace(/\s/g, ''), c.email, c.bankInfo?.methodLabel || '', c.bankInfo?.bank || '', c.bankInfo?.account ? '\t' + c.bankInfo.account : '', c.bankInfo?.holder || '', c.note, c.earned, c.paid, c.owed, todo(c), c.owed && c.since ? dateVN(c.since) : '']);
     name = 'hoan-tra';
   }
   const csv = '﻿' + [head, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
@@ -922,7 +920,7 @@ function updateExample() {
   const pct = Number(field('cashbackShare').value) || 0;
   const cb = Math.floor((30000 * pct) / 100 / 100) * 100;
   $('#cbExample').innerHTML = `Ví dụ: sản phẩm <b>300.000₫</b>, hoa hồng 10% = <b>30.000₫</b> → khách được hoàn <b>${money(cb)}</b>, bạn giữ <b>${money(30000 - cb)}</b>.
-    Khách cần tích lũy đủ <b>${money(Number(field('minPayout').value) || 0)}</b> (đơn đã hoàn thành) mới vào danh sách chi trả.`;
+    Khách cần tích lũy đủ <b>${money(Number(field('minPayout').value) || 0)}</b> (đơn đã hoàn thành) mới vào nhóm "Cần trả ngay" ở Quản lý hoàn trả.`;
 }
 ['cashbackShare', 'minPayout'].forEach((n) => field(n).addEventListener('input', updateExample));
 field('announcement').addEventListener('input', (e) => { $('#annCount').textContent = e.target.value.length; });
