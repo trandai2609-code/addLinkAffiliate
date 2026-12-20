@@ -11,7 +11,12 @@ LinkDeal giúp bạn **mua hàng Shopee rẻ hơn**: tìm sản phẩm, tạo li
 - Nhập sai mật khẩu 5 lần liên tiếp thì phải đợi 15 phút.
 
 ### Quên mật khẩu
-Bấm **Quên mật khẩu?**, nhập số điện thoại hoặc email. Link đặt lại mật khẩu được gửi vào email, có hiệu lực 30 phút và dùng được 1 lần. Nếu tài khoản không có email, hãy liên hệ quản trị viên để được cấp mật khẩu tạm.
+1. Ở màn đăng nhập, bấm **Quên mật khẩu?**.
+2. Nhập **email** bạn đã khai trong tài khoản rồi bấm **Gửi link đặt lại**.
+3. Mở email "LinkDeal – Đặt lại mật khẩu" (xem cả thư mục Spam), bấm **Đặt mật khẩu mới**.
+4. Nhập mật khẩu mới (ít nhất 8 ký tự) và **nhập lại** để xác nhận, bấm **Đặt mật khẩu & đăng nhập**. Bạn được đăng nhập luôn; các thiết bị khác đang dùng mật khẩu cũ bị đăng xuất.
+
+Link có hiệu lực 30 phút và chỉ dùng được 1 lần; xin link mới thì link cũ hết hiệu lực. Mỗi giờ xin được tối đa 3 lần. Vì lý do bảo mật, màn hình luôn báo "đã gửi" dù email có thuộc tài khoản nào hay không. Không nhận được thư thì kiểm tra lại email đã khai ở **Tài khoản**; tài khoản chưa có email thì liên hệ quản trị viên để được cấp mật khẩu tạm.
 
 ## Tìm sản phẩm và tạo link mua hàng
 

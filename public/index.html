@@ -44,9 +44,9 @@
 
         <!-- Quên mật khẩu -->
         <form id="forgotForm" hidden novalidate>
-          <label class="field">Số điện thoại hoặc email đã đăng ký
+          <label class="field">Email của tài khoản
             <span class="input-icon"><i data-icon="mail"></i>
-              <input id="forgotId" autocomplete="username" placeholder="0912 345 678 hoặc ban@gmail.com" required />
+              <input id="forgotId" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="ban@gmail.com" required />
             </span>
           </label>
           <p id="forgotMsg" class="msg" hidden></p>

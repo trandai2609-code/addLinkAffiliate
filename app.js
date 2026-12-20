@@ -138,7 +138,7 @@ const server = security.createServer(async (req, res) => {
       }
 
       if (req.method === 'POST' && p === '/api/auth/forgot') {
-        const { identifier } = await readJson(req);
+        const { email } = await readJson(req);
         // Link trong email phải dùng địa chỉ cấu hình sẵn (APP_URL), không tin Host do trình duyệt gửi
         let base = settings.get('appUrl');
         if (!base) {
@@ -149,7 +149,7 @@ const server = security.createServer(async (req, res) => {
         // người khác chỉ nhận câu trả lời chung, link nằm trong cửa sổ chạy server
         const fromThisMachine = /^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/.test(req.socket.remoteAddress || '')
           && !req.headers['x-forwarded-for'] && !req.headers['x-forwarded-host'] && !req.headers['cf-connecting-ip'];
-        return json(res, 200, await auth.requestReset(identifier, base.replace(/\/+$/, ''), mail.sendMail, { showDevLink: fromThisMachine }));
+        return json(res, 200, await auth.requestReset(email, base.replace(/\/+$/, ''), mail.sendMail, { showDevLink: fromThisMachine }));
       }
 
       if (req.method === 'POST' && p === '/api/auth/reset-check') {

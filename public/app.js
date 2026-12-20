@@ -137,7 +137,7 @@ let resetToken = null;
 const AUTH_TEXT = {
   login: ['Chào mừng trở lại 👋', 'Đăng nhập để mua sắm và nhận tiền hoàn.'],
   register: ['Tạo tài khoản miễn phí ✨', 'Chỉ mất 30 giây để bắt đầu.'],
-  forgot: ['Quên mật khẩu? 🔑', 'Nhập số điện thoại hoặc email đã đăng ký. Chúng tôi sẽ gửi link đặt lại mật khẩu tới email của bạn.'],
+  forgot: ['Quên mật khẩu? 🔑', 'Nhập email bạn đã khai trong tài khoản. Chúng tôi sẽ gửi tới email đó một link để đặt mật khẩu mới.'],
   reset: ['Đặt mật khẩu mới 🔒', 'Chọn mật khẩu mới cho tài khoản của bạn.'],
 };
 function setAuthMode(mode) {
@@ -159,7 +159,7 @@ function setAuthMode(mode) {
 $$('.tabs [data-mode]').forEach((b) => b.addEventListener('click', () => setAuthMode(b.dataset.mode)));
 $('#forgotLink').addEventListener('click', (e) => {
   e.preventDefault();
-  $('#forgotId').value = $('#phone').value;
+  $('#forgotId').value = '';
   setAuthMode('forgot');
   $('#forgotId').focus();
 });
@@ -215,11 +215,13 @@ $('#phoneForm').addEventListener('submit', async (e) => {
 $('#forgotForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const el = $('#forgotMsg');
-  if (!$('#forgotId').value.trim()) return showMsg(el, 'Vui lòng nhập số điện thoại hoặc email.', true);
+  const email = $('#forgotId').value.trim();
+  if (!email) return showMsg(el, 'Vui lòng nhập email.', true);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showMsg(el, 'Email chưa đúng, ví dụ: ban@gmail.com.', true);
   const btn = $('#forgotBtn');
   busy(btn, true, 'Đang gửi…');
   try {
-    const r = await api('/api/auth/forgot', { body: { identifier: $('#forgotId').value } });
+    const r = await api('/api/auth/forgot', { body: { email } });
     showMsg(el, esc(r.message) + (r.devLink
       ? `<br><br><b>Chế độ thử:</b> email chưa gửi thật. <a href="${esc(r.devLink)}">Bấm vào đây để mở link đặt lại</a>.`
       : ''), false);

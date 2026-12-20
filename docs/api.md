@@ -13,7 +13,7 @@ Giới hạn: 120 request / phút / IP (`429` khi vượt).
 | POST | `/api/auth/register` | `{ phone, password, email }` → tạo tài khoản + đăng nhập (đặt cookie `sid`). `403` khi tạm ngừng đăng ký |
 | POST | `/api/auth/login` | `{ phone, password }` → đăng nhập. `403` tài khoản bị khóa |
 | POST | `/api/auth/logout` | Đăng xuất thiết bị hiện tại |
-| POST | `/api/auth/forgot` | `{ identifier }` (số điện thoại hoặc email) → gửi link đặt lại. Luôn trả lời giống nhau |
+| POST | `/api/auth/forgot` | `{ email }` → gửi link đặt lại tới email nếu email thuộc một tài khoản. Email sai dạng → 400; còn lại luôn trả lời giống nhau |
 | POST | `/api/auth/reset-check` | `{ token }` → kiểm tra token đặt lại còn hiệu lực |
 | POST | `/api/auth/reset` | `{ token, password }` → đặt mật khẩu mới + đăng nhập |
 

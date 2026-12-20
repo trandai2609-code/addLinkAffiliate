@@ -90,7 +90,7 @@ Thiết kế này phù hợp với **một tiến trình server** (vài chục n
 | Khóa bí mật (Shopee Secret, Resend key) | Mã hoá trong DB, không bao giờ trả về trình duyệt, chỉ hiện 4 ký tự cuối |
 | Trang quản trị | Đường dẫn riêng, CSP chặt (`default-src 'self'`), `X-Frame-Options: DENY`, `noindex` |
 | % hoa hồng | Server bỏ `commissionRate` khỏi mọi dữ liệu gửi cho khách; tiền hoàn do server tính, không tin số trình duyệt gửi |
-| Quên mật khẩu | Token 30 phút, dùng 1 lần, tối đa 3 yêu cầu/giờ, câu trả lời giống nhau dù tài khoản có tồn tại hay không |
+| Quên mật khẩu | Chỉ nhận email. Token 32 byte ngẫu nhiên, DB chỉ lưu hash SHA-256 (ở hồ sơ khách, nên server khởi động lại link vẫn dùng được). 30 phút, dùng 1 lần, chỉ link mới nhất có hiệu lực, tối đa 3 yêu cầu/giờ. Đổi mật khẩu hoặc đổi email thì link đang chờ hết hiệu lực. Câu trả lời giống nhau dù email có thuộc tài khoản nào hay không |
 | SQL injection | Mọi truy vấn dùng tham số (`$1, $2…`) |
 | IP thật của khách | Chỉ đọc `X-Forwarded-For` khi `TRUST_PROXY=1` (chống giả IP). Vị trí tra qua ipwho.is, lưu đệm 1 ngày, tắt được ở Cài đặt; chỉ lưu 10 bản ghi/khách |
 | Dữ liệu nhạy cảm | `.env` và `data/` nằm trong `.gitignore`; PostgreSQL chỉ mở cổng cho `127.0.0.1` |
