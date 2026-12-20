@@ -29,7 +29,7 @@ npm start                     # http://localhost:3000  ·  quản trị: http://
 - Giao diện điện thoại, chế độ tối, cài như ứng dụng (PWA).
 
 **Chủ web (trang quản trị)**
-- **Doanh thu**: nhập báo cáo đơn hàng Shopee (CSV), hoa hồng / lợi nhuận / tiền hoàn theo khoảng thời gian, biểu đồ theo ngày, khách mang lại nhiều hoa hồng.
-- **Quản lý hoàn trả**: khách còn phải trả (chưa trả / trả một phần), ghi nhận chuyển tiền đủ hoặc một phần, ghi bù lần đã chuyển trước đây (chọn ngày), sổ chi trả có hủy dòng ghi nhầm, xuất CSV.
+- **Doanh thu**: tự đồng bộ đơn hàng từ Shopee Open API mỗi giờ (hoặc nhập báo cáo CSV), hoa hồng / lợi nhuận / tiền hoàn theo khoảng thời gian, biểu đồ theo ngày, khách mang lại nhiều hoa hồng.
+- **Quản lý hoàn trả**: khách còn phải trả (chưa trả / trả một phần), ghi nhận chuyển tiền đủ hoặc một phần, ghi bù lần đã chuyển trước đây (chọn ngày), sổ chi trả có hủy dòng ghi nhầm, xuất CSV, mã VietQR, email báo khách khi được trả tiền.
 - **Khách hàng**: tìm kiếm, lọc, sắp xếp, xuất CSV; chi tiết từng khách (đơn, link, thiết bị, ghi chú); khóa/mở khóa, đăng xuất mọi thiết bị, đặt mật khẩu tạm, xóa tài khoản.
-- **Cài đặt**: Shopee API key, tỉ lệ hoàn tiền, mức chi trả tối thiểu, email Resend, cho phép đăng ký, số thiết bị tối đa, thông báo cho người dùng. Lưu trong PostgreSQL, áp dụng ngay.
+- **Cài đặt**: Shopee API key, tỉ lệ hoàn tiền, mức chi trả tối thiểu, email Resend, cho phép đăng ký, số thiết bị tối đa, thông báo cho người dùng, sao lưu tự động mỗi ngày (tải về được), xác thực 2 bước cho quản trị. Lưu trong PostgreSQL, áp dụng ngay.

@@ -18,15 +18,20 @@
       <label class="field" id="codeRow" hidden><span>Mã thiết lập</span>
         <input id="setupCode" maxlength="32" autocapitalize="characters" spellcheck="false" placeholder="Mã thiết lập quản trị" />
       </label>
-      <label class="field"><span>Mật khẩu quản trị</span>
+      <label class="field" id="gatePwRow"><span>Mật khẩu quản trị</span>
         <span class="pw"><input id="gatePw" type="password" autocomplete="current-password" maxlength="100" /><button type="button" class="eye" data-eye="gatePw" aria-label="Hiện mật khẩu"><i data-i="eye"></i></button></span>
       </label>
       <label class="field" id="gatePw2Row" hidden><span>Nhập lại mật khẩu</span>
         <input id="gatePw2" type="password" autocomplete="new-password" maxlength="100" />
       </label>
+      <label class="field" id="gateCodeRow" hidden><span>Mã xác thực</span>
+        <input id="gateCode" inputmode="numeric" autocomplete="one-time-code" maxlength="12" spellcheck="false" placeholder="6 số trong app xác thực" class="code-in" />
+        <small>Mất điện thoại? Nhập một <b>mã dự phòng</b> (dạng ABCD-EFGH) đã lưu khi bật xác thực 2 bước.</small>
+      </label>
       <p id="gateMsg" class="msg" role="alert"></p>
       <button id="gateBtn" class="btn primary block lg" type="submit">Đăng nhập</button>
-      <p class="hint"><a href="/">← Về trang mua sắm</a></p>
+      <p class="hint" id="gateBackRow" hidden><a href="#" id="gateBack">← Nhập lại mật khẩu</a></p>
+      <p class="hint" id="gateHomeRow"><a href="/">← Về trang mua sắm</a></p>
     </form>
   </main>
 
@@ -60,10 +65,12 @@
                 <button type="button" id="demoClear">Xóa toàn bộ đơn mẫu</button>
               </div>
             </div>
-            <label class="btn primary" for="csvFile"><i data-i="upload"></i>Nhập báo cáo Shopee</label>
+            <label class="btn ghost" for="csvFile" id="csvBtn"><i data-i="upload"></i>Nhập file CSV</label>
             <input type="file" id="csvFile" accept=".csv,text/csv" hidden />
+            <button class="btn primary" type="button" id="syncBtn"><i data-i="refresh"></i>Đồng bộ Shopee</button>
           </div>
         </header>
+        <p class="sync-line" id="syncLine" role="status"></p>
 
         <div class="toolbar">
           <div class="seg" role="radiogroup" aria-label="Khoảng thời gian" id="rangeSeg">
@@ -186,6 +193,7 @@
             <a href="#settings/shopee" data-sub="shopee">Shopee API</a>
             <a href="#settings/cashback" data-sub="cashback">Hoàn tiền</a>
             <a href="#settings/mail" data-sub="mail">Email</a>
+            <a href="#settings/backup" data-sub="backup">Sao lưu</a>
             <a href="#settings/security" data-sub="security">Bảo mật</a>
           </nav>
           <div class="settings-body">
@@ -213,7 +221,7 @@
             </form>
 
             <!-- Shopee -->
-            <form class="card" data-sub="shopee" data-fields="shopeeAppId,shopeeSecret,shopeeEndpoint,useMock" autocomplete="off" novalidate>
+            <form class="card" data-sub="shopee" data-fields="shopeeAppId,shopeeSecret,shopeeEndpoint,useMock,syncEnabled,syncEvery" autocomplete="off" novalidate>
               <div class="card-title">
                 <div><h2>Shopee Affiliate Open API</h2><p class="sub">Lấy App ID và Secret tại affiliate.shopee.vn → Open API.</p></div>
                 <span class="chip" id="shopeeChip">–</span>
@@ -232,6 +240,14 @@
               <label class="switch-row">
                 <span><b>Dùng dữ liệu giả</b><small>Bật để thử giao diện, kể cả khi đã có key.</small></span>
                 <input type="checkbox" name="useMock" class="toggle" />
+              </label>
+              <label class="switch-row">
+                <span><b>Tự đồng bộ đơn hàng từ Shopee</b><small>Lấy đơn của 60 ngày gần nhất qua API, cập nhật trạng thái đơn và tiền hoàn của khách. Không cần tải file CSV nữa. Chỉ chạy khi có key và tắt dữ liệu giả.</small></span>
+                <input type="checkbox" name="syncEnabled" class="toggle" />
+              </label>
+              <label class="field"><span>Đồng bộ mỗi (phút)</span>
+                <input name="syncEvery" type="number" min="15" max="1440" step="5" inputmode="numeric" class="w-sm" />
+                <small>Từ 15 đến 1440 phút (1 ngày). Mặc định 60.</small>
               </label>
               <p class="msg" data-msg role="status"></p>
               <div class="actions">
@@ -257,9 +273,9 @@
             </form>
 
             <!-- Email -->
-            <form class="card" data-sub="mail" data-fields="resendApiKey,mailFrom,appUrl" autocomplete="off" novalidate>
+            <form class="card" data-sub="mail" data-fields="resendApiKey,mailFrom,appUrl,notifyPayout" autocomplete="off" novalidate>
               <div class="card-title">
-                <div><h2>Email đặt lại mật khẩu</h2><p class="sub">Gửi qua Resend (resend.com). Chưa nhập = chế độ thử, link hiện trên màn hình.</p></div>
+                <div><h2>Email</h2><p class="sub">Link đặt lại mật khẩu và thư báo khách khi được trả tiền. Gửi qua Resend (resend.com); chưa nhập = chế độ thử, thư in ra cửa sổ chạy server.</p></div>
                 <span class="chip" id="mailChip">–</span>
               </div>
               <label class="field"><span>Resend API key</span>
@@ -272,9 +288,37 @@
               <label class="field"><span>Địa chỉ web (dùng trong link email)</span>
                 <input name="appUrl" type="url" spellcheck="false" placeholder="https://ten-mien-cua-ban.vn" />
               </label>
+              <label class="switch-row">
+                <span><b>Email báo khách khi được trả tiền hoàn</b><small>Ghi nhận "Đã chuyển" xong, khách có email nhận thư: số tiền, ngày chuyển, tài khoản nhận (che bớt số), mã giao dịch và số còn chờ. Có thể bỏ chọn từng lần trong hộp Thanh toán.</small></span>
+                <input type="checkbox" name="notifyPayout" class="toggle" />
+              </label>
               <p class="msg" data-msg role="status"></p>
               <div class="actions"><button class="btn primary" type="submit">Lưu email</button></div>
             </form>
+
+            <!-- Sao lưu -->
+            <form class="card" data-sub="backup" data-fields="backupEnabled,backupHour,backupKeep" novalidate>
+              <div class="card-title"><div><h2>Sao lưu tự động</h2><p class="sub">Mỗi ngày chụp lại toàn bộ dữ liệu (khách, đơn, lịch sử chi trả, cài đặt) vào thư mục sao lưu trên máy chủ.</p></div></div>
+              <label class="switch-row">
+                <span><b>Sao lưu mỗi ngày</b><small>Chạy một lần mỗi ngày, sau giờ đã chọn (giờ Việt Nam). Máy tắt lúc đó thì sao lưu ngay khi bật lại.</small></span>
+                <input type="checkbox" name="backupEnabled" class="toggle" />
+              </label>
+              <div class="row-2">
+                <label class="field"><span>Sao lưu sau (giờ)</span><input name="backupHour" type="number" min="0" max="23" step="1" inputmode="numeric" /><small>0–23. Mặc định 3 giờ sáng.</small></label>
+                <label class="field"><span>Giữ lại (bản mới nhất)</span><input name="backupKeep" type="number" min="1" max="90" step="1" inputmode="numeric" /><small>Bản cũ hơn tự xóa. Mặc định 14.</small></label>
+              </div>
+              <p class="msg" data-msg role="status"></p>
+              <div class="actions"><button class="btn primary" type="submit">Lưu cài đặt sao lưu</button></div>
+            </form>
+            <section class="card" data-sub="backup">
+              <div class="card-title">
+                <div><h2>Các bản sao lưu</h2><p class="sub" id="backupSub"></p></div>
+                <button class="btn ghost" type="button" id="backupNow"><i data-i="download"></i>Sao lưu ngay</button>
+              </div>
+              <p class="qr-note warn" id="backupErr" hidden></p>
+              <div id="backupList"></div>
+              <p class="hint-line">Bản sao lưu nằm cùng ổ đĩa với máy chủ: hãy tải về và cất thêm một nơi khác (ổ ngoài, Google Drive), kèm file <b>.env</b>. Thiếu .env (khóa <code>DATA_ENCRYPTION_KEY</code>) thì không đọc được số tài khoản của khách trong bản sao lưu. Cách khôi phục: xem docs/cai-dat.md.</p>
+            </section>
 
             <!-- Bảo mật -->
             <form class="card" data-sub="security" id="pwForm" autocomplete="off" novalidate>
@@ -286,6 +330,14 @@
               <p class="msg" data-msg role="status"></p>
               <div class="actions"><button class="btn primary" type="submit">Đổi mật khẩu</button></div>
             </form>
+            <!-- Xác thực 2 bước -->
+            <section class="card" data-sub="security" id="tfaCard">
+              <div class="card-title">
+                <div><h2>Xác thực 2 bước</h2><p class="sub">Đăng nhập cần thêm mã 6 số trong app trên điện thoại. Lộ mật khẩu cũng không vào được trang quản trị.</p></div>
+                <span class="chip" id="tfaChip">–</span>
+              </div>
+              <div id="tfaBody"></div>
+            </section>
             <p class="foot" id="updatedAt"></p>
           </div>
         </div>
@@ -328,6 +380,7 @@
       <label class="field"><span>Mã giao dịch <em class="opt">(không bắt buộc)</em></span><input id="payRef" maxlength="100" autocomplete="off" placeholder="Ví dụ: FT24350123456" /></label>
       <label class="field"><span>Ghi chú <em class="opt">(không bắt buộc)</em></span><input id="payNote" maxlength="300" autocomplete="off" /></label>
       <p class="pay-after" id="payAfter"></p>
+      <label class="check-row" id="payNotifyRow"><input type="checkbox" id="payNotify" /><span id="payNotifyText">Gửi email báo cho khách</span></label>
       <p class="msg" id="payMsg" role="alert"></p>
       <div class="actions">
         <button class="btn ghost" type="button" id="payCancel">Hủy</button>

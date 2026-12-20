@@ -12,7 +12,8 @@
     "db:up": "docker compose up -d db",
     "db:down": "docker compose stop db",
     "db:psql": "docker compose exec db psql -U linkdeal linkdeal",
-    "reset-password": "node scripts/reset-password.js"
+    "reset-password": "node scripts/reset-password.js",
+    "admin:2fa-off": "node scripts/admin-2fa-off.js"
   },
   "engines": {
     "node": ">=18"

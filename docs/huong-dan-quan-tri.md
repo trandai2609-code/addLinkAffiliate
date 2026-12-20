@@ -16,7 +16,7 @@ http://<địa-chỉ-server>:3000/admin
    - Nếu không, server tự tạo mã 8 ký tự và in ra cửa sổ chạy server (đổi mỗi lần khởi động).
 3. Đặt **mật khẩu quản trị** (ít nhất 8 ký tự), nhập lại, bấm **Tạo mật khẩu & vào trang quản trị**.
 
-Từ lần sau chỉ cần mật khẩu. Mã thiết lập hết tác dụng khi đã có mật khẩu; bạn nên xóa `ADMIN_SETUP_CODE` khỏi `.env`.
+Từ lần sau chỉ cần mật khẩu (và mã 6 số nếu đã bật xác thực 2 bước, xem mục 5 → Bảo mật). Mã thiết lập hết tác dụng khi đã có mật khẩu; bạn nên xóa `ADMIN_SETUP_CODE` khỏi `.env`.
 
 > **Quên mật khẩu quản trị**: dừng server, xóa tài khoản quản trị trong PostgreSQL
 > (`DELETE FROM admin_account; DELETE FROM admin_sessions;` trong psql, xem [cai-dat.md](cai-dat.md#xem-dữ-liệu-trực-tiếp))
@@ -43,13 +43,24 @@ Chọn khoảng thời gian: **7 ngày, 30 ngày, Tháng này, Tháng trước, 
 
 **Biểu đồ "Hoa hồng theo ngày"**: mỗi cột là một ngày, phần dưới (xanh) là lợi nhuận, phần trên (cam) là tiền hoàn cho khách. Rê chuột lên cột để xem số chính xác; bấm **Xem dạng bảng** để xem số liệu dạng bảng.
 
-### Nhập báo cáo đơn hàng từ Shopee
+### Tự đồng bộ đơn hàng từ Shopee
 
-Shopee không gửi đơn hàng về LinkDeal tự động, nên bạn nhập file báo cáo định kỳ (ví dụ mỗi tuần):
+Khi đã nhập **App ID + Secret** (Cài đặt → Shopee API) và tắt "Dùng dữ liệu giả", LinkDeal tự lấy đơn qua Shopee Open API (báo cáo `conversionReport`):
+
+- Mặc định **mỗi 60 phút** (đổi ở Cài đặt → Shopee API, 15–1440 phút). Mỗi lần lấy đơn đặt trong **60 ngày gần nhất**, nên đơn cũ cũng được cập nhật trạng thái (chờ duyệt → hoàn thành / hủy).
+- Bấm **Đồng bộ Shopee** ở đầu trang Doanh thu để lấy ngay. Hai lần đồng bộ phải cách nhau ít nhất 1 phút (Shopee yêu cầu giãn cách).
+- Dòng dưới tiêu đề trang cho biết lần đồng bộ cuối: bao nhiêu đơn mới, bao nhiêu cập nhật, bao nhiêu không khớp khách, và lỗi nếu có.
+- Đơn bị Shopee đánh dấu gian lận (`FRAUD`) được tính là **đã hủy** (không hoàn tiền).
+- Đồng bộ và nhập CSV dùng chung mã dòng, nên làm cả hai cũng **không bị trùng**.
+- Tên trường lấy theo tài liệu Open API; khi có key thật, bấm **Đồng bộ Shopee** một lần và xem dòng trạng thái. Nếu Shopee báo lỗi (ví dụ tên trường đổi), lỗi hiện nguyên văn ở đó, và bạn vẫn nhập CSV được như cũ.
+
+### Nhập báo cáo đơn hàng bằng file CSV
+
+Dùng khi chưa có Open API key, hoặc muốn nhập đơn cũ hơn 60 ngày:
 
 1. Vào **affiliate.shopee.vn → Báo cáo → Báo cáo đơn hàng** (Conversion report).
 2. Chọn khoảng thời gian, **tải file CSV**.
-3. Ở trang quản trị bấm **Nhập báo cáo Shopee** và chọn file vừa tải.
+3. Ở trang quản trị bấm **Nhập file CSV** và chọn file vừa tải.
 
 Kết quả hiện ngay: số dòng mới, số dòng cập nhật, số dòng khớp với khách hàng.
 
@@ -183,7 +194,8 @@ Mọi cài đặt lưu trong PostgreSQL và **áp dụng ngay**, không cần kh
 - **App ID** và **Secret** lấy tại affiliate.shopee.vn → Open API (cần được Shopee duyệt).
 - Secret không bao giờ hiện lại trên màn hình, chỉ hiện 4 ký tự cuối. Để trống ô = giữ nguyên; bấm **Xóa** để xóa.
 - **Kiểm tra kết nối**: gọi thử Shopee bằng key **đã lưu** (lưu trước rồi mới kiểm tra).
-- **Dùng dữ liệu giả**: bật để thử giao diện bằng 90 sản phẩm mẫu, kể cả khi đã có key.
+- **Dùng dữ liệu giả**: bật để thử giao diện bằng 90 sản phẩm mẫu, kể cả khi đã có key. Đang bật thì không tự đồng bộ đơn.
+- **Tự đồng bộ đơn hàng từ Shopee** và **Đồng bộ mỗi (phút)**: xem mục 2 → Tự đồng bộ đơn hàng.
 
 ### Hoàn tiền
 - **Tỉ lệ hoàn** (% của hoa hồng, mặc định 50%). Ví dụ: hoa hồng 30.000₫, tỉ lệ 50% → khách được hoàn 15.000₫.
@@ -191,18 +203,39 @@ Mọi cài đặt lưu trong PostgreSQL và **áp dụng ngay**, không cần kh
 - Đổi tỉ lệ chỉ ảnh hưởng **đơn nhập sau đó** và số tiền hoàn hiển thị trên sản phẩm; đơn đã nhập giữ nguyên số tiền hoàn cũ.
 
 ### Email
-Email dùng để gửi link đặt lại mật khẩu khi khách quên.
+Email dùng để gửi link đặt lại mật khẩu khi khách quên, và thư báo khách khi được trả tiền hoàn.
 - Chưa nhập: **chế độ thử**, email không gửi thật; link đặt lại được in ra cửa sổ chạy server. Link chỉ hiện trên màn hình khi bạn mở web **ngay trên máy chạy server** (`localhost`); người truy cập từ máy khác chỉ thấy câu báo chung, không lấy được link. Trước khi mở web cho khách, hãy nhập Resend để khách tự lấy lại mật khẩu được.
 - Gửi thật qua [Resend](https://resend.com) (miễn phí 3.000 email/tháng): nhập **Resend API key**, **Địa chỉ gửi** (thuộc tên miền đã xác minh ở Resend) và **Địa chỉ web** (ví dụ `https://linkdeal.vn`, dùng làm link trong email).
+- **Email báo khách khi được trả tiền hoàn** (mặc định bật): bấm "Đã chuyển · Ghi nhận…" trong hộp Thanh toán xong, khách có email nhận thư "Bạn vừa nhận X₫ tiền hoàn" gồm số tiền, ngày chuyển, tài khoản nhận (chỉ hiện 4 số cuối), mã giao dịch và số tiền còn chờ. Trong hộp Thanh toán có ô **Gửi email báo cho khách** để bỏ chọn từng lần; khách chưa có email thì ô này mờ đi. Gửi lỗi thì lần ghi nhận vẫn được lưu, trang báo đỏ để bạn biết.
+
+### Sao lưu
+LinkDeal tự sao lưu toàn bộ dữ liệu **mỗi ngày một lần** (khách, đơn, lịch sử chi trả, cài đặt):
+- **Sao lưu sau (giờ)**: mặc định 3 giờ sáng (giờ Việt Nam). Máy tắt lúc đó thì sao lưu ngay khi bật lại trong ngày.
+- **Giữ lại**: mặc định 14 bản mới nhất, bản cũ hơn tự xóa.
+- **Sao lưu ngay**: tạo một bản ngay lập tức (nên bấm trước khi làm việc lớn như xóa dữ liệu mẫu, nâng cấp).
+- Danh sách các bản có nút **Tải về**. File nằm trong `data/backups` trên máy chủ (PostgreSQL: file `.dump`; chế độ file: `.json`). Hãy tải về và cất thêm một nơi khác (ổ ngoài, Google Drive) **kèm file `.env`**: thiếu `.env` thì không đọc được số tài khoản của khách trong bản sao lưu.
+- Cách khôi phục: [cai-dat.md → Sao lưu và khôi phục](cai-dat.md#sao-lưu-và-khôi-phục).
 
 ### Bảo mật
-Đổi mật khẩu quản trị. Đổi xong thì các phiên quản trị khác bị đăng xuất.
+**Mật khẩu quản trị**: đổi xong thì các phiên quản trị khác bị đăng xuất.
+
+**Xác thực 2 bước** (nên bật): đăng nhập cần thêm mã 6 số trong app trên điện thoại, nên lộ mật khẩu cũng không vào được trang quản trị.
+1. Cài **Google Authenticator** hoặc **Microsoft Authenticator** trên điện thoại.
+2. Bấm **Bật xác thực 2 bước**, quét mã QR bằng app (hoặc gõ khóa thiết lập hiện dưới mã).
+3. Nhập mã 6 số app đang hiện, bấm **Xác nhận & bật**.
+4. Màn hình hiện **10 mã dự phòng** (dạng `ABCD-EFGH`), **chỉ hiện một lần**: bấm Chép hoặc Tải file .txt và cất nơi an toàn, không lưu chung với mật khẩu.
+
+Từ đó mỗi lần đăng nhập: nhập mật khẩu → nhập mã 6 số. Mất điện thoại thì nhập một mã dự phòng thay cho mã 6 số (mỗi mã dùng 1 lần). Đăng nhập xong vào lại đây bấm **Tạo mã mới** để có bộ mã dự phòng mới (bộ cũ hết hiệu lực), hoặc tắt rồi bật lại với điện thoại mới.
+
+Bật xong, các phiên quản trị khác bị đăng xuất. Tắt cần nhập mật khẩu và mã. Nhập sai mã 5 lần thì phải nhập lại mật khẩu; sai nhiều lần thì IP bị khóa 15 phút như khi sai mật khẩu.
+
+> **Mất cả điện thoại lẫn mã dự phòng**: trên máy chủ, dừng server rồi chạy `npm run admin:2fa-off`. Lệnh tắt xác thực 2 bước (mật khẩu giữ nguyên) và đăng xuất mọi phiên. Lệnh chỉ chạy được trên máy chủ (cần `.env` và quyền vào database), nên người ngoài không dùng được.
 
 ---
 
 ## 6. Quy trình gợi ý hằng tháng
 
-1. **Hằng tuần**: tải báo cáo đơn hàng từ Shopee Affiliate, nhập vào trang quản trị.
+1. **Hằng tuần**: xem dòng "Lần cuối" ở trang Doanh thu để chắc đồng bộ Shopee vẫn chạy (chưa có Open API key thì tải báo cáo CSV từ Shopee Affiliate và nhập vào).
 2. **Sau khi Shopee thanh toán hoa hồng** (thường vào tháng sau khi đơn hoàn thành): mở **Quản lý hoàn trả**, chọn nhóm "Cần trả ngay", xuất CSV làm danh sách chuyển khoản. Chuyển xong thì **ghi nhận** từng khách (ghi cả mã giao dịch). Trả chưa hết thì nhập đúng số đã chuyển, phần còn lại tự nằm lại trong danh sách.
 3. Xem **Khách mang lại nhiều hoa hồng** để chăm sóc khách tốt; dùng **Thông báo cho người dùng** để báo chương trình khuyến mãi.
-4. Sao lưu cơ sở dữ liệu (xem [cai-dat.md](cai-dat.md#sao-lưu-và-khôi-phục)).
+4. **Hằng tháng**: vào Cài đặt → Sao lưu, tải bản mới nhất về cất ở nơi khác cùng file `.env`.

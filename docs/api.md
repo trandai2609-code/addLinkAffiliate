@@ -50,15 +50,20 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 |---|---|---|
 | GET | `/api/admin/status` | `{ configured, loggedIn }` |
 | POST | `/api/admin/setup` | `{ code, password }` → lần đầu: tạo mật khẩu quản trị |
-| POST | `/api/admin/login` | `{ password }` |
+| POST | `/api/admin/login` | `{ password }` → `{ ok }`, hoặc khi đã bật xác thực 2 bước: `{ need2fa: true, ticket }` (chưa cấp phiên; vé sống 5 phút) |
+| POST | `/api/admin/login/2fa` | `{ ticket, code }`: `code` là mã 6 số trong app hoặc một mã dự phòng `ABCD-EFGH` → `{ ok, usedRecovery, recoveryLeft }` + cookie. Sai 5 lần thì vé hết hiệu lực |
+| POST | `/api/admin/2fa/start` | Tạo khóa mới → `{ secret, svg }` (mã QR). Chưa bật cho tới khi gọi `enable` |
+| POST | `/api/admin/2fa/enable` | `{ code }` (mã 6 số đầu tiên) → `{ enabled, recoveryCodes: [10 mã] }`; đăng xuất các phiên quản trị khác |
+| POST | `/api/admin/2fa/recovery` | `{ code }` (mã 6 số) → bộ `recoveryCodes` mới, bộ cũ hết hiệu lực |
+| POST | `/api/admin/2fa/disable` | `{ password, code }` → `{ enabled: false }` |
 | POST | `/api/admin/logout` | |
 | POST | `/api/admin/password` | `{ oldPassword, newPassword }` |
 
 ### Cài đặt
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
-| GET | `/api/admin/settings` | `{ settings, counts }`. Khóa bí mật trả dạng `{ set, hint: "••••abcd" }` |
-| POST | `/api/admin/settings` | Cập nhật một phần. Field: `shopeeAppId`, `shopeeSecret`, `shopeeEndpoint`, `useMock`, `cashbackShare` (0–1), `minPayout`, `allowRegister`, `maxDevices` (1–10), `announcement`, `resendApiKey`, `mailFrom`, `appUrl`. Khóa bí mật để trống = giữ nguyên; xóa bằng `{ clear: ["shopeeSecret"] }` |
+| GET | `/api/admin/settings` | `{ settings, counts, totp: { enabled, enabledAt, recoveryLeft } }`. Khóa bí mật trả dạng `{ set, hint: "••••abcd" }` |
+| POST | `/api/admin/settings` | Cập nhật một phần. Field: `shopeeAppId`, `shopeeSecret`, `shopeeEndpoint`, `useMock`, `cashbackShare` (0–1), `minPayout`, `allowRegister`, `maxDevices` (1–10), `announcement`, `resendApiKey`, `mailFrom`, `appUrl`, `syncEnabled`, `syncEvery` (15–1440 phút), `notifyPayout`, `backupEnabled`, `backupHour` (0–23), `backupKeep` (1–90). Khóa bí mật để trống = giữ nguyên; xóa bằng `{ clear: ["shopeeSecret"] }` |
 | POST | `/api/admin/test-shopee` | Gọi thử Shopee bằng key đã lưu → `{ ok, ms, count, sample }` hoặc `{ ok: false, error }` |
 
 ### Khách hàng
@@ -73,16 +78,24 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
-| GET | `/api/admin/revenue?from=&to=` | `{ totals, series[], top[], unmatched, payouts, demo }` |
+| GET | `/api/admin/revenue?from=&to=` | `{ totals, series[], top[], unmatched, payouts, demo, sync }`; `sync`: `{ available, live, enabled, every, days, last: { lastAt, added, updated, matched, unmatched, lastError?, lastErrorAt? } }` |
+| POST | `/api/admin/orders/sync` | Đồng bộ đơn từ Shopee Open API ngay → `{ sync }`. `429` nếu lần trước cách chưa tới 1 phút; `400` nếu chưa có key; `502` kèm lỗi Shopee |
 | GET | `/api/admin/orders?from=&to=&status=&q=` | `status`: `pending`, `completed`, `cancelled`, `unpaid`. Tối đa 200 dòng mới nhất |
 | POST | `/api/admin/orders/import` | `{ csv: "<nội dung file>" }` (tối đa ~8MB) → `{ rows, orders, added, updated, matched, unmatched, skipped, columns }` |
 | GET | `/api/admin/refunds?q=&filter=` | Quản lý hoàn trả. `filter`: `owed` (mặc định), `ready`, `partial`, `unpaid`, `paid`, `all`. Trả `{ stats, total, items, methods }`; mỗi khách `{ phone, email, note, earned, pending, paid, owed, credit, state, unpaidOrders, since, lastPaidAt, payments, ready }`, `state`: `unpaid`, `partial`, `paid`, `over`, `none` |
 | GET | `/api/admin/payments?phone=&q=` | Sổ chi trả (mới nhất trước, gồm cả dòng đã hủy): `[{ id, phone, amount, paidAt, method, methodLabel, ref, note, createdAt, voidedAt?, voidReason? }]` |
-| POST | `/api/admin/payout` | Ghi nhận chuyển tiền: `{ phone, amount?, paidAt?, method?, ref?, note? }`. Bỏ trống `amount` = trả đủ; `amount` không vượt số còn phải trả; `paidAt` (ms) không ở tương lai; `method`: `bank` hoặc `momo` (danh mục chung `payinfo.CATALOG`; `zalopay`, `shopeepay`, `viettelmoney`, `vietqr`, `vnpayqr` → 400 chưa hỗ trợ). `GET /api/admin/refunds` trả `methods` là danh mục này. Trả `{ payment, amount, owed, paid, full }` |
+| POST | `/api/admin/payout` | Ghi nhận chuyển tiền: `{ phone, amount?, paidAt?, method?, ref?, note? }`. Bỏ trống `amount` = trả đủ; `amount` không vượt số còn phải trả; `paidAt` (ms) không ở tương lai; `method`: `bank` hoặc `momo` (danh mục chung `payinfo.CATALOG`; `zalopay`, `shopeepay`, `viettelmoney`, `vietqr`, `vnpayqr` → 400 chưa hỗ trợ). `GET /api/admin/refunds` trả `methods` là danh mục này. Thêm `notify: false` để không gửi email báo khách. Trả `{ payment, amount, owed, paid, full, notified }`, `notified`: `sent`, `mock` (email chế độ thử), `off`, `no-email`, `failed` (lần ghi nhận vẫn được lưu) |
 | GET | `/api/admin/payqr?phone=&amount=` | Mã VietQR (NAPAS/EMVCo) cho lần chi trả: BIN ngân hàng của khách + số tài khoản + số tiền + nội dung "LinkDeal hoan tien" → `{ ok: true, svg, payload, bank, bin, account, holder, amount, info }`, hoặc `{ ok: false, reason }` khi khách chưa khai / nhận qua ví / ngân hàng không tra được. Tạo tại máy chủ (`lib/vietqr.js`, thư viện `qrcode`), không gọi dịch vụ ngoài |
 | POST | `/api/admin/payout/void` | `{ id, reason? }` → hủy một lần chi trả ghi nhầm (giữ trong sổ) → `{ voided, owed }` |
 | POST | `/api/admin/orders/demo` | Tạo 60 đơn mẫu |
 | POST | `/api/admin/orders/clear-demo` | Xóa đơn mẫu |
+
+### Sao lưu
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/admin/backups` | `{ dir, storage, items: [{ name, size, at }], last, enabled, hour, keep }` |
+| POST | `/api/admin/backups` | Sao lưu ngay → như trên; lỗi → `500` kèm `error` |
+| GET | `/api/admin/backups/file?name=` | Tải một bản (`linkdeal-YYYYMMDD-HHMMSS.dump` hoặc `.json`); tên khác → `404` |
 
 ### Định dạng CSV được hỗ trợ
 Nhận cả tiêu đề tiếng Việt và tiếng Anh của báo cáo Shopee Affiliate, phân cách `,` `;` hoặc tab, có/không BOM. Cột bắt buộc: **mã đơn** (`ID đơn hàng` / `Order ID`) và **hoa hồng** (`Hoa hồng ròng tiếp thị liên kết` / `Net Commission` / `Tổng hoa hồng`…). Cột nên có: `Sub_id1`, `Trạng thái đặt hàng`, `Thời gian đặt hàng`, `Item id`, `Tên Item`, `Giá trị đơn hàng`. Số tiền nhận `1.234.567`, `1,234,567`, `12345.5`; ngày nhận `YYYY-MM-DD HH:mm:ss` hoặc `DD/MM/YYYY HH:mm` (giờ Việt Nam).

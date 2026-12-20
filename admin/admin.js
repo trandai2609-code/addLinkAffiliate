@@ -39,7 +39,9 @@ const ICONS = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
@@ -127,8 +129,25 @@ document.addEventListener('click', (e) => {
 
 /* ===================== Đăng nhập / thiết lập ===================== */
 let setupMode = false;
+let gateTicket = null; // đã đúng mật khẩu, đang chờ mã xác thực 2 bước
+function gateStep2(on) {
+  gateTicket = on || null;
+  $('#gatePwRow').hidden = !!on;
+  $('#gateCodeRow').hidden = !on;
+  $('#gateBackRow').hidden = !on;
+  $('#gateHomeRow').hidden = !!on;
+  $('#gateTitle').textContent = on ? 'Xác thực 2 bước' : 'Đăng nhập quản trị';
+  $('#gateSub').textContent = on ? 'Mở app xác thực (Google Authenticator…) trên điện thoại, nhập mã 6 số của LinkDeal.' : 'Trang riêng dành cho chủ web.';
+  $('#gateBtn').textContent = on ? 'Xác nhận' : 'Đăng nhập';
+  $('#gateCode').value = '';
+  say($('#gateMsg'), '');
+  (on ? $('#gateCode') : $('#gatePw')).focus();
+}
+$('#gateBack').addEventListener('click', (e) => { e.preventDefault(); $('#gatePw').value = ''; gateStep2(false); });
 function showGate(configured) {
   setupMode = !configured;
+  gateTicket = null;
+  $('#gatePwRow').hidden = false; $('#gateCodeRow').hidden = true; $('#gateBackRow').hidden = true; $('#gateHomeRow').hidden = false;
   $('#app').hidden = true;
   $('#gate').hidden = false;
   $('#gateTitle').textContent = setupMode ? 'Thiết lập quản trị' : 'Đăng nhập quản trị';
@@ -145,11 +164,27 @@ function showGate(configured) {
 $('#gateForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const msg = $('#gateMsg');
+  if (gateTicket) {
+    const code = $('#gateCode').value.trim();
+    if (!code) return say(msg, 'Nhập mã 6 số trong app xác thực.');
+    return busy($('#gateBtn'), async () => {
+      try {
+        const r = await api('login/2fa', { ticket: gateTicket, code });
+        $('#gateForm').reset(); gateTicket = null;
+        await openApp();
+        if (r.usedRecovery) toast(`Đã dùng 1 mã dự phòng, còn ${r.recoveryLeft} mã. Vào Cài đặt → Bảo mật để tạo bộ mã mới nếu sắp hết.`, r.recoveryLeft < 3);
+      } catch (err) {
+        if (/nhập lại mật khẩu/i.test(err.message)) { gateStep2(false); }
+        say(msg, err.message);
+      }
+    });
+  }
   const password = $('#gatePw').value;
   if (setupMode && password !== $('#gatePw2').value) return say(msg, 'Hai mật khẩu chưa khớp.');
   busy($('#gateBtn'), async () => {
     try {
-      await api(setupMode ? 'setup' : 'login', setupMode ? { code: $('#setupCode').value, password } : { password });
+      const r = await api(setupMode ? 'setup' : 'login', setupMode ? { code: $('#setupCode').value, password } : { password });
+      if (r.need2fa) return gateStep2(r.ticket);
       $('#gateForm').reset();
       await openApp();
     } catch (err) { say(msg, err.message); }
@@ -171,7 +206,8 @@ function route() {
   $$('[data-nav]').forEach((a) => { if (a.dataset.nav === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.title = { revenue: 'Doanh thu', customers: 'Khách hàng', refunds: 'Quản lý hoàn trả', settings: 'Cài đặt' }[v] + ' – LinkDeal Quản trị';
   if (v === 'settings') {
-    const s = ['general', 'shopee', 'cashback', 'mail', 'security'].includes(sub) ? sub : 'general';
+    const s = ['general', 'shopee', 'cashback', 'mail', 'backup', 'security'].includes(sub) ? sub : 'general';
+    if (s === 'backup') loadBackups();
     $$('.settings-body > .card').forEach((f) => { f.hidden = f.dataset.sub !== s; });
     $$('.subnav a').forEach((a) => a.setAttribute('aria-current', String(a.dataset.sub === s)));
   }
@@ -224,6 +260,7 @@ async function loadRevenue() {
     renderChart(revenue.series);
     renderPayouts(revenue.payouts);
     renderTop(revenue.top, revenue.totals.commission);
+    renderSync(revenue.sync);
     loadOrders();
   } catch (err) { fail(err); }
 }
@@ -341,7 +378,7 @@ $('#payouts').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-pay]');
   if (!b) return;
   const x = revenue.payouts.items.find((i) => i.phone === b.dataset.pay);
-  openPay({ phone: x.phone, owed: x.amount, paid: x.paid || 0, note: '', bankInfo: x.bankInfo });
+  openPay({ phone: x.phone, owed: x.amount, paid: x.paid || 0, note: '', bankInfo: x.bankInfo, email: x.email });
 });
 
 function renderTop(top, totalCommission) {
@@ -591,7 +628,7 @@ $('#drawer').addEventListener('click', async (e) => {
   const body = { phone: c.phone, action: act };
   if (act === 'note') body.note = $('#noteText').value;
   if (act === 'pay') {
-    return openPay({ phone: c.phone, owed: c.owed, paid: c.paid, note: c.note, bankInfo: c.bankInfo });
+    return openPay({ phone: c.phone, owed: c.owed, paid: c.paid, note: c.note, bankInfo: c.bankInfo, email: c.email });
   }
   if (act === 'lock' && !(await ask({ title: `Khóa tài khoản ${who}?`, text: 'Khách bị đăng xuất khỏi mọi thiết bị và không đăng nhập được cho đến khi mở khóa. Lịch sử và tiền hoàn được giữ nguyên.', ok: 'Khóa tài khoản', danger: true }))) return;
   if (act === 'logout' && !(await ask({ title: 'Đăng xuất mọi thiết bị?', text: `${who} sẽ phải đăng nhập lại trên tất cả thiết bị.`, ok: 'Đăng xuất' }))) return;
@@ -796,6 +833,14 @@ function openPay(c) {
   // Mặc định: phương thức khách đã khai (nếu đang hỗ trợ)
   if (c.bankInfo && METHODS.some((m) => m.key === c.bankInfo.method && m.supported)) $('#payMethod').value = c.bankInfo.method;
   $('#payRef').value = ''; $('#payNote').value = ''; $('#payMsg').textContent = '';
+  // Email báo khách: theo Cài đặt → Email; khách chưa có email thì không gửi được
+  const notifyOn = current?.notifyPayout !== false;
+  $('#payNotifyRow').hidden = !notifyOn;
+  $('#payNotify').checked = notifyOn && !!c.email;
+  $('#payNotify').disabled = !c.email;
+  $('#payNotifyText').innerHTML = c.email
+    ? `Gửi email báo cho khách <span class="muted">(${esc(c.email)})</span>${current?.status?.mail === 'resend' ? '' : ' <span class="muted">· chế độ thử, chưa gửi thật</span>'}`
+    : 'Khách chưa có email nên không gửi được thư báo';
   updatePayAfter();
   $('#payDlg').showModal();
   $('#payAmount').select();
@@ -860,9 +905,11 @@ $('#payForm').addEventListener('submit', async (e) => {
   const paidAt = d === todayStr() ? Date.now() : new Date(d + 'T12:00:00').getTime();
   $('#payOk').disabled = true;
   try {
-    const r = await api('payout', { phone: payFor.phone, amount, paidAt, method: $('#payMethod').value, ref: $('#payRef').value, note: $('#payNote').value });
+    const r = await api('payout', { phone: payFor.phone, amount, paidAt, method: $('#payMethod').value, ref: $('#payRef').value, note: $('#payNote').value, notify: $('#payNotify').checked });
     $('#payDlg').close();
-    toast(r.full ? `✓ Đã ghi nhận trả đủ ${money(amount)} cho ${phoneVN(payFor.phone)}` : `✓ Đã ghi nhận ${money(amount)}, còn phải trả ${money(r.owed)}`);
+    const mailNote = { sent: ' · đã gửi email báo khách', mock: ' · email chế độ thử (chưa gửi thật)' }[r.notified] || '';
+    toast((r.full ? `✓ Đã ghi nhận trả đủ ${money(amount)} cho ${phoneVN(payFor.phone)}` : `✓ Đã ghi nhận ${money(amount)}, còn phải trả ${money(r.owed)}`) + mailNote);
+    if (r.notified === 'failed') toast(`Không gửi được email báo khách (${r.email}). Lần chuyển tiền vẫn đã được ghi nhận.`, true);
     afterPayment(payFor.phone);
   } catch (err) { $('#payMsg').textContent = err.message; }
   finally { $('#payOk').disabled = false; }
@@ -881,7 +928,7 @@ function afterPayment(phone) {
 /* ===================== CÀI ĐẶT ===================== */
 const field = (name) => document.querySelector(`[name="${name}"]`);
 async function loadSettings() {
-  try { const r = await api('settings'); renderSettings(r.settings); } catch (err) { fail(err); }
+  try { const r = await api('settings'); renderSettings(r.settings); renderTfa(r.totp); } catch (err) { fail(err); }
 }
 function renderSettings(s) {
   current = s;
@@ -904,6 +951,12 @@ function renderSettings(s) {
   field('useMock').checked = !!s.useMock;
   field('cashbackShare').value = Math.round((s.cashbackShare ?? 0.5) * 100);
   field('minPayout').value = s.minPayout;
+  field('syncEnabled').checked = !!s.syncEnabled;
+  field('syncEvery').value = s.syncEvery;
+  field('notifyPayout').checked = !!s.notifyPayout;
+  field('backupEnabled').checked = !!s.backupEnabled;
+  field('backupHour').value = s.backupHour;
+  field('backupKeep').value = s.backupKeep;
   field('mailFrom').value = s.mailFrom || '';
   field('appUrl').value = s.appUrl || '';
   for (const k of ['shopeeSecret', 'resendApiKey']) {
@@ -947,6 +1000,7 @@ for (const form of $$('form[data-fields]')) {
         say(msg, '');
         toast('✓ Đã lưu. Áp dụng ngay, không cần khởi động lại server.');
         loaded.revenue = false;
+        if (form.dataset.sub === 'backup') loadBackups();
       } catch (err) { if (!err.handled) say(msg, err.message); }
     });
   });
@@ -980,6 +1034,162 @@ $('#pwForm').addEventListener('submit', (e) => {
       $('#pwForm').reset();
       say(msg, '');
       toast('✓ Đã đổi mật khẩu quản trị');
+    } catch (err) { if (!err.handled) say(msg, err.message); }
+  });
+});
+
+/* ===================== Đồng bộ Shopee ===================== */
+function renderSync(s) {
+  if (!s) return;
+  const el = $('#syncLine');
+  const last = s.last || {};
+  const result = last.lastAt ? `Lần cuối ${ago(last.lastAt)}: ${int(last.added)} đơn mới, ${int(last.updated)} cập nhật${last.unmatched ? `, ${int(last.unmatched)} không khớp khách` : ''}.` : 'Chưa đồng bộ lần nào.';
+  const err = last.lastErrorAt && (!last.lastAt || last.lastErrorAt > last.lastAt) ? ` <b class="neg">Lỗi lần gần nhất (${ago(last.lastErrorAt)}): ${esc(last.lastError)}</b>` : '';
+  el.innerHTML = !s.available
+    ? 'Nhập đơn bằng file CSV, hoặc nhập Shopee App ID + Secret ở <a href="#settings/shopee">Cài đặt → Shopee API</a> để tự đồng bộ.'
+    : !s.live ? `Đang bật "Dùng dữ liệu giả" nên không tự đồng bộ. ${result}${err}`
+    : `${s.enabled ? `Tự đồng bộ với Shopee mỗi ${int(s.every)} phút (đơn ${int(s.days)} ngày gần nhất).` : 'Tự đồng bộ đang tắt.'} ${result}${err}`;
+  $('#syncBtn').hidden = !s.available;
+  $('#csvBtn').className = 'btn ' + (s.available ? 'ghost' : 'primary');
+}
+$('#syncBtn').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+  $('#syncLine').textContent = 'Đang lấy đơn từ Shopee…';
+  try {
+    const r = await api('orders/sync', {});
+    const l = r.sync.last;
+    toast(`✓ Đồng bộ xong: ${int(l.added)} đơn mới, ${int(l.updated)} cập nhật`);
+    loaded.refunds = false;
+    await loadRevenue();
+  } catch (err) { fail(err); loadRevenue(); }
+}));
+
+/* ===================== Sao lưu ===================== */
+const kb = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+async function loadBackups() {
+  try { renderBackups(await api('backups')); } catch (err) { fail(err); }
+}
+function renderBackups(b) {
+  const last = b.last || {};
+  $('#backupSub').textContent = `${b.storage === 'postgres' ? 'PostgreSQL (pg_dump, khôi phục bằng pg_restore)' : 'File data/db.json'} · lưu tại ${b.dir}`;
+  const err = last.lastErrorAt && (!last.lastAt || last.lastErrorAt > last.lastAt);
+  $('#backupErr').hidden = !err;
+  if (err) $('#backupErr').textContent = `Lần sao lưu gần nhất bị lỗi (${timeVN(last.lastErrorAt)}): ${last.lastError}`;
+  $('#backupList').innerHTML = b.items.length ? `<div class="table-wrap"><table><thead><tr><th>Bản sao lưu</th><th>Lúc</th><th class="r">Dung lượng</th><th></th></tr></thead><tbody>
+    ${b.items.map((x, i) => `<tr><td><code>${esc(x.name)}</code>${i === 0 ? ' <span class="pill ok plain">Mới nhất</span>' : ''}</td><td>${timeVN(x.at)}</td><td class="r">${kb(x.size)}</td>
+      <td class="r"><a class="btn ghost sm" href="/api/admin/backups/file?name=${encodeURIComponent(x.name)}" download><i data-i="download"></i>Tải về</a></td></tr>`).join('')}
+    </tbody></table></div>` : `<div class="empty"><b>Chưa có bản sao lưu nào</b><p>${b.enabled ? `Bản đầu tiên sẽ được tạo sau ${b.hour} giờ hôm nay, hoặc bấm "Sao lưu ngay".` : 'Sao lưu tự động đang tắt. Bấm "Sao lưu ngay" để tạo một bản.'}</p></div>`;
+  hydrate($('#backupList'));
+}
+$('#backupNow').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+  try {
+    const res = await fetch('/api/admin/backups', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const r = await res.json().catch(() => ({}));
+    if (r.items) renderBackups(r);
+    if (!res.ok) return toast(r.error || 'Sao lưu thất bại', true);
+    toast(`✓ Đã sao lưu: ${r.items[0]?.name} (${kb(r.items[0]?.size || 0)})`);
+  } catch (err) { fail(err); }
+}));
+
+/* ===================== Xác thực 2 bước ===================== */
+function renderTfa(st) {
+  const chip = $('#tfaChip');
+  chip.textContent = st.enabled ? 'Đang bật' : 'Đang tắt';
+  chip.className = 'chip ' + (st.enabled ? 'live' : 'mock');
+  $('#tfaBody').innerHTML = st.enabled ? `
+    <p class="tfa-state">Bật từ <b>${timeVN(st.enabledAt)}</b>. Còn <b class="${st.recoveryLeft < 3 ? 'neg' : ''}">${st.recoveryLeft}</b>/10 mã dự phòng.</p>
+    <p class="sub">Mỗi lần đăng nhập: nhập mật khẩu, rồi nhập mã 6 số đang hiện trong app. Mất điện thoại thì dùng một mã dự phòng (mỗi mã dùng 1 lần).</p>
+    <form class="tfa-form" id="tfaRecForm" novalidate>
+      <label class="field"><span>Tạo bộ mã dự phòng mới <em class="opt">(bộ cũ hết hiệu lực)</em></span>
+        <span class="inline"><input name="code" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Mã 6 số trong app" /><button class="btn ghost" type="submit">Tạo mã mới</button></span></label>
+    </form>
+    <details class="adv"><summary>Tắt xác thực 2 bước</summary>
+      <form class="tfa-form" id="tfaOffForm" novalidate>
+        <p class="sub">Không khuyến khích: tắt rồi thì chỉ cần mật khẩu là vào được trang quản trị.</p>
+        <div class="row-2">
+          <label class="field"><span>Mật khẩu quản trị</span><input name="password" type="password" autocomplete="current-password" maxlength="100" /></label>
+          <label class="field"><span>Mã 6 số hoặc mã dự phòng</span><input name="code" class="code-in" autocomplete="one-time-code" maxlength="12" /></label>
+        </div>
+        <div class="actions"><button class="btn danger" type="submit">Tắt xác thực 2 bước</button></div>
+      </form>
+    </details>
+    <p class="msg" id="tfaMsg" role="status"></p>` : `
+    <ol class="tfa-steps">
+      <li>Cài app xác thực trên điện thoại: <b>Google Authenticator</b> hoặc <b>Microsoft Authenticator</b> (miễn phí).</li>
+      <li>Bấm nút dưới, quét mã QR bằng app.</li>
+      <li>Nhập mã 6 số app hiện ra để xác nhận. Lưu lại 10 mã dự phòng.</li>
+    </ol>
+    <div id="tfaSetup"></div>
+    <p class="msg" id="tfaMsg" role="status"></p>
+    <div class="actions" id="tfaStartRow"><button class="btn primary" type="button" id="tfaStart"><i data-i="shield"></i>Bật xác thực 2 bước</button></div>`;
+  hydrate($('#tfaBody'));
+}
+function showRecovery(codes) {
+  const txt = 'LinkDeal - mã dự phòng quản trị (mỗi mã dùng 1 lần)\n' + timeVN(Date.now()) + '\n\n' + codes.join('\n') + '\n';
+  $('#tfaBody').innerHTML = `
+    <div class="rec-box">
+      <b>Lưu 10 mã dự phòng này ngay</b>
+      <p class="sub">Mất điện thoại thì đăng nhập bằng một trong các mã này (mỗi mã dùng 1 lần). Mã <b>chỉ hiện một lần</b>; cất ở nơi an toàn, không lưu chung với mật khẩu.</p>
+      <ul class="codes">${codes.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+      <div class="actions">
+        <button class="btn ghost" type="button" id="recCopy"><i data-i="copy"></i>Chép</button>
+        <button class="btn ghost" type="button" id="recSave"><i data-i="download"></i>Tải file .txt</button>
+        <button class="btn primary" type="button" id="recDone">Tôi đã lưu các mã này</button>
+      </div>
+    </div>`;
+  hydrate($('#tfaBody'));
+  $('#recCopy').onclick = () => navigator.clipboard.writeText(codes.join('\n')).then(() => toast('Đã chép 10 mã dự phòng'));
+  $('#recSave').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+    a.download = 'linkdeal-ma-du-phong.txt'; a.click(); URL.revokeObjectURL(a.href);
+  };
+  $('#recDone').onclick = () => loadSettings();
+}
+$('#tfaCard').addEventListener('click', async (e) => {
+  if (!e.target.closest('#tfaStart')) return;
+  const msg = $('#tfaMsg');
+  busy(e.target.closest('#tfaStart'), async () => {
+    try {
+      const r = await api('2fa/start', {});
+      $('#tfaStartRow').hidden = true;
+      $('#tfaSetup').innerHTML = `
+        <div class="tfa-qr">
+          <div class="qr-img">${r.svg}</div>
+          <div>
+            <p class="sub">Quét mã bằng app. Không quét được thì chọn "Nhập khóa thiết lập" trong app và gõ:</p>
+            <code class="tfa-secret">${esc(r.secret)}</code>
+            <form class="tfa-form" id="tfaOnForm" novalidate>
+              <label class="field"><span>Mã 6 số app đang hiện</span>
+                <span class="inline"><input name="code" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" /><button class="btn primary" type="submit">Xác nhận & bật</button></span></label>
+            </form>
+          </div>
+        </div>`;
+      $('#tfaOnForm [name=code]').focus();
+      say(msg, '');
+    } catch (err) { if (!err.handled) say(msg, err.message); }
+  });
+});
+$('#tfaCard').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target, msg = $('#tfaMsg');
+  const code = f.elements.code?.value.trim();
+  if (!code) return say(msg, 'Nhập mã trong app xác thực.');
+  busy(f.querySelector('[type=submit]'), async () => {
+    try {
+      if (f.id === 'tfaOnForm') {
+        const r = await api('2fa/enable', { code });
+        $('#tfaChip').textContent = 'Đang bật'; $('#tfaChip').className = 'chip live';
+        toast('✓ Đã bật xác thực 2 bước. Các phiên quản trị khác đã bị đăng xuất.');
+        showRecovery(r.recoveryCodes);
+      } else if (f.id === 'tfaRecForm') {
+        const r = await api('2fa/recovery', { code });
+        toast('✓ Đã tạo bộ mã dự phòng mới, bộ cũ hết hiệu lực');
+        showRecovery(r.recoveryCodes);
+      } else if (f.id === 'tfaOffForm') {
+        const r = await api('2fa/disable', { password: f.elements.password.value, code });
+        toast('Đã tắt xác thực 2 bước');
+        renderTfa(r);
+      }
     } catch (err) { if (!err.handled) say(msg, err.message); }
   });
 });

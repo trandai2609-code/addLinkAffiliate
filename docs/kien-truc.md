@@ -30,16 +30,21 @@ Trình duyệt (khách)        Trình duyệt (quản trị)
 | `app.js` | Định tuyến HTTP: API khách, API quản trị, phục vụ file tĩnh, giới hạn tốc độ |
 | `lib/db.js` | Lưu trữ PostgreSQL: lược đồ, nạp dữ liệu, ghi thay đổi, chuyển dữ liệu từ `db.json` cũ |
 | `lib/auth.js` | Đăng ký/đăng nhập khách, băm mật khẩu scrypt, phiên & giới hạn thiết bị, quên mật khẩu, khóa tài khoản |
-| `lib/admin.js` | Thiết lập lần đầu, đăng nhập, phiên quản trị (cookie `adm`) |
+| `lib/admin.js` | Thiết lập lần đầu, đăng nhập, xác thực 2 bước, phiên quản trị (cookie `adm`) |
+| `lib/totp.js` | Mã 6 số TOTP (RFC 6238) cho xác thực 2 bước, không dùng thư viện ngoài |
+| `lib/sync.js` | Tự đồng bộ đơn từ Shopee Open API (`conversionReport`) theo lịch |
+| `lib/backup.js` | Sao lưu DB mỗi ngày (`pg_dump` / chép `db.json`), giữ N bản, tải về |
+| `lib/notify.js` | Email báo khách khi được trả tiền hoàn |
 | `lib/settings.js` | Đọc/ghi/kiểm tra cấu hình; ẩn khóa bí mật khi trả về trình duyệt |
 | `lib/access.js` | Lịch sử truy cập của khách: lấy IP, nhận dạng thiết bị, tra vị trí, giữ 10 bản ghi |
 | `lib/orders.js` | Đọc CSV báo cáo Shopee, tính doanh thu, biểu đồ, chi trả hoàn tiền, dữ liệu mẫu |
-| `lib/shopee.js` | Gọi Shopee Affiliate API, ký request SHA256 |
+| `lib/shopee.js` | Gọi Shopee Affiliate API (tìm sản phẩm, tạo link, báo cáo đơn), ký request SHA256 |
 | `lib/mock.js` | 90 sản phẩm giả, cùng giao diện hàm với `shopee.js` |
 | `lib/mail.js` | Gửi email qua Resend hoặc chế độ thử |
 | `public/` | Trang mua sắm (`index.html`, `app.js`, `style.css`, PWA manifest) |
 | `admin/` | Trang quản trị (`index.html`, `admin.js`, `admin.css`) |
 | `scripts/reset-password.js` | Đặt lại mật khẩu khách từ dòng lệnh (khi server đã dừng) |
+| `scripts/admin-2fa-off.js` | Tắt xác thực 2 bước của quản trị khi mất điện thoại và mã dự phòng (`npm run admin:2fa-off`, khi server đã dừng) |
 | `docker-compose.yml` | PostgreSQL 17 cho máy phát triển / máy chủ |
 | `docs/` | Tài liệu này |
 
@@ -89,6 +94,8 @@ Thiết kế này phù hợp với **một tiến trình server** (vài chục n
 | Lỗi máy chủ | Không trả chi tiết lỗi nội bộ (database…) cho trình duyệt, chỉ ghi log |
 | Khóa bí mật (Shopee Secret, Resend key) | Mã hoá trong DB, không bao giờ trả về trình duyệt, chỉ hiện 4 ký tự cuối |
 | Trang quản trị | Đường dẫn riêng, CSP chặt (`default-src 'self'`), `X-Frame-Options: DENY`, `noindex` |
+| Xác thực 2 bước (quản trị) | TOTP 6 số / 30 giây, chấp nhận lệch ±30 giây, không dùng lại được mã đã dùng. Khóa TOTP mã hoá AES-256-GCM trong DB; 10 mã dự phòng chỉ lưu SHA-256, mỗi mã dùng 1 lần. Đúng mật khẩu chỉ nhận "vé" 5 phút (không phải phiên); sai mã 5 lần hủy vé, sai tính chung bộ khóa IP với mật khẩu |
+| Sao lưu | Hằng ngày vào `data/backups` (ngoài git). `pg_dump` nhận mật khẩu qua biến môi trường, không đưa lên dòng lệnh. Dữ liệu nhạy cảm trong bản sao lưu vẫn mã hoá. Chỉ quản trị viên đã đăng nhập tải được, tên file được kiểm tra chặt |
 | % hoa hồng | Server bỏ `commissionRate` khỏi mọi dữ liệu gửi cho khách; tiền hoàn do server tính, không tin số trình duyệt gửi |
 | Quên mật khẩu | Chỉ nhận email. Token 32 byte ngẫu nhiên, DB chỉ lưu hash SHA-256 (ở hồ sơ khách, nên server khởi động lại link vẫn dùng được). 30 phút, dùng 1 lần, chỉ link mới nhất có hiệu lực, tối đa 3 yêu cầu/giờ. Đổi mật khẩu hoặc đổi email thì link đang chờ hết hiệu lực. Câu trả lời giống nhau dù email có thuộc tài khoản nào hay không |
 | SQL injection | Mọi truy vấn dùng tham số (`$1, $2…`) |

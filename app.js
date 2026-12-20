@@ -18,6 +18,10 @@ const vietqr = require('./lib/vietqr'); // mã VietQR khi admin chi trả
 const statics = require('./lib/static'); // file tĩnh nén gzip + ETag, JSON nén gzip
 const TtlCache = require('./lib/ttlcache');
 const security = require('./lib/security'); // HTTPS, header bảo mật, chống CSRF, khóa IP đăng nhập sai
+const backup = require('./lib/backup');      // sao lưu DB tự động mỗi ngày
+const sync = require('./lib/sync');          // tự đồng bộ đơn từ Shopee API
+const notify = require('./lib/notify');      // email báo khách khi được trả tiền hoàn
+const fs = require('fs');
 
 // Trang quản trị nằm ở địa chỉ riêng (mặc định /admin), file giao diện trong thư mục admin/
 const ADMIN_PATH = '/' + String(process.env.ADMIN_PATH || 'admin').replace(/^\/+|\/+$/g, '');
@@ -356,8 +360,16 @@ async function adminApi(req, res, p) {
   if (m === 'POST' && (p === '/api/admin/setup' || p === '/api/admin/login')) {
     const { code, password } = await readJson(req);
     const r = p.endsWith('/setup') ? await admin.setup(code, password, ip, ua) : await admin.login(password, ip, ua);
+    if (r.need2fa) return json(res, 200, { need2fa: true, ticket: r.ticket }); // bật 2 bước: chưa cấp phiên
     res.setHeader('Set-Cookie', security.secureCookie(req, admin.cookieHeader(r.token, r.expiresAt)));
     return json(res, 200, { ok: true });
+  }
+  if (m === 'POST' && p === '/api/admin/login/2fa') {
+    const { ticket, code } = await readJson(req);
+    const r = await admin.login2fa(ticket, code, ip, ua);
+    res.setHeader('Set-Cookie', security.secureCookie(req, admin.cookieHeader(r.token, r.expiresAt)));
+    if (r.usedRecovery) console.log(`[Quản trị] Đăng nhập bằng mã dự phòng (còn ${r.recoveryLeft} mã)`);
+    return json(res, 200, { ok: true, usedRecovery: r.usedRecovery, recoveryLeft: r.recoveryLeft });
   }
   if (m === 'POST' && p === '/api/admin/logout') {
     admin.logout(req);
@@ -373,7 +385,25 @@ async function adminApi(req, res, p) {
     return json(res, 200, await admin.changePassword(req, oldPassword, newPassword, ip));
   }
   if (m === 'GET' && p === '/api/admin/settings') {
-    return json(res, 200, { settings: settings.view(), counts: db.counts() });
+    return json(res, 200, { settings: settings.view(), counts: db.counts(), totp: admin.totpStatus() });
+  }
+  // ----- Xác thực 2 bước -----
+  if (m === 'POST' && p === '/api/admin/2fa/start') return json(res, 200, await admin.totpStart(req));
+  if (m === 'POST' && p === '/api/admin/2fa/enable') {
+    const r = admin.totpEnable(req, (await readJson(req)).code, ip);
+    console.log('[Quản trị] Đã bật xác thực 2 bước');
+    return json(res, 200, r);
+  }
+  if (m === 'POST' && p === '/api/admin/2fa/disable') {
+    const { password, code } = await readJson(req);
+    const r = await admin.totpDisable(req, password, code, ip);
+    console.log('[Quản trị] Đã tắt xác thực 2 bước');
+    return json(res, 200, r);
+  }
+  if (m === 'POST' && p === '/api/admin/2fa/recovery') {
+    const r = admin.totpNewRecovery(req, (await readJson(req)).code, ip);
+    console.log('[Quản trị] Đã tạo bộ mã dự phòng mới');
+    return json(res, 200, r);
   }
 
   // ----- Khách hàng -----
@@ -411,7 +441,7 @@ async function adminApi(req, res, p) {
   // ----- Doanh thu -----
   const range = { from: Number(q.get('from')) || 0, to: Number(q.get('to')) || 0 };
   if (m === 'GET' && p === '/api/admin/revenue') {
-    return json(res, 200, { ...orders.summary(range), payouts: orders.payouts(), demo: !settings.live() });
+    return json(res, 200, { ...orders.summary(range), payouts: orders.payouts(), demo: !settings.live(), sync: sync.status() });
   }
   if (m === 'GET' && p === '/api/admin/orders') {
     return json(res, 200, orders.listOrders({ ...range, status: q.get('status') || '', q: q.get('q') || '' }));
@@ -421,6 +451,31 @@ async function adminApi(req, res, p) {
     const r = orders.importCsv(csv);
     console.log(`[Quản trị] Nhập báo cáo: ${r.orders} đơn (${r.added} mới, ${r.updated} cập nhật)`);
     return json(res, 200, r);
+  }
+  // Đồng bộ đơn từ Shopee API ngay (ngoài lịch tự động)
+  if (m === 'POST' && p === '/api/admin/orders/sync') {
+    try { await sync.run('manual'); } catch (e) {
+      if (e.status >= 400 && e.status < 500) throw e;
+      return json(res, 502, { error: e.message.startsWith('Shopee API') ? e.message : 'Không đồng bộ được: ' + e.message, sync: sync.status() });
+    }
+    return json(res, 200, { sync: sync.status() });
+  }
+  // ----- Sao lưu -----
+  if (m === 'GET' && p === '/api/admin/backups') return json(res, 200, backup.status());
+  if (m === 'POST' && p === '/api/admin/backups') {
+    try { await backup.run('manual'); } catch (e) { return json(res, 500, { error: e.message, ...backup.status() }); }
+    return json(res, 200, backup.status());
+  }
+  if (m === 'GET' && p === '/api/admin/backups/file') {
+    const f = backup.filePath(q.get('name'));
+    if (!f) return json(res, 404, { error: 'Không tìm thấy bản sao lưu.' });
+    const st = await fs.promises.stat(f);
+    console.log(`[Quản trị] Tải bản sao lưu ${path.basename(f)}`);
+    res.writeHead(200, {
+      'Content-Type': 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'no-store',
+      'Content-Disposition': `attachment; filename="${path.basename(f)}"`,
+    });
+    return fs.createReadStream(f).pipe(res);
   }
   if (m === 'POST' && p === '/api/admin/orders/demo') return json(res, 200, orders.generateDemo());
   if (m === 'POST' && p === '/api/admin/orders/clear-demo') return json(res, 200, orders.clearDemo());
@@ -439,9 +494,12 @@ async function adminApi(req, res, p) {
   // Ghi nhận chuyển tiền: { phone, amount? (trống = trả đủ), paidAt?, method?, ref?, note? }
   if (m === 'POST' && p === '/api/admin/payout') {
     const body = await readJson(req);
-    const r = orders.recordPayment({ ...body, phone: String(body.phone || '') });
-    console.log(`[Quản trị] Chi trả hoàn tiền ${body.phone}: ${r.payment.amount}₫${r.full ? ' (đủ)' : `, còn ${r.owed}₫`}`);
-    return json(res, 200, { ...r, amount: r.payment.amount });
+    const phone = String(body.phone || '');
+    const r = orders.recordPayment({ ...body, phone });
+    console.log(`[Quản trị] Chi trả hoàn tiền ${phone}: ${r.payment.amount}₫${r.full ? ' (đủ)' : `, còn ${r.owed}₫`}`);
+    // Email báo khách (lỗi gửi mail không làm hỏng lần ghi nhận)
+    const n = await notify.payout({ phone, payment: r.payment, owed: r.owed, send: body.notify !== false });
+    return json(res, 200, { ...r, amount: r.payment.amount, ...n });
   }
   if (m === 'POST' && p === '/api/admin/payout/void') {
     const { id, reason } = await readJson(req);
@@ -512,6 +570,9 @@ async function sendFile(req, res, dir, rel, headers = {}) {
   if (!file.startsWith(dir + path.sep)) return json(res, 403, { error: 'Forbidden' });
   if (!(await statics.send(req, res, file, headers))) return json(res, 404, { error: 'Không tìm thấy.' });
 }
+
+backup.start(); // sao lưu tự động mỗi ngày (Cài đặt → Sao lưu)
+sync.start();   // tự đồng bộ đơn Shopee khi đã có key (Cài đặt → Shopee API)
 
 server.listen(PORT, () => {
   console.log(`Chạy tại ${server.tls ? 'https' : 'http'}://localhost:${PORT}  (sản phẩm: ${settings.live() ? 'SHOPEE API THẬT' : 'DỮ LIỆU GIẢ'}, email: ${mail.isMock() ? 'GIẢ' : 'THẬT'})`);

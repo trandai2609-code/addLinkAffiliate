@@ -517,3 +517,30 @@ tr.voided td.r b { text-decoration: line-through; }
 }
 .list li.click { cursor: pointer; }
 .ta-r { text-align: right; }
+
+/* Xác thực 2 bước */
+.code-in { font-variant-numeric: tabular-nums; letter-spacing: .12em; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.tfa-steps { margin: 0 0 12px; padding-left: 20px; font-size: 13px; line-height: 1.7; color: var(--ink-2, #4b5563); }
+.tfa-qr { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; margin-top: 4px; }
+.tfa-qr .qr-img { width: 168px; height: 168px; flex: none; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
+.tfa-qr .qr-img svg { width: 100%; height: 100%; display: block; }
+.tfa-qr > div:last-child { flex: 1 1 260px; min-width: 0; }
+.tfa-secret { display: inline-block; margin: 2px 0 6px; padding: 6px 10px; border-radius: 8px; background: var(--bg-2, #f3f4f6); font-size: 13px; letter-spacing: .06em; word-break: break-all; }
+.tfa-form .inline { display: flex; gap: 8px; }
+.tfa-form .inline input { flex: 1 1 auto; min-width: 0; max-width: 220px; }
+.tfa-state { margin: 0 0 6px; font-size: 13px; }
+.rec-box { border: 1px solid #f3d38a; background: #fffbeb; border-radius: 12px; padding: 14px 16px; }
+.rec-box .codes { list-style: none; margin: 10px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 12px; font: 600 14px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .06em; }
+.tfa-state .neg { color: var(--danger); }
+
+/* Đồng bộ Shopee, sao lưu, email báo khách */
+.sync-line { margin: -6px 0 14px; font-size: 12.5px; color: var(--muted, #6b7280); }
+.sync-line .neg, .qr-note .neg { color: var(--danger); font-weight: 600; }
+.check-row { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 13px; cursor: pointer; }
+.check-row input { width: 16px; height: 16px; accent-color: var(--brand, #0b7a6e); }
+.check-row input:disabled + span { color: var(--muted, #6b7280); }
+.check-row .muted, .muted { color: var(--muted, #6b7280); }
+#backupList .table-wrap { margin-bottom: 0; }
+#backupList + .hint-line { margin-top: 14px; }
+#backupSub { word-break: break-all; }
+[data-sub="backup"] .card-title > div:first-child { flex: 1 1 280px; min-width: 0; }

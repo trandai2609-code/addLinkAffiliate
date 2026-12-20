@@ -114,6 +114,9 @@ Chỉ các thiết lập **máy chủ** nằm trong `.env`. Shopee key, email, t
 | `HTTP_REDIRECT_PORT` | – | Khi tự chạy HTTPS: mở thêm cổng HTTP (vd `80`) chỉ để chuyển hướng sang HTTPS |
 | `LOGIN_FAILS_PER_IP` | `20` | Số lần đăng nhập / đăng ký / đặt lại mật khẩu sai tối đa mỗi IP trong 15 phút |
 | `DATA_DIR` | `./data` | Thư mục file `db.json` (chế độ dự phòng / chuyển dữ liệu) |
+| `BACKUP_DIR` | `./data/backups` | Thư mục chứa bản sao lưu tự động (giờ sao lưu, số bản giữ lại: chỉnh ở trang quản trị → Cài đặt → Sao lưu) |
+| `PG_BIN` | tự tìm | Thư mục `bin` của PostgreSQL (chứa `pg_ctl`, `pg_dump`); mặc định tìm trong `C:\Program Files\PostgreSQL\<bản mới nhất>\bin` hoặc PATH |
+| `SHOPEE_SYNC_DAYS` | `60` | Mỗi lần tự đồng bộ lấy đơn đặt trong bao nhiêu ngày gần nhất (Shopee chỉ cho xem khoảng 3 tháng). Bật/tắt và chu kỳ: Cài đặt → Shopee API |
 
 ## Đưa lên mạng (production)
 
@@ -145,6 +148,16 @@ Lưu ý:
 
 ## Sao lưu và khôi phục
 
+### Sao lưu tự động (có sẵn)
+Server tự sao lưu mỗi ngày (mặc định sau 3 giờ sáng, giữ 14 bản) vào `data/backups`. Xem, tải về hoặc **Sao lưu ngay** ở trang quản trị → **Cài đặt → Sao lưu**. PostgreSQL dùng `pg_dump` định dạng custom (`linkdeal-YYYYMMDD-HHMMSS.dump`); chế độ file chép `data/db.json` (`.json`).
+
+Khôi phục bản `.dump` (dừng server trước; lệnh xóa dữ liệu hiện có trong database rồi nạp lại từ bản sao lưu):
+```powershell
+& 'C:\Program Files\PostgreSQL\17\bin\pg_restore.exe' -h localhost -p 5433 -U linkdeal -d linkdeal --clean --if-exists --no-owner "data\backups\linkdeal-20261220-030000.dump"
+```
+Hỏi mật khẩu thì nhập POSTGRES_PASSWORD trong `.env`. Chế độ file: dừng server, chép bản `.json` đè lên `data/db.json`. Khôi phục xong, dùng **đúng file `.env`** của lúc sao lưu (khóa `DATA_ENCRYPTION_KEY`).
+
+### Sao lưu bằng tay (docker compose)
 ```bash
 # Sao lưu (file .sql)
 docker compose exec -T db pg_dump -U linkdeal linkdeal > backup-$(date +%F).sql

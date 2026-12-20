@@ -65,7 +65,7 @@ async function ensure(url) {
   await start();
 }
 
-module.exports = { start, stop, ensure, listening, port, exists, DIR };
+module.exports = { start, stop, ensure, listening, port, exists, binDir, DIR };
 
 if (require.main === module) {
   const cmd = process.argv[2] || 'status';
