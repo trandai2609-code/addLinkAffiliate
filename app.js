@@ -518,6 +518,24 @@ async function adminApi(req, res, p) {
     return json(res, 200, { settings: r });
   }
   // Thử gọi Shopee bằng key đã lưu (kể cả khi đang bật dữ liệu giả)
+  // Gửi thư thử bằng cấu hình email đã lưu → { ok, mock } hoặc { ok: false, error } (lý do cụ thể từ Resend)
+  if (m === 'POST' && p === '/api/admin/test-mail') {
+    const { to } = await readJson(req);
+    const addr = String(to || '').trim();
+    if (!/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(addr) || addr.length > 200) return json(res, 400, { error: 'Nhập email nhận thư thử hợp lệ.' });
+    try {
+      const r = await mail.sendMail({
+        to: addr,
+        subject: 'LinkDeal – Thư thử',
+        text: 'Đây là thư thử từ trang quản trị LinkDeal. Bạn nhận được thư này nghĩa là cấu hình email đã đúng.',
+        html: '<p>Đây là thư thử từ trang quản trị <b>LinkDeal</b>.</p><p>Bạn nhận được thư này nghĩa là cấu hình email đã đúng.</p>',
+      });
+      console.log(`[Quản trị] Gửi thư thử tới ${addr}${r.mock ? ' (chế độ thử)' : ''}`);
+      return json(res, 200, { ok: true, mock: !!r.mock });
+    } catch (e) {
+      return json(res, 200, { ok: false, error: e.detail || e.message });
+    }
+  }
   if (m === 'POST' && p === '/api/admin/test-shopee') {
     if (!settings.hasShopeeKeys()) return json(res, 400, { error: 'Chưa nhập Shopee App ID và Secret.' });
     const t = Date.now();

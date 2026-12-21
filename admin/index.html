@@ -284,6 +284,7 @@
               </label>
               <label class="field"><span>Địa chỉ gửi</span>
                 <input name="mailFrom" maxlength="200" spellcheck="false" placeholder="LinkDeal <no-reply@ten-mien-cua-ban.vn>" />
+                <small>Phải thuộc tên miền bạn đã xác minh ở Resend (không dùng được @gmail.com, @yahoo.com…). Để thử ngay: <code>onboarding@resend.dev</code>, chỉ gửi tới email đăng ký Resend.</small>
               </label>
               <label class="field"><span>Địa chỉ web (dùng trong link email)</span>
                 <input name="appUrl" type="url" spellcheck="false" placeholder="https://ten-mien-cua-ban.vn" />
@@ -294,6 +295,13 @@
               </label>
               <p class="msg" data-msg role="status"></p>
               <div class="actions"><button class="btn primary" type="submit">Lưu email</button></div>
+              <div class="test-mail">
+                <label class="field"><span>Gửi thư thử tới</span>
+                  <span class="test-mail-row"><input id="testMailTo" type="email" maxlength="200" spellcheck="false" placeholder="email-cua-ban@gmail.com" /><button class="btn ghost" type="button" id="testMail"><i data-i="send"></i>Gửi thử</button></span>
+                  <small>Dùng cấu hình đã lưu. Gửi lỗi thì hiện lý do cụ thể từ Resend.</small>
+                </label>
+                <p class="msg" id="testMailMsg" role="status"></p>
+              </div>
             </form>
 
             <!-- Sao lưu -->

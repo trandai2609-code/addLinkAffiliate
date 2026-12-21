@@ -51,6 +51,7 @@ const ICONS = {
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   receipt: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-3 2-3-2-3 2-3-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   wallet: '<path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.5"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   phone: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
   monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
@@ -945,7 +946,7 @@ $('#payForm').addEventListener('submit', async (e) => {
     $('#payDlg').close();
     const mailNote = { sent: ' · đã gửi email báo khách', mock: ' · email chế độ thử (chưa gửi thật)' }[r.notified] || '';
     toast((r.full ? `✓ Đã ghi nhận trả đủ ${money(amount)} cho ${phoneVN(payFor.phone)}` : `✓ Đã ghi nhận ${money(amount)}, còn phải trả ${money(r.owed)}`) + mailNote);
-    if (r.notified === 'failed') toast(`Không gửi được email báo khách (${r.email}). Lần chuyển tiền vẫn đã được ghi nhận.`, true);
+    if (r.notified === 'failed') toast(`Không gửi được email báo khách (${r.email}): ${r.mailError || 'lỗi gửi mail'}. Lần chuyển tiền vẫn đã được ghi nhận.`, true);
     afterPayment(payFor.phone);
   } catch (err) { $('#payMsg').textContent = err.message; }
   finally { $('#payOk').disabled = false; }
@@ -1058,6 +1059,20 @@ $('#testShopee').addEventListener('click', (e) => {
       const r = await api('test-shopee', {});
       if (r.ok) say(msg, `✓ Kết nối thành công (${r.ms} ms). Ví dụ: ${r.sample || 'không có sản phẩm'}`, true);
       else say(msg, `✗ Không kết nối được: ${r.error}`);
+    } catch (err) { if (!err.handled) say(msg, err.message); }
+  });
+});
+$('#testMail').addEventListener('click', (e) => {
+  const msg = $('#testMailMsg');
+  const to = $('#testMailTo').value.trim();
+  if (!to) { $('#testMailTo').focus(); return say(msg, 'Nhập email nhận thư thử.'); }
+  say(msg, 'Đang gửi bằng cấu hình ĐÃ LƯU…', true);
+  busy(e.currentTarget, async () => {
+    try {
+      const r = await api('test-mail', { to });
+      if (!r.ok) say(msg, '✗ ' + r.error);
+      else if (r.mock) say(msg, 'Đang ở chế độ thử: thư chỉ in ra cửa sổ chạy server. Nhập Resend API key và địa chỉ gửi, bấm "Lưu email" rồi thử lại.');
+      else say(msg, `✓ Resend đã nhận thư gửi tới ${to}. Kiểm tra hộp thư (cả mục Spam/Quảng cáo).`, true);
     } catch (err) { if (!err.handled) say(msg, err.message); }
   });
 });
