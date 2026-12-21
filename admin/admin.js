@@ -488,7 +488,7 @@ async function loadCustomers() {
       <div class="kpi"><span>Mới trong 7 ngày</span><b>${int(s.new7)}</b></div>
       <div class="kpi"><span>Hoạt động 7 ngày</span><b>${int(s.active7)}</b></div>
       <div class="kpi"><span>Đang bị khóa</span><b>${int(s.disabled)}</b></div>
-      <div class="kpi"><span>Đang online</span><b>${int(s.online || 0)}</b><small>Đang đăng nhập trên ít nhất 1 thiết bị</small></div>`;
+      <div class="kpi"><span>Đang online</span><b>${int(s.online || 0)}</b></div>`;
     if (!customers.length) {
       $('#custTable').innerHTML = `<div class="empty"><div class="ico"><i data-i="users"></i></div><b>${s.all ? 'Không có khách phù hợp' : 'Chưa có khách hàng'}</b><p>${s.all ? 'Thử từ khóa hoặc bộ lọc khác.' : 'Khách đăng ký ở trang mua sắm sẽ hiện ở đây.'}</p></div>`;
       return hydrate($('#custTable'));
