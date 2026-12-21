@@ -544,3 +544,7 @@ tr.voided td.r b { text-decoration: line-through; }
 #backupList + .hint-line { margin-top: 14px; }
 #backupSub { word-break: break-all; }
 [data-sub="backup"] .card-title > div:first-child { flex: 1 1 280px; min-width: 0; }
+.pay-rec { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); font-size: 13.5px; }
+.pay-rec-txt { flex: 1 1 220px; min-width: 0; line-height: 1.45; }
+.pay-rec-edit { border: 0; background: none; color: var(--brand); cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 600; padding: 2px 0; text-decoration: underline; flex: none; }
+.pay-more { margin-top: 10px; }

@@ -371,7 +371,12 @@
       </label>
       <div class="pay-to" id="payTo"></div>
       <p class="qr-note warn" id="payNoAcc" hidden>Khách chưa khai tài khoản nhận tiền. Liên hệ khách để lấy số tài khoản trước khi chuyển.</p>
-      <div class="step-h"><span>2</span>Ghi nhận sau khi đã chuyển xong</div>
+      <div class="step-h"><span>2</span>Chuyển xong thì bấm nút bên dưới để ghi nhận</div>
+      <div class="pay-rec" id="payRec">
+        <div class="pay-rec-txt" id="payRecText"></div>
+        <button type="button" class="pay-rec-edit" id="payEdit" aria-expanded="false" aria-controls="payMore">Sửa</button>
+      </div>
+      <div class="pay-more" id="payMore" hidden>
       <div class="row-2">
         <label class="field"><span>Ngày chuyển</span><input id="payDate" type="date" /></label>
         <label class="field"><span>Hình thức</span><select id="payMethod"></select></label>
@@ -379,6 +384,7 @@
       <small class="hint-line">Chuyển từ hôm trước mà quên ghi nhận? Chọn đúng ngày đã chuyển.</small>
       <label class="field"><span>Mã giao dịch <em class="opt">(không bắt buộc)</em></span><input id="payRef" maxlength="100" autocomplete="off" placeholder="Ví dụ: FT24350123456" /></label>
       <label class="field"><span>Ghi chú <em class="opt">(không bắt buộc)</em></span><input id="payNote" maxlength="300" autocomplete="off" /></label>
+      </div>
       <p class="pay-after" id="payAfter"></p>
       <label class="check-row" id="payNotifyRow"><input type="checkbox" id="payNotify" /><span id="payNotifyText">Gửi email báo cho khách</span></label>
       <p class="msg" id="payMsg" role="alert"></p>

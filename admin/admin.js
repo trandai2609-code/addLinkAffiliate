@@ -833,6 +833,9 @@ function openPay(c) {
   // Mặc định: phương thức khách đã khai (nếu đang hỗ trợ)
   if (c.bankInfo && METHODS.some((m) => m.key === c.bankInfo.method && m.supported)) $('#payMethod').value = c.bankInfo.method;
   $('#payRef').value = ''; $('#payNote').value = ''; $('#payMsg').textContent = '';
+  // Bước 2 tự lấy thông tin ở trên (số tiền, hôm nay, phương thức khách đã khai); chỉ mở phần sửa khi cần
+  const known = !!(c.bankInfo && METHODS.some((m) => m.key === c.bankInfo.method && m.supported));
+  setPayMore(!known);
   // Email báo khách: theo Cài đặt → Email; khách chưa có email thì không gửi được
   const notifyOn = current?.notifyPayout !== false;
   $('#payNotifyRow').hidden = !notifyOn;
@@ -881,8 +884,28 @@ function refreshPayQr() {
     }
   }, 250);
 }
+// Dòng tóm tắt bước 2: "19.600₫ · Ví MoMo 0987654321 · hôm nay"
+function setPayMore(open) {
+  $('#payMore').hidden = !open;
+  $('#payEdit').setAttribute('aria-expanded', String(open));
+  $('#payEdit').textContent = open ? 'Thu gọn' : 'Sửa ngày / hình thức / mã GD';
+}
+function updatePayRec() {
+  if (!payFor) return;
+  const v = parseMoney($('#payAmount').value);
+  const m = METHODS.find((x) => x.key === $('#payMethod').value);
+  const bi = payFor.bankInfo;
+  const acc = bi && bi.method === $('#payMethod').value ? ' ' + (bi.method === 'bank' ? `${bi.bank} ${bi.account}` : bi.account) : '';
+  const d = $('#payDate').value;
+  const day = !d ? 'chưa chọn ngày' : d === todayStr() ? 'hôm nay' : 'ngày ' + d.split('-').reverse().join('/');
+  const ref = $('#payRef').value.trim();
+  $('#payRecText').innerHTML = `Ghi nhận <b>${v ? money(v) : '—'}</b> · ${esc((m?.label || '') + acc)} · ${day}${ref ? ` · mã GD <b>${esc(ref)}</b>` : ''}`;
+}
+$('#payEdit').addEventListener('click', () => { setPayMore($('#payMore').hidden); if (!$('#payMore').hidden) $('#payRef').focus(); });
+['#payDate', '#payMethod', '#payRef'].forEach((s) => { $(s).addEventListener('input', updatePayRec); $(s).addEventListener('change', updatePayRec); });
 function updatePayAfter() {
   refreshPayQr();
+  updatePayRec();
   const v = parseMoney($('#payAmount').value), owed = payFor.owed;
   $$('#payQuick button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.v) === v)));
   $('#payOk').textContent = v && v < owed ? 'Đã chuyển · Ghi nhận trả một phần' : 'Đã chuyển · Ghi nhận trả đủ';
@@ -903,8 +926,8 @@ $('#payForm').addEventListener('submit', async (e) => {
   if (!amount) return void ($('#payMsg').textContent = 'Nhập số tiền đã chuyển.');
   if (amount > payFor.owed) return void ($('#payMsg').textContent = `Số tiền lớn hơn số còn phải trả (${money(payFor.owed)}).`);
   const d = $('#payDate').value;
-  if (!d) return void ($('#payMsg').textContent = 'Chọn ngày đã chuyển.');
-  if (d > todayStr()) return void ($('#payMsg').textContent = 'Ngày chuyển không được ở tương lai.');
+  if (!d) { setPayMore(true); return void ($('#payMsg').textContent = 'Chọn ngày đã chuyển.'); }
+  if (d > todayStr()) { setPayMore(true); return void ($('#payMsg').textContent = 'Ngày chuyển không được ở tương lai.'); }
   const paidAt = d === todayStr() ? Date.now() : new Date(d + 'T12:00:00').getTime();
   $('#payOk').disabled = true;
   try {

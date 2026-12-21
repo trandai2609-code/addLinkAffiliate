@@ -157,7 +157,7 @@ Bấm **Thanh toán** ở cột Việc cần làm (hoặc ở khung trang Doanh 
 
 **Bước 1: Chuyển tiền cho khách.** Nhập **Số tiền trả lần này** (mặc định là toàn bộ số còn phải trả; bấm *Trả đủ* hoặc *50%*, hoặc gõ số khác). Khung **Chuyển vào tài khoản** hiện ngân hàng, số tài khoản, chủ tài khoản (có nút chép), số tiền và **mã VietQR**. Mở app ngân hàng, quét mã: người nhận, số tiền và nội dung "LinkDeal hoan tien" được điền sẵn. **Luôn kiểm tra tên người nhận app hiện ra khớp tên chủ tài khoản** trước khi xác nhận. Mã vẽ lại theo số tiền đang nhập. Khách nhận qua **ví MoMo**: khung **Chuyển vào ví MoMo** hiện số ví, tên và **mã QR MoMo** kèm số tiền; mở app MoMo → Quét mã (nếu MoMo không điền sẵn số tiền thì nhập đúng số hiện trong hộp). Không có mã khi: khách gõ tên ngân hàng lạ không tra được mã BIN, hoặc số tiền vượt số còn phải trả. Khách chưa khai tài khoản thì hộp nhắc liên hệ khách trước. Mã được tạo ngay trên máy chủ, không gửi số tài khoản ra dịch vụ ngoài.
 
-**Bước 2: Ghi nhận sau khi đã chuyển xong.**
+**Bước 2: Chuyển xong thì bấm nút để ghi nhận.** Bước này tự lấy thông tin ở trên và hiện thành một dòng, ví dụ *Ghi nhận 100.000₫ · Ngân hàng Techcombank 1903… · hôm nay*. Thường chỉ cần bấm **Đã chuyển · Ghi nhận…**, không phải nhập gì thêm. Bấm **Sửa ngày / hình thức / mã GD** khi cần đổi (phần này tự mở nếu khách chưa khai phương thức nhận tiền, hoặc ngày không hợp lệ).
 
 1. Số tiền đã nhập ở bước 1:
    - Bằng số còn lại: khách chuyển sang nhóm **Đã trả đủ**.
