@@ -65,7 +65,7 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
 | GET | `/api/admin/settings` | `{ settings, counts, totp: { enabled, enabledAt, recoveryLeft } }`. Khóa bí mật trả dạng `{ set, hint: "••••abcd" }` |
-| POST | `/api/admin/settings` | Cập nhật một phần. Field: `shopeeAppId`, `shopeeSecret`, `shopeeEndpoint`, `useMock`, `cashbackShare` (0–1), `minPayout`, `allowRegister`, `maxDevices` (1–10), `announcement`, `resendApiKey`, `mailFrom`, `appUrl`, `syncEnabled`, `syncEvery` (15–1440 phút), `notifyPayout`, `backupEnabled`, `backupHour` (0–23), `backupKeep` (1–90). Khóa bí mật để trống = giữ nguyên; xóa bằng `{ clear: ["shopeeSecret"] }` |
+| POST | `/api/admin/settings` | Cập nhật một phần. Field: `shopeeAppId`, `shopeeSecret`, `shopeeEndpoint`, `useMock`, `cashbackShare` (0–1), `minPayout`, `allowRegister`, `maxDevices` (1–10), `announcement`, `mailProvider` (`smtp` \| `resend`), `smtpHost`, `smtpPort`, `smtpUser`, `smtpPass` (bí mật, bỏ dấu cách), `resendApiKey`, `mailFrom`, `appUrl`, `syncEnabled`, `syncEvery` (15–1440 phút), `notifyPayout`, `backupEnabled`, `backupHour` (0–23), `backupKeep` (1–90). Khóa bí mật để trống = giữ nguyên; xóa bằng `{ clear: ["shopeeSecret"] }`. `status.mail` = `smtp` \| `resend` \| `mock` |
 | POST | `/api/admin/test-mail` | `{ to }` → gửi thư thử bằng cấu hình đã lưu → `{ ok: true, mock }` hoặc `{ ok: false, error }` (lý do cụ thể từ Resend) |
 | POST | `/api/admin/test-shopee` | Gọi thử Shopee bằng key đã lưu → `{ ok, ms, count, sample }` hoặc `{ ok: false, error }` |
 

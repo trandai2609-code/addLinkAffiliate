@@ -108,7 +108,7 @@ Chỉ các thiết lập **máy chủ** nằm trong `.env`. Shopee key, email, t
 | `SEARCH_CACHE_MAX` | `2000` | Số trang kết quả tìm kiếm giữ trong bộ nhớ (mỗi trang ~4 KB) |
 | `UV_THREADPOOL_SIZE` | số nhân CPU | Số luồng băm mật khẩu khi nhiều người đăng nhập cùng lúc. Server tự đặt trên Linux; trên Windows phải đặt trước khi chạy `node` mới có tác dụng |
 | `TRUST_PROXY` | – | `1` khi chạy sau Nginx/Caddy/Cloudflare: lấy IP thật của khách từ `X-Forwarded-For` / `CF-Connecting-IP` (lịch sử truy cập, giới hạn request). **Sau proxy mà không bật thì mọi khách chung một IP của proxy và cả web chỉ được `RATE_LIMIT_PER_MIN` request/phút.** Không bật khi không có proxy, vì khách có thể tự giả header |
-| `DATA_ENCRYPTION_KEY` | tự tạo | Khóa mã hoá số tài khoản khách và khóa Shopee/Resend trong DB. Chưa có thì server tạo và ghi vào `.env` lần chạy đầu. **Mất khóa = mất các dữ liệu đó**: sao lưu `.env` riêng, ở nơi khác bản sao database |
+| `DATA_ENCRYPTION_KEY` | tự tạo | Khóa mã hoá số tài khoản khách và khóa Shopee/Resend/mật khẩu SMTP trong DB. Chưa có thì server tạo và ghi vào `.env` lần chạy đầu. **Mất khóa = mất các dữ liệu đó**: sao lưu `.env` riêng, ở nơi khác bản sao database |
 | `FORCE_HTTPS` | – | `1` = chuyển `http://` sang `https://` (dùng sau proxy HTTPS, cần `TRUST_PROXY=1`); `/api/health` không bị chuyển |
 | `TLS_CERT_FILE`, `TLS_KEY_FILE` | – | Server tự chạy HTTPS bằng chứng chỉ PEM (không cần Caddy/Nginx). Chỉ cho TLS 1.2 trở lên |
 | `HTTP_REDIRECT_PORT` | – | Khi tự chạy HTTPS: mở thêm cổng HTTP (vd `80`) chỉ để chuyển hướng sang HTTPS |
@@ -139,7 +139,7 @@ Gợi ý cho một máy chủ VPS (Ubuntu):
    ```
    Trong `.env` đặt `TRUST_PROXY=1` và `FORCE_HTTPS=1`. Dùng Nginx thì nhớ `proxy_set_header Host $host;` và `proxy_set_header X-Forwarded-Proto $scheme;` (thiếu `Host` thì request đổi dữ liệu bị chặn 403 vì trông như từ trang khác).
    Không dùng proxy: đặt `TLS_CERT_FILE`, `TLS_KEY_FILE`, `PORT=443`, `HTTP_REDIRECT_PORT=80`.
-6. Vào trang quản trị → Cài đặt → Email: nhập Resend key, địa chỉ gửi và **Địa chỉ web** (`https://ten-mien.vn`).
+6. Vào trang quản trị → Cài đặt → Email: chọn **Gmail (SMTP)** (địa chỉ Gmail + mật khẩu ứng dụng) hoặc **Resend** (API key + địa chỉ gửi), rồi nhập **Địa chỉ web** (`https://ten-mien.vn`). Máy chủ phải mở được kết nối ra cổng 465 hoặc 587 nếu dùng Gmail.
 
 Lưu ý:
 - Chỉ chạy **một** tiến trình app cho một database (app giữ bản làm việc trong bộ nhớ). Không chạy pm2 ở chế độ cluster.

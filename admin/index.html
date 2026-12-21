@@ -275,18 +275,41 @@
             </form>
 
             <!-- Email -->
-            <form class="card" data-sub="mail" data-fields="resendApiKey,mailFrom,appUrl,notifyPayout" autocomplete="off" novalidate>
+            <form class="card" data-sub="mail" data-fields="mailProvider,smtpUser,smtpPass,smtpHost,smtpPort,resendApiKey,mailFrom,appUrl,notifyPayout" autocomplete="off" novalidate>
               <div class="card-title">
-                <div><h2>Email</h2><p class="sub">Link đặt lại mật khẩu và thư báo khách khi được trả tiền. Gửi qua Resend (resend.com); chưa nhập = chế độ thử, thư in ra cửa sổ chạy server.</p></div>
+                <div><h2>Email</h2><p class="sub">Link đặt lại mật khẩu và thư báo khách khi được trả tiền. Gửi bằng Gmail (SMTP) hoặc Resend; chưa nhập đủ = chế độ thử, thư in ra cửa sổ chạy server.</p></div>
                 <span class="chip" id="mailChip">–</span>
               </div>
-              <label class="field"><span>Resend API key</span>
-                <span class="pw"><input name="resendApiKey" type="password" maxlength="200" spellcheck="false" autocomplete="new-password" placeholder="re_..." /><button type="button" class="eye" data-eye="resendApiKey" aria-label="Hiện API key"><i data-i="eye"></i></button></span>
-                <span class="secret-state" data-secret="resendApiKey"></span>
+              <label class="field"><span>Cách gửi</span>
+                <select name="mailProvider">
+                  <option value="smtp">Gmail (SMTP)</option>
+                  <option value="resend">Resend (resend.com)</option>
+                </select>
               </label>
+              <div class="mail-smtp" data-provider="smtp">
+                <label class="field"><span>Địa chỉ Gmail</span>
+                  <input name="smtpUser" type="email" maxlength="200" spellcheck="false" autocomplete="off" placeholder="ban@gmail.com" />
+                </label>
+                <label class="field"><span>Mật khẩu ứng dụng</span>
+                  <span class="pw"><input name="smtpPass" type="password" maxlength="200" spellcheck="false" autocomplete="new-password" placeholder="16 ký tự" /><button type="button" class="eye" data-eye="smtpPass" aria-label="Hiện mật khẩu"><i data-i="eye"></i></button></span>
+                  <span class="secret-state" data-secret="smtpPass"></span>
+                  <small>Không phải mật khẩu Gmail. Bật Xác minh 2 bước cho tài khoản Google, rồi tạo ở <code>myaccount.google.com/apppasswords</code> và dán 16 ký tự vào đây. Gmail gửi tối đa khoảng 500 thư/ngày.</small>
+                </label>
+                <div class="smtp-hp">
+                  <label class="field"><span>Máy chủ SMTP</span><input name="smtpHost" maxlength="200" spellcheck="false" placeholder="smtp.gmail.com" /></label>
+                  <label class="field"><span>Cổng</span><input name="smtpPort" inputmode="numeric" maxlength="5" placeholder="465" /><small>465 (SSL) hoặc 587 (STARTTLS)</small></label>
+                </div>
+              </div>
+              <div class="mail-resend" data-provider="resend">
+                <label class="field"><span>Resend API key</span>
+                  <span class="pw"><input name="resendApiKey" type="password" maxlength="200" spellcheck="false" autocomplete="new-password" placeholder="re_..." /><button type="button" class="eye" data-eye="resendApiKey" aria-label="Hiện API key"><i data-i="eye"></i></button></span>
+                  <span class="secret-state" data-secret="resendApiKey"></span>
+                </label>
+              </div>
               <label class="field"><span>Địa chỉ gửi</span>
                 <input name="mailFrom" maxlength="200" spellcheck="false" placeholder="LinkDeal <no-reply@ten-mien-cua-ban.vn>" />
-                <small>Phải thuộc tên miền bạn đã xác minh ở Resend (không dùng được @gmail.com, @yahoo.com…). Để thử ngay: <code>onboarding@resend.dev</code>, chỉ gửi tới email đăng ký Resend.</small>
+                <small data-provider="smtp">Để trống = dùng địa chỉ Gmail ở trên. Có thể thêm tên hiển thị: <code>LinkDeal &lt;ban@gmail.com&gt;</code>. Với Gmail, địa chỉ phải là chính Gmail đăng nhập.</small>
+                <small data-provider="resend">Phải thuộc tên miền bạn đã xác minh ở Resend (không dùng được @gmail.com, @yahoo.com…). Để thử ngay: <code>onboarding@resend.dev</code>, chỉ gửi tới email đăng ký Resend.</small>
               </label>
               <label class="field"><span>Địa chỉ web (dùng trong link email)</span>
                 <input name="appUrl" type="url" spellcheck="false" placeholder="https://ten-mien-cua-ban.vn" />
@@ -300,7 +323,7 @@
               <div class="test-mail">
                 <label class="field"><span>Gửi thư thử tới</span>
                   <span class="test-mail-row"><input id="testMailTo" type="email" maxlength="200" spellcheck="false" placeholder="email-cua-ban@gmail.com" /><button class="btn ghost" type="button" id="testMail"><i data-i="send"></i>Gửi thử</button></span>
-                  <small>Dùng cấu hình đã lưu. Gửi lỗi thì hiện lý do cụ thể từ Resend.</small>
+                  <small>Dùng cấu hình đã lưu. Gửi lỗi thì hiện lý do cụ thể.</small>
                 </label>
                 <p class="msg" id="testMailMsg" role="status"></p>
               </div>

@@ -1057,10 +1057,11 @@ function renderSettings(s) {
   const live = s.status.mode === 'live';
   $('#modeDot').className = 'dot' + (live ? ' live' : '');
   $('#modeText').textContent = live ? 'Shopee API thật' : 'Đang dùng dữ liệu giả';
-  $('#mailText').textContent = s.status.mail === 'resend' ? 'Email: gửi thật' : 'Email: chế độ thử';
+  const mailOn = s.status.mail !== 'mock';
+  $('#mailText').textContent = mailOn ? `Email: gửi thật (${s.status.mail === 'smtp' ? 'Gmail' : 'Resend'})` : 'Email: chế độ thử';
   const chip = (el, on, a, b) => { el.textContent = on ? a : b; el.className = 'chip ' + (on ? 'live' : 'mock'); };
   chip($('#shopeeChip'), live, 'Đang dùng API thật', s.status.hasShopeeKeys ? 'Đang bật dữ liệu giả' : 'Chưa có key');
-  chip($('#mailChip'), s.status.mail === 'resend', 'Gửi thật', 'Chế độ thử');
+  chip($('#mailChip'), mailOn, 'Gửi thật', 'Chế độ thử');
 
   field('allowRegister').checked = !!s.allowRegister;
   field('geoLookup').checked = !!s.geoLookup;
@@ -1080,8 +1081,13 @@ function renderSettings(s) {
   field('backupHour').value = s.backupHour;
   field('backupKeep').value = s.backupKeep;
   field('mailFrom').value = s.mailFrom || '';
+  field('mailProvider').value = s.mailProvider || 'resend';
+  field('smtpUser').value = s.smtpUser || '';
+  field('smtpHost').value = s.smtpHost || '';
+  field('smtpPort').value = s.smtpPort || '';
+  showProvider();
   field('appUrl').value = s.appUrl || '';
-  for (const k of ['shopeeSecret', 'resendApiKey']) {
+  for (const k of ['shopeeSecret', 'resendApiKey', 'smtpPass']) {
     field(k).value = '';
     field(k).placeholder = s[k].set ? `Đã lưu (${s[k].hint}) · để trống nếu giữ nguyên` : 'Chưa nhập';
     $(`[data-secret="${k}"]`).innerHTML = s[k].set
@@ -1091,6 +1097,14 @@ function renderSettings(s) {
   updateExample();
   $('#updatedAt').textContent = s.status.updatedAt ? 'Cập nhật cấu hình lần cuối: ' + timeVN(s.status.updatedAt) : '';
 }
+// Chỉ hiện các ô của cách gửi đang chọn
+function showProvider() {
+  const p = field('mailProvider').value;
+  for (const el of $$('[data-provider]')) el.hidden = el.dataset.provider !== p;
+  field('mailFrom').placeholder = p === 'smtp' ? (field('smtpUser').value.trim() || 'ban@gmail.com') : 'LinkDeal <no-reply@ten-mien-cua-ban.vn>';
+}
+field('mailProvider').addEventListener('change', showProvider);
+field('smtpUser').addEventListener('input', showProvider);
 function updateExample() {
   const pct = Number(field('cashbackShare').value) || 0;
   const cb = Math.floor((30000 * pct) / 100 / 100) * 100;
@@ -1131,8 +1145,8 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-clear]');
   if (!b) return;
   const k = b.dataset.clear;
-  const label = k === 'shopeeSecret' ? 'Shopee Secret' : 'Resend API key';
-  if (!(await ask({ title: `Xóa ${label}?`, text: k === 'shopeeSecret' ? 'Trang mua sắm sẽ chuyển về dữ liệu giả cho đến khi nhập Secret mới.' : 'Email sẽ chuyển về chế độ thử.', ok: 'Xóa', danger: true }))) return;
+  const label = { shopeeSecret: 'Shopee Secret', resendApiKey: 'Resend API key', smtpPass: 'mật khẩu ứng dụng Gmail' }[k];
+  if (!(await ask({ title: `Xóa ${label}?`, text: k === 'shopeeSecret' ? 'Trang mua sắm sẽ chuyển về dữ liệu giả cho đến khi nhập Secret mới.' : 'Email gửi bằng cách này sẽ chuyển về chế độ thử.', ok: 'Xóa', danger: true }))) return;
   try { const r = await api('settings', { clear: [k] }); renderSettings(r.settings); toast(`Đã xóa ${label}`); } catch (err) { fail(err); }
 });
 $('#testShopee').addEventListener('click', (e) => {
@@ -1156,8 +1170,8 @@ $('#testMail').addEventListener('click', (e) => {
     try {
       const r = await api('test-mail', { to });
       if (!r.ok) say(msg, '✗ ' + r.error);
-      else if (r.mock) say(msg, 'Đang ở chế độ thử: thư chỉ in ra cửa sổ chạy server. Nhập Resend API key và địa chỉ gửi, bấm "Lưu email" rồi thử lại.');
-      else say(msg, `✓ Resend đã nhận thư gửi tới ${to}. Kiểm tra hộp thư (cả mục Spam/Quảng cáo).`, true);
+      else if (r.mock) say(msg, current?.mailProvider === 'smtp' ? 'Đang ở chế độ thử: thư chỉ in ra cửa sổ chạy server. Nhập địa chỉ Gmail và mật khẩu ứng dụng, bấm "Lưu email" rồi thử lại.' : 'Đang ở chế độ thử: thư chỉ in ra cửa sổ chạy server. Nhập Resend API key và địa chỉ gửi, bấm "Lưu email" rồi thử lại.');
+      else say(msg, `✓ ${current?.mailProvider === 'smtp' ? 'Máy chủ Gmail' : 'Resend'} đã nhận thư gửi tới ${to}. Kiểm tra hộp thư (cả mục Spam/Quảng cáo).`, true);
     } catch (err) { if (!err.handled) say(msg, err.message); }
   });
 });

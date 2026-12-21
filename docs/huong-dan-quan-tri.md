@@ -204,10 +204,16 @@ Mọi cài đặt lưu trong PostgreSQL và **áp dụng ngay**, không cần kh
 
 ### Email
 Email dùng để gửi link đặt lại mật khẩu khi khách quên, và thư báo khách khi được trả tiền hoàn.
-- Chưa nhập: **chế độ thử**, email không gửi thật; link đặt lại được in ra cửa sổ chạy server. Link chỉ hiện trên màn hình khi bạn mở web **ngay trên máy chạy server** (`localhost`); người truy cập từ máy khác chỉ thấy câu báo chung, không lấy được link. Trước khi mở web cho khách, hãy nhập Resend để khách tự lấy lại mật khẩu được.
-- Gửi thật qua [Resend](https://resend.com) (miễn phí 3.000 email/tháng): nhập **Resend API key**, **Địa chỉ gửi** (thuộc tên miền đã xác minh ở Resend) và **Địa chỉ web** (ví dụ `https://linkdeal.vn`, dùng làm link trong email).
-- **Địa chỉ gửi không dùng được Gmail/Yahoo/Outlook…**: Resend chỉ gửi từ tên miền bạn sở hữu và đã xác minh (resend.com/domains); trang quản trị từ chối lưu các địa chỉ đó. Để thử ngay khi chưa có tên miền: `onboarding@resend.dev` (chỉ gửi tới email đăng ký tài khoản Resend).
-- **Gửi thư thử**: nhập email ở ô *Gửi thư thử tới*, bấm **Gửi thử** (dùng cấu hình đã lưu). Lỗi thì hiện lý do cụ thể (key sai, tên miền chưa xác minh, chỉ gửi được tới email đăng ký Resend…). Lỗi khi gửi thư báo trả tiền cũng hiện lý do trong thông báo sau khi ghi nhận.
+- Chưa nhập: **chế độ thử**, email không gửi thật; link đặt lại được in ra cửa sổ chạy server. Link chỉ hiện trên màn hình khi bạn mở web **ngay trên máy chạy server** (`localhost`); người truy cập từ máy khác chỉ thấy câu báo chung, không lấy được link. Trước khi mở web cho khách, hãy cấu hình gửi thật để khách tự lấy lại mật khẩu được.
+- Ô **Cách gửi** chọn một trong hai: **Gmail (SMTP)** hoặc **Resend**. Chỉ cách đang chọn được dùng; cấu hình của cách kia vẫn được giữ.
+- **Gmail (SMTP)**: gửi bằng chính hộp Gmail của bạn, tới bất kỳ ai, không cần tên miền.
+  1. Bật **Xác minh 2 bước** cho tài khoản Google.
+  2. Mở `myaccount.google.com/apppasswords`, đặt tên (ví dụ `LinkDeal`) và bấm Tạo; Google hiện **Mật khẩu ứng dụng** 16 ký tự (chép cả dấu cách cũng được).
+  3. Ở trang quản trị nhập **Địa chỉ Gmail** và **Mật khẩu ứng dụng**. Máy chủ SMTP `smtp.gmail.com`, cổng `465` (SSL) đã điền sẵn; mạng chặn cổng 465 thì đổi sang `587` (STARTTLS). **Địa chỉ gửi** để trống (dùng chính Gmail) hoặc thêm tên hiển thị: `LinkDeal <ban@gmail.com>`.
+  4. Lưu ý: dùng mật khẩu ứng dụng, **không** dùng mật khẩu Gmail; Gmail giới hạn khoảng 500 thư/ngày; mật khẩu ứng dụng được mã hoá trong database, trang chỉ hiện 4 ký tự cuối. Đổi mật khẩu Google thì mật khẩu ứng dụng bị hủy, phải tạo lại. Máy chủ SMTP khác (Zoho, mail hosting…) cũng dùng được: nhập máy chủ, cổng, tài khoản và mật khẩu của dịch vụ đó.
+- **Resend** ([resend.com](https://resend.com), miễn phí 3.000 email/tháng): nhập **Resend API key**, **Địa chỉ gửi** (thuộc tên miền đã xác minh ở Resend) và **Địa chỉ web** (ví dụ `https://linkdeal.vn`, dùng làm link trong email).
+- **Với Resend, địa chỉ gửi không dùng được Gmail/Yahoo/Outlook…**: Resend chỉ gửi từ tên miền bạn sở hữu và đã xác minh (resend.com/domains); trang quản trị từ chối lưu các địa chỉ đó. Để thử ngay khi chưa có tên miền: `onboarding@resend.dev` (chỉ gửi tới email đăng ký tài khoản Resend).
+- **Gửi thư thử**: nhập email ở ô *Gửi thư thử tới*, bấm **Gửi thử** (dùng cấu hình đã lưu). Lỗi thì hiện lý do cụ thể (Gmail từ chối mật khẩu, không kết nối được cổng SMTP, key Resend sai, tên miền chưa xác minh…). Lỗi khi gửi thư báo trả tiền cũng hiện lý do trong thông báo sau khi ghi nhận.
 - **Email báo khách khi được trả tiền hoàn** (mặc định bật): bấm "Đã chuyển · Ghi nhận…" trong hộp Thanh toán xong, khách có email nhận thư "Bạn vừa nhận X₫ tiền hoàn" gồm số tiền, ngày chuyển, tài khoản nhận (chỉ hiện 4 số cuối), mã giao dịch và số tiền còn chờ. Trong hộp Thanh toán có ô **Gửi email báo cho khách** để bỏ chọn từng lần; khách chưa có email thì ô này mờ đi. Gửi lỗi thì lần ghi nhận vẫn được lưu, trang báo đỏ để bạn biết.
 
 ### Sao lưu

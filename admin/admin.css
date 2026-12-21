@@ -571,3 +571,7 @@ tr.voided td.r b { text-decoration: line-through; }
 .pager button[aria-current="page"] { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
 .pager button:disabled { opacity: .45; cursor: default; }
 .pager-gap { padding: 0 2px; }
+
+/* Email: Gmail (SMTP) */
+.smtp-hp { display: grid; grid-template-columns: 1fr 140px; gap: 12px; }
+@media (max-width: 560px) { .smtp-hp { grid-template-columns: 1fr; } }
