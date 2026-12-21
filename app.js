@@ -408,7 +408,7 @@ async function adminApi(req, res, p) {
 
   // ----- Khách hàng -----
   const q = new URL(req.url, 'http://x').searchParams;
-  if (m === 'GET' && p === '/api/admin/customers') return json(res, 200, customerList(q));
+  if (m === 'GET' && p === '/api/admin/customers') return json(res, 200, paged(customerList(q), q));
   if (m === 'GET' && p === '/api/admin/customer') {
     const phone = q.get('phone') || '';
     const u = db.getUser(phone);
@@ -444,7 +444,7 @@ async function adminApi(req, res, p) {
     return json(res, 200, { ...orders.summary(range), payouts: orders.payouts(), demo: !settings.live(), sync: sync.status() });
   }
   if (m === 'GET' && p === '/api/admin/orders') {
-    return json(res, 200, orders.listOrders({ ...range, status: q.get('status') || '', q: q.get('q') || '' }));
+    return json(res, 200, paged(orders.listOrders({ ...range, status: q.get('status') || '', q: q.get('q') || '', limit: Infinity }), q));
   }
   if (m === 'POST' && p === '/api/admin/orders/import') {
     const { csv } = await readJson(req, 8_000_000);
@@ -481,7 +481,7 @@ async function adminApi(req, res, p) {
   if (m === 'POST' && p === '/api/admin/orders/clear-demo') return json(res, 200, orders.clearDemo());
   // ----- Quản lý hoàn trả -----
   if (m === 'GET' && p === '/api/admin/refunds') {
-    return json(res, 200, orders.refunds({ q: q.get('q') || '', filter: q.get('filter') || 'owed' }));
+    return json(res, 200, paged(orders.refunds({ q: q.get('q') || '', filter: q.get('filter') || 'owed' }), q));
   }
   // Mã VietQR để chi trả: số tài khoản của khách + số tiền
   if (m === 'GET' && p === '/api/admin/payqr') {
@@ -494,7 +494,7 @@ async function adminApi(req, res, p) {
     return json(res, 200, { orderId: orders.newOrderId() });
   }
   if (m === 'GET' && p === '/api/admin/payments') {
-    return json(res, 200, orders.listPayments({ phone: q.get('phone') || '', q: q.get('q') || '' }));
+    return json(res, 200, paged(orders.listPayments({ phone: q.get('phone') || '', q: q.get('q') || '', limit: Infinity }), q));
   }
   // Ghi nhận chuyển tiền: { phone, amount? (trống = trả đủ), paidAt?, method?, ref?, note? }
   if (m === 'POST' && p === '/api/admin/payout') {
@@ -564,6 +564,18 @@ function customerRow(u, totals) {
     ...t,
   };
 }
+// Phân trang các bảng quản trị: ?page=1&limit=50 (mặc định 50 dòng/trang, tối đa 200);
+// limit=all (xuất CSV) trả tất cả. Trả thêm { total, page, pages, limit }.
+const PAGE_SIZE = 50;
+function paged(r, q) {
+  const all = q.get('limit') === 'all';
+  const limit = all ? Math.max(1, r.items.length) : Math.min(200, Math.max(1, parseInt(q.get('limit'), 10) || PAGE_SIZE));
+  const total = r.items.length;
+  const pages = Math.max(1, Math.ceil(total / limit));
+  const page = Math.min(pages, Math.max(1, parseInt(q.get('page'), 10) || 1));
+  return { ...r, total, page, pages, limit, items: r.items.slice((page - 1) * limit, page * limit) };
+}
+
 function customerList(q) {
   const totals = orders.customerTotals();
   const search = String(q.get('q') || '').trim().toLowerCase().replace(/^0/, '');
@@ -584,7 +596,7 @@ function customerList(q) {
   return {
     total: rows.length,
     stats: { all: all.length, new7: all.filter((u) => (u.createdAt || 0) > weekAgo).length, active7: all.filter((u) => (u.lastLoginAt || 0) > weekAgo).length, disabled: all.filter((u) => u.disabled).length, online },
-    items: rows.slice(0, 500).map(({ ips, ...r }) => r),
+    items: rows.map(({ ips, ...r }) => r),
   };
 }
 

@@ -197,6 +197,40 @@ $('#logoutBtn').addEventListener('click', async () => {
   showGate(true);
 });
 
+/* ===================== Phân trang (50 dòng/trang, server cắt trang) ===================== */
+// Trang hiện tại của từng bảng; đổi bộ lọc / tìm kiếm thì về trang 1
+const pg = { orders: 1, customers: 1, refunds: 1, ledger: 1 };
+function pagerHtml(key, r, unit = 'dòng') {
+  if (!r || r.total <= r.limit) return r && r.total ? `<div class="pager"><span class="pager-info">${int(r.total)} ${unit}</span></div>` : '';
+  const { page, pages, limit, total } = r;
+  const from = (page - 1) * limit + 1, to = Math.min(total, page * limit);
+  // Số trang: 1 … (trang-1) trang (trang+1) … cuối
+  const nums = [...new Set([1, page - 1, page, page + 1, pages])].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+  const btns = [];
+  nums.forEach((n, i) => {
+    if (i && n - nums[i - 1] > 1) btns.push('<span class="pager-gap">…</span>');
+    btns.push(`<button type="button" data-page="${n}" data-pager="${key}"${n === page ? ' aria-current="page"' : ''}>${n}</button>`);
+  });
+  return `<nav class="pager" aria-label="Phân trang">
+    <span class="pager-info">${int(from)}–${int(to)} / ${int(total)} ${unit}</span>
+    <span class="pager-btns">
+      <button type="button" data-page="${page - 1}" data-pager="${key}" ${page <= 1 ? 'disabled' : ''} aria-label="Trang trước">‹ Trước</button>
+      ${btns.join('')}
+      <button type="button" data-page="${page + 1}" data-pager="${key}" ${page >= pages ? 'disabled' : ''} aria-label="Trang sau">Sau ›</button>
+    </span></nav>`;
+}
+const PAGER_LOAD = { orders: () => loadOrders(), customers: () => loadCustomers(), refunds: () => loadRefunds(), ledger: () => loadRefunds() };
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pager]');
+  if (!b || b.disabled) return;
+  const key = b.dataset.pager;
+  pg[key] = Math.max(1, Number(b.dataset.page) || 1);
+  const box = b.closest('.card') || b.closest('section');
+  PAGER_LOAD[key]().then(() => { if (box && box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start' }); });
+});
+// Lấy hết các trang (để xuất CSV)
+const fetchAll = (path) => api(path + (path.includes('?') ? '&' : '?') + 'limit=all');
+
 /* ===================== Điều hướng ===================== */
 let current = null; // cấu hình đang lưu
 const loaded = {};
@@ -259,6 +293,7 @@ $('#rangeSeg').addEventListener('click', (e) => {
   const b = e.target.closest('[data-range]');
   if (!b) return;
   range = b.dataset.range;
+  pg.orders = 1;
   $$('#rangeSeg button').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
   loadRevenue();
 });
@@ -415,12 +450,13 @@ $('#topCustomers').addEventListener('click', (e) => { const li = e.target.closes
 const PAYOUT_PILL = { paid: ' <span class="pill info plain">Đã trả khách</span>', partial: ' <span class="pill info plain">Đã trả khách một phần</span>' };
 const STATUS_PILL = { pending: '<span class="pill warn">Chờ duyệt</span>', completed: '<span class="pill ok">Hoàn thành</span>', cancelled: '<span class="pill bad">Đã hủy</span>' };
 let orderT;
-['input', 'change'].forEach((ev) => { $('#orderQ').addEventListener(ev, () => { clearTimeout(orderT); orderT = setTimeout(loadOrders, 250); }); });
-$('#orderStatus').addEventListener('change', loadOrders);
+['input', 'change'].forEach((ev) => { $('#orderQ').addEventListener(ev, () => { clearTimeout(orderT); orderT = setTimeout(() => { pg.orders = 1; loadOrders(); }, 250); }); });
+$('#orderStatus').addEventListener('change', () => { pg.orders = 1; loadOrders(); });
 async function loadOrders() {
   const { from, to } = rangeBounds(range);
   try {
-    const r = await api('orders?' + qs({ from, to, status: $('#orderStatus').value, q: $('#orderQ').value.trim() }));
+    const r = await api('orders?' + qs({ from, to, status: $('#orderStatus').value, q: $('#orderQ').value.trim(), page: pg.orders }));
+    pg.orders = r.page;
     $('#ordersSub').textContent = `${int(r.total)} dòng · mỗi dòng là một sản phẩm trong đơn.`;
     if (!r.items.length) {
       const filtered = $('#orderStatus').value || $('#orderQ').value.trim();
@@ -441,7 +477,7 @@ async function loadOrders() {
         <td class="r">${money(o.orderValue)}</td><td class="r">${money(o.commission)}</td>
         <td class="r">${o.status === 'cancelled' ? '–' : money(o.cashback)}</td>
         <td>${STATUS_PILL[o.status] || ''}${PAYOUT_PILL[o.payout] || ''}</td></tr>`).join('')}
-      </tbody></table></div>${r.total > r.items.length ? `<div class="more">Hiện ${r.items.length}/${int(r.total)} dòng mới nhất. Dùng ô tìm kiếm hoặc bộ lọc để thu hẹp.</div>` : ''}`;
+      </tbody></table></div>${pagerHtml('orders', r)}`;
   } catch (err) { fail(err); }
 }
 $('#orders').addEventListener('click', (e) => { const a = e.target.closest('[data-open]'); if (a) { e.preventDefault(); openCustomer(a.dataset.open); } });
@@ -475,12 +511,14 @@ $('#demoClear').addEventListener('click', async () => {
 /* ===================== KHÁCH HÀNG ===================== */
 let customers = [];
 let custT;
-$('#custQ').addEventListener('input', () => { clearTimeout(custT); custT = setTimeout(loadCustomers, 250); });
-$('#custFilter').addEventListener('change', loadCustomers);
-$('#custSort').addEventListener('change', loadCustomers);
+const custReload = () => { pg.customers = 1; return loadCustomers(); };
+$('#custQ').addEventListener('input', () => { clearTimeout(custT); custT = setTimeout(custReload, 250); });
+$('#custFilter').addEventListener('change', custReload);
+$('#custSort').addEventListener('change', custReload);
 async function loadCustomers() {
   try {
-    const r = await api('customers?' + qs({ q: $('#custQ').value.trim(), filter: $('#custFilter').value, sort: $('#custSort').value }));
+    const r = await api('customers?' + qs({ q: $('#custQ').value.trim(), filter: $('#custFilter').value, sort: $('#custSort').value, page: pg.customers }));
+    pg.customers = r.page;
     customers = r.items;
     const s = r.stats;
     $('#custStats').innerHTML = `
@@ -501,22 +539,24 @@ async function loadCustomers() {
         <td class="r">${int(c.links)}</td><td class="r">${int(c.orders)}</td><td class="r">${money(c.commission)}</td>
         <td class="r">${c.owed ? `<b>${money(c.owed)}</b>` : '–'}</td>
         <td>${c.disabled ? '<span class="pill bad">Đã khóa</span>' : c.devices ? `<span class="pill ok">Online · ${c.devices}</span>` : '<span class="pill">Offline</span>'}</td></tr>`).join('')}
-      </tbody></table></div>${r.total > customers.length ? `<div class="more">Hiện ${customers.length}/${int(r.total)} khách. Dùng ô tìm kiếm để thu hẹp.</div>` : ''}`;
+      </tbody></table></div>${pagerHtml('customers', r, 'khách')}`;
   } catch (err) { fail(err); }
 }
 $('#custTable').addEventListener('click', (e) => { const tr = e.target.closest('[data-open]'); if (tr) openCustomer(tr.dataset.open); });
 $('#custTable').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const tr = e.target.closest('[data-open]'); if (tr) openCustomer(tr.dataset.open); } });
 
-$('#exportCsv').addEventListener('click', () => {
+$('#exportCsv').addEventListener('click', async () => {
+  let all;
+  try { all = (await fetchAll('customers?' + qs({ q: $('#custQ').value.trim(), filter: $('#custFilter').value, sort: $('#custSort').value }))).items; } catch (err) { return fail(err); }
   const head = ['So dien thoai', 'Email', 'Ma Sub ID', 'Ngay tham gia', 'Dang nhap gan nhat', 'So link', 'So don', 'Hoa hong', 'Da hoan', 'Can tra hoan', 'Trang thai', 'Ghi chu'];
-  const rows = customers.map((c) => [phoneVN(c.phone).replace(/\s/g, ''), c.email, c.code, dateVN(c.createdAt), c.lastLoginAt ? timeVN(c.lastLoginAt) : '', c.links, c.orders, c.commission, c.paid, c.owed, c.disabled ? 'Da khoa' : 'Hoat dong', c.note]);
+  const rows = all.map((c) => [phoneVN(c.phone).replace(/\s/g, ''), c.email, c.code, dateVN(c.createdAt), c.lastLoginAt ? timeVN(c.lastLoginAt) : '', c.links, c.orders, c.commission, c.paid, c.owed, c.disabled ? 'Da khoa' : 'Hoat dong', c.note]);
   const csv = '﻿' + [head, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = `khach-hang-linkdeal-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  toast(`Đã xuất ${customers.length} khách hàng`);
+  toast(`Đã xuất ${all.length} khách hàng`);
 });
 
 // ----- Trang chi tiết khách (#customer/84xxxxxxxxx) -----
@@ -708,11 +748,13 @@ async function loadRefunds() {
   try {
     const q = encodeURIComponent($('#refundQ').value.trim());
     if (refundTab === 'ledger') {
-      const [r, l] = await Promise.all([refundData ? null : api('refunds?filter=owed'), api('payments?q=' + q)]);
+      const [r, l] = await Promise.all([refundData ? null : api('refunds?filter=owed'), api(`payments?q=${q}&page=${pg.ledger}`)]);
+      pg.ledger = l.page;
       if (r) refundData = r;
       ledger = l;
     } else {
-      refundData = await api(`refunds?q=${q}&filter=${refundFilter}`);
+      refundData = await api(`refunds?q=${q}&filter=${refundFilter}&page=${pg.refunds}`);
+      pg.refunds = refundData.page;
     }
     if (Array.isArray(refundData.methods)) METHODS = refundData.methods;
     renderRefundStats(refundData.stats);
@@ -764,7 +806,7 @@ function renderRefundList() {
       <td class="r">${c.owed ? `<b class="due">${money(c.owed)}</b>` : '<span class="t2">0₫</span>'}
         <div class="t2">Tổng hoàn ${money(c.earned)}${c.paid ? ` · <a href="#" data-history="${esc(c.phone)}" title="Xem các lần đã chuyển">đã chuyển ${money(c.paid)}</a>` : ''}</div></td>
       <td class="r">${refundAction(c, refundData.stats.min)}</td></tr>`).join('')}
-    </tbody></table></div>${refundData.total > items.length ? `<div class="more">Hiện ${items.length}/${int(refundData.total)} khách</div>` : ''}`;
+    </tbody></table></div>${pagerHtml('refunds', refundData, 'khách')}`;
 }
 function renderLedger() {
   const items = ledger.items;
@@ -780,7 +822,7 @@ function renderLedger() {
       <td class="r"><b>${money(x.amount)}</b></td>
       <td>${esc(x.methodLabel)}${x.orderId ? `<div class="t2 oid">${esc(x.orderId)}</div>` : ''}${x.ref ? `<div class="t2">${esc(x.ref)}</div>` : ''}</td>
       <td class="r">${x.voidedAt ? `<span class="pill bad plain" title="${esc(x.voidReason || '')}">Đã hủy</span>` : `<button class="btn ghost sm" type="button" data-void="${esc(x.id)}" data-amount="${x.amount}" data-phone="${esc(x.phone)}" title="Dùng khi ghi nhầm: bỏ lần chuyển này khỏi sổ, số còn phải trả của khách tăng lại">Hủy ghi nhận</button>`}</td></tr>`).join('')}
-    </tbody></table></div>`;
+    </tbody></table></div>${pagerHtml('ledger', ledger, 'lần chuyển')}`;
 }
 
 $('#refundTabs').addEventListener('click', (e) => {
@@ -793,11 +835,12 @@ $('#refundTabs').addEventListener('click', (e) => {
   loadRefunds();
 });
 let refundT;
-$('#refundQ').addEventListener('input', () => { clearTimeout(refundT); refundT = setTimeout(loadRefunds, 250); });
+$('#refundQ').addEventListener('input', () => { clearTimeout(refundT); refundT = setTimeout(() => { pg.refunds = pg.ledger = 1; loadRefunds(); }, 250); });
 $('#refundFilter').addEventListener('click', (e) => {
   const b = e.target.closest('[data-filter]');
   if (!b || b.dataset.filter === refundFilter) return;
   refundFilter = b.dataset.filter;
+  pg.refunds = 1;
   loadRefunds();
 });
 $('#refundTable').addEventListener('click', async (e) => {
@@ -808,7 +851,7 @@ $('#refundTable').addEventListener('click', async (e) => {
   const h = e.target.closest('[data-history]');
   if (h) {
     e.preventDefault();
-    refundTab = 'ledger'; $('#refundQ').value = phoneVN(h.dataset.history).replace(/\s/g, '');
+    refundTab = 'ledger'; pg.ledger = 1; $('#refundQ').value = phoneVN(h.dataset.history).replace(/\s/g, '');
     $$('#refundTabs [data-rtab]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.rtab === 'ledger')));
     $('#refundFilterRow').hidden = true;
     return loadRefunds();
@@ -820,16 +863,18 @@ $('#refundTable').addEventListener('click', async (e) => {
     try { await api('payout/void', { id: v.dataset.void, reason }); toast('Đã hủy ghi nhận lần chuyển'); afterPayment(); } catch (err) { fail(err); }
   }
 });
-$('#refundCsv').addEventListener('click', () => {
-  let head, rows, name;
+$('#refundCsv').addEventListener('click', async () => {
+  let head, rows, name, all;
+  const q = encodeURIComponent($('#refundQ').value.trim());
+  try { all = (await fetchAll(refundTab === 'ledger' ? `payments?q=${q}` : `refunds?q=${q}&filter=${refundFilter}`)).items; } catch (err) { return fail(err); }
   if (refundTab === 'ledger') {
     head = ['Ngày chuyển', 'Mã lệnh', 'Số điện thoại', 'Số tiền', 'Hình thức', 'Mã giao dịch', 'Ghi chú', 'Ghi nhận lúc', 'Trạng thái'];
-    rows = ledger.items.map((x) => [dateVN(x.paidAt), x.orderId || '', phoneVN(x.phone).replace(/\s/g, ''), x.amount, x.methodLabel, x.ref, x.note, timeVN(x.createdAt), x.voidedAt ? 'Đã hủy ghi nhận' : 'Hợp lệ']);
+    rows = all.map((x) => [dateVN(x.paidAt), x.orderId || '', phoneVN(x.phone).replace(/\s/g, ''), x.amount, x.methodLabel, x.ref, x.note, timeVN(x.createdAt), x.voidedAt ? 'Đã hủy ghi nhận' : 'Hợp lệ']);
     name = 'lich-su-da-chuyen';
   } else {
     head = ['Số điện thoại', 'Email', 'Hình thức', 'Ngân hàng', 'Số tài khoản', 'Chủ tài khoản', 'Ghi chú nội bộ', 'Tổng tiền hoàn', 'Đã chuyển', 'Còn phải trả', 'Việc cần làm', 'Chờ trả từ'];
     const todo = (c) => (!c.owed ? (c.credit ? 'Trả dư ' + c.credit : 'Đã trả đủ') : c.ready ? 'Cần trả ngay' : 'Chưa đủ mức');
-    rows = refundData.items.map((c) => [phoneVN(c.phone).replace(/\s/g, ''), c.email, c.bankInfo?.methodLabel || '', c.bankInfo?.bank || '', c.bankInfo?.account ? '\t' + c.bankInfo.account : '', c.bankInfo?.holder || '', c.note, c.earned, c.paid, c.owed, todo(c), c.owed && c.since ? dateVN(c.since) : '']);
+    rows = all.map((c) => [phoneVN(c.phone).replace(/\s/g, ''), c.email, c.bankInfo?.methodLabel || '', c.bankInfo?.bank || '', c.bankInfo?.account ? '\t' + c.bankInfo.account : '', c.bankInfo?.holder || '', c.note, c.earned, c.paid, c.owed, todo(c), c.owed && c.since ? dateVN(c.since) : '']);
     name = 'hoan-tra';
   }
   const csv = '﻿' + [head, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');

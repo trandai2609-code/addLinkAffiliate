@@ -45,6 +45,8 @@ Phiên hết hạn hoặc bị thay thế → `401` với `code`: `NO_SESSION`, 
 
 Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 
+**Phân trang** (`/customers`, `/orders`, `/refunds`, `/payments`): `?page=1&limit=50`, mặc định 50 dòng/trang, tối đa 200; `limit=all` trả tất cả (dùng khi xuất CSV). Kết quả có thêm `{ total, page, pages, limit }`; `page` vượt quá thì trả trang cuối.
+
 ### Đăng nhập
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
@@ -70,7 +72,7 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 ### Khách hàng
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
-| GET | `/api/admin/customers?q=&filter=&sort=` | `q` tìm theo số, email, Sub ID, ghi chú, IP, vị trí. Mỗi dòng có `lastIp`, `lastLoc`, `lastDevice`. `filter`: `online`, `owed`, `disabled`. `sort`: `new`, `login`, `links`, `commission`, `owed`. Trả `{ total, stats, items }` (tối đa 500) |
+| GET | `/api/admin/customers?q=&filter=&sort=` | `q` tìm theo số, email, Sub ID, ghi chú, IP, vị trí. Mỗi dòng có `lastIp`, `lastLoc`, `lastDevice`. `filter`: `online`, `owed`, `disabled`. `sort`: `new`, `login`, `links`, `commission`, `owed`. Trả `{ total, stats, items, page, pages, limit }` |
 | GET | `/api/admin/customer?phone=+849…` | `{ customer, devices, access, payments, links (50), linksTotal, orders (100) }`. `access`: 10 lần truy cập gần nhất `[{ at, type, typeLabel, ip, loc, device, ua }]`, `type`: `register`, `login`, `reset`, `phone`, `visit` |
 | POST | `/api/admin/customer` | `{ phone, action, … }` với `action`: `note` (+`note`), `lock`, `unlock`, `logout`, `password` (+`password`), `delete` |
 
@@ -81,7 +83,7 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 |---|---|---|
 | GET | `/api/admin/revenue?from=&to=` | `{ totals, series[], top[], unmatched, payouts, demo, sync }`; `sync`: `{ available, live, enabled, every, days, last: { lastAt, added, updated, matched, unmatched, lastError?, lastErrorAt? } }` |
 | POST | `/api/admin/orders/sync` | Đồng bộ đơn từ Shopee Open API ngay → `{ sync }`. `429` nếu lần trước cách chưa tới 1 phút; `400` nếu chưa có key; `502` kèm lỗi Shopee |
-| GET | `/api/admin/orders?from=&to=&status=&q=` | `status`: `pending`, `completed`, `cancelled`, `unpaid`. Tối đa 200 dòng mới nhất |
+| GET | `/api/admin/orders?from=&to=&status=&q=` | `status`: `pending`, `completed`, `cancelled`, `unpaid`. Mới nhất trước, phân trang |
 | POST | `/api/admin/orders/import` | `{ csv: "<nội dung file>" }` (tối đa ~8MB) → `{ rows, orders, added, updated, matched, unmatched, skipped, columns }` |
 | GET | `/api/admin/refunds?q=&filter=` | Quản lý hoàn trả. `filter`: `owed` (mặc định), `ready`, `partial`, `unpaid`, `paid`, `all`. Trả `{ stats, total, items, methods }`; mỗi khách `{ phone, email, note, earned, pending, paid, owed, credit, state, unpaidOrders, since, lastPaidAt, payments, ready }`, `state`: `unpaid`, `partial`, `paid`, `over`, `none` |
 | GET | `/api/admin/payments?phone=&q=` | Sổ chi trả (mới nhất trước, gồm cả dòng đã hủy): `[{ id, phone, amount, paidAt, method, methodLabel, ref, note, createdAt, voidedAt?, voidReason? }]` |

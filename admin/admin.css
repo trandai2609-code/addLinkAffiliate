@@ -563,3 +563,11 @@ tr.voided td.r b { text-decoration: line-through; }
 .cust-page .list { font-size: 12.5px; }
 .cust-page .list li { padding: 7px 0; gap: 10px; }
 @media (max-width: 960px) { .cust-grid { grid-template-columns: 1fr; } }
+/* Phân trang */
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.pager-btns { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.pager button { min-width: 32px; height: 30px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.pager button:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
+.pager button[aria-current="page"] { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
+.pager button:disabled { opacity: .45; cursor: default; }
+.pager-gap { padding: 0 2px; }
