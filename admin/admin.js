@@ -812,9 +812,9 @@ function openPay(c) {
   $('#payNoAcc').hidden = !!(c.bankInfo || c.note);
   // Thông tin cần thanh toán: mã VietQR (số tài khoản + số tiền) + chi tiết chuyển khoản
   $('#payTo').innerHTML = c.bankInfo ? `<div class="pay-box">
-      <div class="pay-qr" id="payQr"><div class="qr-img" id="payQrImg"><span class="qr-wait">Đang tạo mã…</span></div><small>Quét bằng app ngân hàng</small></div>
+      <div class="pay-qr" id="payQr"><div class="qr-img" id="payQrImg"><span class="qr-wait">Đang tạo mã…</span></div><small id="payQrScan">${c.bankInfo.method === 'momo' ? 'Quét bằng app MoMo' : 'Quét bằng app ngân hàng'}</small></div>
       <div class="pay-info">
-        <div class="pay-info-h">Chuyển vào tài khoản</div>
+        <div class="pay-info-h">${c.bankInfo.method === 'momo' ? 'Chuyển vào ví MoMo' : 'Chuyển vào tài khoản'}</div>
         ${bankBlock(c.bankInfo)}
         <div class="pay-amt"><span>Số tiền cần chuyển</span><b id="payQrAmt"></b></div>
         <div class="pay-content" id="payQrInfoRow" hidden><span>Nội dung</span><b id="payQrInfo"></b></div>
@@ -867,10 +867,13 @@ function refreshPayQr() {
       box.classList.remove('dim');
       if (!r.ok) { note.className = 'qr-note warn'; note.textContent = r.reason; $('#payQrInfoRow').hidden = true; return; }
       img.innerHTML = r.svg;
+      if (r.scan) $('#payQrScan').textContent = r.scan;
       $('#payQrInfo').textContent = r.info;
       $('#payQrInfoRow').hidden = !r.info;
       note.className = 'qr-note';
-      note.innerHTML = `Mã chứa ${esc(r.bank)} · ${esc(r.account)} · <b>${money(r.amount)}</b>. Sau khi quét, kiểm tra tên người nhận là <b>${esc(r.holder)}</b> rồi mới xác nhận chuyển.`;
+      note.innerHTML = r.kind === 'momo'
+        ? `Mã MoMo chứa số ví ${esc(r.account)} · <b>${money(r.amount)}</b>. Mở app MoMo → Quét mã. Nếu MoMo không điền sẵn số tiền, nhập <b>${money(r.amount)}</b>. Kiểm tra tên người nhận là <b>${esc(r.holder)}</b> rồi mới xác nhận chuyển.`
+        : `Mã chứa ${esc(r.bank)} · ${esc(r.account)} · <b>${money(r.amount)}</b>. Sau khi quét, kiểm tra tên người nhận là <b>${esc(r.holder)}</b> rồi mới xác nhận chuyển.`;
     } catch (err) {
       if (seq !== qrSeq || err.handled) return;
       box.classList.add('dim'); img.innerHTML = '<span class="qr-wait">Không tạo được mã</span>';
