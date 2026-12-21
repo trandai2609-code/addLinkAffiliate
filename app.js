@@ -569,6 +569,7 @@ function customerList(q) {
   const search = String(q.get('q') || '').trim().toLowerCase().replace(/^0/, '');
   const filter = q.get('filter') || '';
   let rows = db.allUsers().map((u) => customerRow(u, totals));
+  const online = rows.filter((r) => r.devices > 0).length; // đang có phiên đăng nhập còn hiệu lực
   if (search) rows = rows.filter((r) => [r.phone, r.email, r.code, r.note, r.payText, r.lastLoc, ...r.ips].some((x) => x.toLowerCase().includes(search)));
   if (filter === 'disabled') rows = rows.filter((r) => r.disabled);
   if (filter === 'online') rows = rows.filter((r) => r.devices > 0);
@@ -582,7 +583,7 @@ function customerList(q) {
   const weekAgo = Date.now() - 7 * DAY;
   return {
     total: rows.length,
-    stats: { all: all.length, new7: all.filter((u) => (u.createdAt || 0) > weekAgo).length, active7: all.filter((u) => (u.lastLoginAt || 0) > weekAgo).length, disabled: all.filter((u) => u.disabled).length },
+    stats: { all: all.length, new7: all.filter((u) => (u.createdAt || 0) > weekAgo).length, active7: all.filter((u) => (u.lastLoginAt || 0) > weekAgo).length, disabled: all.filter((u) => u.disabled).length, online },
     items: rows.slice(0, 500).map(({ ips, ...r }) => r),
   };
 }
