@@ -88,7 +88,7 @@ Khi chưa có báo cáo thật, nút **Dữ liệu mẫu → Tạo 60 đơn mẫ
 - **Lọc**: đang đăng nhập, cần chi trả hoàn, đang bị khóa. **Sắp xếp**: mới tham gia, đăng nhập gần đây, nhiều link, hoa hồng nhiều, cần trả nhiều.
 - **Xuất CSV**: tải danh sách đang hiển thị (mở được bằng Excel).
 
-Bấm vào một khách để mở **ngăn chi tiết**:
+Bấm vào một khách để mở **trang chi tiết khách** (trang riêng, địa chỉ `#customer/84…` nên lưu dấu trang hoặc gửi link được). Bấm **Quay lại** hoặc nút Back của trình duyệt để về đúng trang trước (danh sách khách giữ nguyên bộ lọc và vị trí cuộn; mở từ Doanh thu / Quản lý hoàn trả thì về lại đó). Trang gồm:
 
 | Phần | Nội dung |
 |---|---|
@@ -151,7 +151,7 @@ Mỗi dòng là một khách:
 
 ### Thanh toán cho khách
 
-Bấm **Thanh toán** ở cột Việc cần làm (hoặc ở khung trang Doanh thu). Cần ghi nhận cho khách chưa đủ mức (ví dụ ghi bù lần đã chuyển) thì mở ngăn chi tiết khách và bấm **Thanh toán (còn …)** ở phần Thao tác.
+Bấm **Thanh toán** ở cột Việc cần làm (hoặc ở khung trang Doanh thu). Cần ghi nhận cho khách chưa đủ mức (ví dụ ghi bù lần đã chuyển) thì mở trang chi tiết khách và bấm **Thanh toán (còn …)** ở phần Thao tác.
 
 Đầu hộp là 3 ô: **Tổng tiền hoàn**, **Đã chuyển trước đây**, **Còn phải trả**. Sau đó là 2 bước:
 

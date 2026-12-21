@@ -128,6 +128,8 @@
       </section>
 
       <!-- ========== KHÁCH HÀNG ========== -->
+      <section class="view cust-page" data-view="customer" hidden><div id="custPage"></div></section>
+
       <section class="view" data-view="customers" hidden>
         <header class="page-head">
           <div><h1>Khách hàng</h1><p class="sub">Tài khoản người dùng, hoạt động và tiền hoàn của từng người.</p></div>
@@ -360,11 +362,6 @@
       <a href="#settings" data-nav="settings"><i data-i="gear"></i><span>Cài đặt</span></a>
     </nav>
   </div>
-
-  <!-- Chi tiết khách hàng -->
-  <dialog id="drawer" class="drawer" aria-labelledby="dTitle">
-    <div class="drawer-in" id="drawerBody"></div>
-  </dialog>
 
   <!-- Thanh toán tiền hoàn: chuyển tiền rồi ghi nhận -->
   <dialog id="payDlg" class="ask pay" aria-labelledby="payTitle">

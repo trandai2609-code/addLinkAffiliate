@@ -52,6 +52,7 @@ const ICONS = {
   receipt: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-3 2-3-2-3 2-3-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   wallet: '<path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.5"/>',
   send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   phone: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
   monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
@@ -199,13 +200,26 @@ $('#logoutBtn').addEventListener('click', async () => {
 /* ===================== Điều hướng ===================== */
 let current = null; // cấu hình đang lưu
 const loaded = {};
+// Vị trí cuộn của từng trang: quay lại danh sách thì về đúng chỗ đang xem
+const scrollPos = {};
+let lastView = null, inAppNav = false;
 function route() {
   if ($('#app').hidden) return;
   const [view, sub] = (location.hash.slice(1) || 'revenue').split('/');
-  const v = ['revenue', 'customers', 'refunds', 'settings'].includes(view) ? view : 'revenue';
+  const v = ['revenue', 'customers', 'customer', 'refunds', 'settings'].includes(view) ? view : 'revenue';
+  if (lastView) scrollPos[lastView] = window.scrollY;
+  const prev = lastView;
+  lastView = v;
   $$('.view').forEach((el) => { el.hidden = el.dataset.view !== v; });
-  $$('[data-nav]').forEach((a) => { if (a.dataset.nav === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  document.title = { revenue: 'Doanh thu', customers: 'Khách hàng', refunds: 'Quản lý hoàn trả', settings: 'Cài đặt' }[v] + ' – LinkDeal Quản trị';
+  const nav = v === 'customer' ? 'customers' : v;
+  $$('[data-nav]').forEach((a) => { if (a.dataset.nav === nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.title = { revenue: 'Doanh thu', customers: 'Khách hàng', customer: 'Chi tiết khách', refunds: 'Quản lý hoàn trả', settings: 'Cài đặt' }[v] + ' – LinkDeal Quản trị';
+  if (v === 'customer') {
+    if (prev && prev !== 'customer') inAppNav = true;
+    loadCustomerPage('+' + String(sub || '').replace(/\D/g, ''));
+    return window.scrollTo(0, 0);
+  }
+  requestAnimationFrame(() => window.scrollTo(0, scrollPos[v] || 0));
   if (v === 'settings') {
     const s = ['general', 'shopee', 'cashback', 'mail', 'backup', 'security'].includes(sub) ? sub : 'general';
     if (s === 'backup') loadBackups();
@@ -504,16 +518,34 @@ $('#exportCsv').addEventListener('click', () => {
   toast(`Đã xuất ${customers.length} khách hàng`);
 });
 
-// ----- Ngăn chi tiết khách -----
-let detail = null;
-async function openCustomer(phone, tab) {
-  const dlg = $('#drawer');
-  $('#drawerBody').innerHTML = '<div class="d-body"><div class="skeleton"></div><div class="skeleton"></div></div>';
-  if (!dlg.open) dlg.showModal();
+// ----- Trang chi tiết khách (#customer/84xxxxxxxxx) -----
+let detail = null, custTab = 'orders';
+function openCustomer(phone, tab) {
+  custTab = tab || 'orders';
+  const h = '#customer/' + String(phone).replace(/\D/g, '');
+  if (location.hash === h) loadCustomerPage(phone); else location.hash = h;
+}
+async function loadCustomerPage(phone) {
+  if (detail?.customer?.phone !== phone) {
+    $('#custPage').innerHTML = `<header class="page-head cust-head">${backBtn()}</header><div class="card pad-16"><div class="skeleton"></div><div class="skeleton"></div></div>`;
+    hydrate($('#custPage'));
+  }
   try {
-    detail = await api('customer?' + qs({ phone }));
-    renderDrawer(tab);
-  } catch (err) { dlg.close(); fail(err); }
+    const d = await api('customer?' + qs({ phone }));
+    if (location.hash.split('/')[1] !== phone.replace(/\D/g, '')) return; // đã chuyển trang khác
+    detail = d;
+    renderDrawer(custTab);
+  } catch (err) {
+    if (err.handled) return;
+    $('#custPage').innerHTML = `<header class="page-head cust-head">${backBtn()}</header><div class="card"><div class="empty"><p>${esc(err.message)}</p></div></div>`;
+    hydrate($('#custPage'));
+  }
+}
+const backBtn = () => '<button class="btn ghost back-btn" type="button" data-back><i data-i="back"></i>Quay lại</button>';
+// Quay lại trang trước (danh sách khách, doanh thu, hoàn trả…); mở thẳng link thì về danh sách khách
+function goBack() {
+  if (inAppNav && history.length > 1) history.back();
+  else location.hash = '#customers';
 }
 // Thông tin nhận tiền hoàn do khách tự khai (ngân hàng / ví)
 function bankBlock(b, { copy = true } = {}) {
@@ -563,11 +595,16 @@ function accessList(list) {
 }
 function renderDrawer(tab = 'orders') {
   const { customer: c, devices, links, linksTotal, orders: ods, access = [], payments: pays = [] } = detail;
-  $('#drawerBody').innerHTML = `
-    <div class="d-head"><span class="av">${initials(c.phone)}</span>
-      <div><h3 id="dTitle">${phoneVN(c.phone)}</h3><div>${c.disabled ? '<span class="pill bad">Đã khóa</span>' : c.devices ? `<span class="pill ok">Đang đăng nhập ${c.devices} thiết bị</span>` : '<span class="pill">Offline</span>'}</div></div>
-      <button class="x" type="button" data-close aria-label="Đóng"><i data-i="x"></i></button></div>
-    <div class="d-body">
+  custTab = tab;
+  document.title = 'Khách ' + phoneVN(c.phone) + ' – LinkDeal Quản trị';
+  $('#custPage').innerHTML = `
+    <header class="page-head cust-head">
+      ${backBtn()}
+      <div class="cust-title"><span class="av">${initials(c.phone)}</span>
+        <div><h1 id="dTitle">${phoneVN(c.phone)}</h1><div>${c.disabled ? '<span class="pill bad">Đã khóa</span>' : c.devices ? `<span class="pill ok">Đang đăng nhập ${c.devices} thiết bị</span>` : '<span class="pill">Offline</span>'}</div></div></div>
+    </header>
+    <div class="cust-grid">
+    <div class="card d-body cust-side">
       <div class="mini-stats">
         <div><span>Hoa hồng</span><b>${money(c.commission)}</b></div>
         <div><span>Đã chuyển</span><b>${money(c.paid)}</b></div>
@@ -600,6 +637,8 @@ function renderDrawer(tab = 'orders') {
           <button class="btn danger-ghost sm" type="button" data-act="delete">Xóa tài khoản</button>
         </div>
       </section>
+    </div>
+    <div class="card d-body cust-main">
       <section class="d-sec">
         <div class="tabs" role="tablist">
           <button type="button" role="tab" data-tab="orders" aria-selected="${tab === 'orders'}">Đơn hàng (${ods.length})</button>
@@ -615,12 +654,12 @@ function renderDrawer(tab = 'orders') {
               <span class="amount">${l.cashback ? 'Hoàn ~' + money(l.cashback) : ''}</span></li>`).join('')}</ul>${linksTotal > links.length ? `<div class="more">Hiện 50/${int(linksTotal)} link mới nhất</div>` : ''}`
             : '<div class="empty"><p>Khách chưa tạo link nào.</p></div>')}
       </section>
+    </div>
     </div>`;
-  hydrate($('#drawerBody'));
+  hydrate($('#custPage'));
 }
-$('#drawer').addEventListener('click', async (e) => {
-  if (e.target === e.currentTarget || e.target.closest('[data-close]')) return $('#drawer').close();
-  if (e.target.closest('a[href^="#"]')) return $('#drawer').close();
+$('#custPage').addEventListener('click', async (e) => {
+  if (e.target.closest('[data-back]')) return goBack();
   const t = e.target.closest('[data-tab]');
   if (t) return renderDrawer(t.dataset.tab);
   const b = e.target.closest('[data-act]');
@@ -648,11 +687,11 @@ $('#drawer').addEventListener('click', async (e) => {
       const msg = { note: 'Đã lưu ghi chú', lock: `Đã khóa tài khoản${r.loggedOut ? `, đăng xuất ${r.loggedOut} thiết bị` : ''}`, unlock: 'Đã mở khóa tài khoản', logout: `Đã đăng xuất ${r.loggedOut || 0} thiết bị`, password: `Đã đặt mật khẩu tạm: ${body.password}`, delete: `Đã xóa tài khoản ${who}` }[act];
       toast('✓ ' + msg);
       loaded.customers = false;
-      if (act === 'delete') { $('#drawer').close(); loadCustomers(); loaded.customers = true; return; }
+      if (act === 'delete') { detail = null; loaded.customers = false; return goBack(); }
       detail.customer = r.customer;
       if (act === 'logout' || act === 'lock' || act === 'password') detail.devices = [];
       renderDrawer();
-      if (!$('[data-view=customers]').hidden) { loadCustomers(); loaded.customers = true; }
+      // danh sách khách tải lại khi quay về (loaded.customers = false ở trên)
     } catch (err) { fail(err); }
   });
 });
@@ -959,7 +998,7 @@ function afterPayment(phone) {
   if (v === 'refunds') { loaded.refunds = true; loadRefunds(); }
   if (v === 'revenue') { loaded.revenue = true; loadRevenue(); }
   if (v === 'customers') { loaded.customers = true; loadCustomers(); }
-  if ($('#drawer').open && detail && (!phone || detail.customer.phone === phone)) openCustomer(detail.customer.phone, 'payments');
+  if (v === 'customer' && detail && (!phone || detail.customer.phone === phone)) { custTab = 'payments'; loadCustomerPage(detail.customer.phone); }
 }
 
 /* ===================== CÀI ĐẶT ===================== */

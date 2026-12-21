@@ -552,3 +552,14 @@ tr.voided td.r b { text-decoration: line-through; }
 .test-mail { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
 .test-mail-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .test-mail-row input { flex: 1 1 220px; min-width: 0; }
+/* Trang chi tiết khách */
+.cust-head { align-items: center; justify-content: flex-start; gap: 14px; }
+.cust-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.cust-title .av { width: 44px; height: 44px; font-size: 14px; flex: none; }
+.cust-title h1 { margin: 0 0 2px; font-size: 20px; }
+.back-btn { flex: none; }
+.cust-grid { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.cust-page .d-body { padding: 18px 20px 22px; }
+.cust-page .list { font-size: 12.5px; }
+.cust-page .list li { padding: 7px 0; gap: 10px; }
+@media (max-width: 960px) { .cust-grid { grid-template-columns: 1fr; } }
