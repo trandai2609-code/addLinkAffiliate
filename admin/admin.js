@@ -544,7 +544,7 @@ document.addEventListener('click', async (e) => {
 function paymentList(list) {
   if (!list.length) return '<div class="empty"><p>Chưa có lần chuyển tiền hoàn nào.</p></div>';
   return `<ul class="list">${list.map((x) => `<li${x.voidedAt ? ' class="voided-li"' : ''}><div class="grow"><div class="t1">${money(x.amount)} · ${esc(x.methodLabel)}</div>
-    <div class="t2">Chuyển ngày ${dateVN(x.paidAt)}${x.ref ? ' · ' + esc(x.ref) : ''}${x.note ? ' · ' + esc(x.note) : ''}</div>
+    <div class="t2">Chuyển ngày ${dateVN(x.paidAt)}${x.orderId ? ' · Mã lệnh ' + esc(x.orderId) : ''}${x.ref ? ' · ' + esc(x.ref) : ''}${x.note ? ' · ' + esc(x.note) : ''}</div>
     ${x.voidedAt ? `<div class="t2">Đã hủy ${dateVN(x.voidedAt)}${x.voidReason ? ': ' + esc(x.voidReason) : ''}</div>` : ''}</div>
     ${x.voidedAt ? '<span class="pill bad plain">Đã hủy</span>' : '<span class="pill ok plain">Hợp lệ</span>'}</li>`).join('')}</ul>
     <div class="more"><a href="#refunds">Quản lý ở mục Quản lý hoàn trả →</a></div>`;
@@ -737,7 +737,7 @@ function renderLedger() {
       <td class="nowrap">${dateVN(x.paidAt)}${x.source === 'demo' ? ' <span class="pill plain">Mẫu</span>' : ''}</td>
       <td><a href="#" data-cust="${esc(x.phone)}">${phoneVN(x.phone)}</a>${x.note ? `<div class="t2 clip" title="${esc(x.note)}">${esc(x.note)}</div>` : ''}</td>
       <td class="r"><b>${money(x.amount)}</b></td>
-      <td>${esc(x.methodLabel)}${x.ref ? `<div class="t2">${esc(x.ref)}</div>` : ''}</td>
+      <td>${esc(x.methodLabel)}${x.orderId ? `<div class="t2 oid">${esc(x.orderId)}</div>` : ''}${x.ref ? `<div class="t2">${esc(x.ref)}</div>` : ''}</td>
       <td class="r">${x.voidedAt ? `<span class="pill bad plain" title="${esc(x.voidReason || '')}">Đã hủy</span>` : `<button class="btn ghost sm" type="button" data-void="${esc(x.id)}" data-amount="${x.amount}" data-phone="${esc(x.phone)}" title="Dùng khi ghi nhầm: bỏ lần chuyển này khỏi sổ, số còn phải trả của khách tăng lại">Hủy ghi nhận</button>`}</td></tr>`).join('')}
     </tbody></table></div>`;
 }
@@ -782,8 +782,8 @@ $('#refundTable').addEventListener('click', async (e) => {
 $('#refundCsv').addEventListener('click', () => {
   let head, rows, name;
   if (refundTab === 'ledger') {
-    head = ['Ngày chuyển', 'Số điện thoại', 'Số tiền', 'Hình thức', 'Mã giao dịch', 'Ghi chú', 'Ghi nhận lúc', 'Trạng thái'];
-    rows = ledger.items.map((x) => [dateVN(x.paidAt), phoneVN(x.phone).replace(/\s/g, ''), x.amount, x.methodLabel, x.ref, x.note, timeVN(x.createdAt), x.voidedAt ? 'Đã hủy ghi nhận' : 'Hợp lệ']);
+    head = ['Ngày chuyển', 'Mã lệnh', 'Số điện thoại', 'Số tiền', 'Hình thức', 'Mã giao dịch', 'Ghi chú', 'Ghi nhận lúc', 'Trạng thái'];
+    rows = ledger.items.map((x) => [dateVN(x.paidAt), x.orderId || '', phoneVN(x.phone).replace(/\s/g, ''), x.amount, x.methodLabel, x.ref, x.note, timeVN(x.createdAt), x.voidedAt ? 'Đã hủy ghi nhận' : 'Hợp lệ']);
     name = 'lich-su-da-chuyen';
   } else {
     head = ['Số điện thoại', 'Email', 'Hình thức', 'Ngân hàng', 'Số tài khoản', 'Chủ tài khoản', 'Ghi chú nội bộ', 'Tổng tiền hoàn', 'Đã chuyển', 'Còn phải trả', 'Việc cần làm', 'Chờ trả từ'];
@@ -807,6 +807,13 @@ const todayStr = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.g
 function openPay(c) {
   // c: { phone, owed, paid, note? }
   payFor = c;
+  c.orderId = '';
+  api('payout/new-id', {}).then((r) => {
+    if (payFor !== c) return;
+    c.orderId = r.orderId;
+    $$('.pay-oid').forEach((el) => { el.textContent = r.orderId; });
+    updatePayAfter();
+  }).catch((err) => { if (!err.handled) $('#payMsg').textContent = 'Không cấp được mã lệnh: ' + err.message; });
   const earned = (c.paid || 0) + (c.owed || 0);
   $('#payWho').textContent = 'Khách ' + phoneVN(c.phone) + (!c.bankInfo && c.note ? ' · ' + c.note.split('\n')[0].slice(0, 80) : '');
   $('#payNoAcc').hidden = !!(c.bankInfo || c.note);
@@ -818,6 +825,7 @@ function openPay(c) {
         ${bankBlock(c.bankInfo)}
         <div class="pay-amt"><span>Số tiền cần chuyển</span><b id="payQrAmt"></b></div>
         <div class="pay-content" id="payQrInfoRow" hidden><span>Nội dung</span><b id="payQrInfo"></b></div>
+        <div class="pay-content"><span>Mã lệnh</span><b class="pay-oid">…</b></div>
       </div>
     </div>
     <p class="qr-note" id="payQrNote"></p>` : '';
@@ -862,9 +870,10 @@ function refreshPayQr() {
     img.innerHTML = `<span class="qr-wait">${v > payFor.owed ? 'Số tiền vượt số còn phải trả' : 'Nhập số tiền để tạo mã'}</span>`;
     return;
   }
+  if (!payFor.orderId) { img.innerHTML = '<span class="qr-wait">Đang tạo mã…</span>'; return; } // chờ mã lệnh
   qrTimer = setTimeout(async () => {
     try {
-      const r = await api(`payqr?phone=${encodeURIComponent(payFor.phone)}&amount=${v}`);
+      const r = await api(`payqr?phone=${encodeURIComponent(payFor.phone)}&amount=${v}&orderId=${payFor.orderId}`);
       if (seq !== qrSeq) return; // đã có yêu cầu mới hơn
       box.hidden = !r.ok;
       box.classList.remove('dim');
@@ -899,7 +908,7 @@ function updatePayRec() {
   const d = $('#payDate').value;
   const day = !d ? 'chưa chọn ngày' : d === todayStr() ? 'hôm nay' : 'ngày ' + d.split('-').reverse().join('/');
   const ref = $('#payRef').value.trim();
-  $('#payRecText').innerHTML = `Ghi nhận <b>${v ? money(v) : '—'}</b> · ${esc((m?.label || '') + acc)} · ${day}${ref ? ` · mã GD <b>${esc(ref)}</b>` : ''}`;
+  $('#payRecText').innerHTML = `Ghi nhận <b>${v ? money(v) : '—'}</b> · ${esc((m?.label || '') + acc)} · ${day} · mã lệnh <b class="pay-oid">${esc(payFor.orderId || '…')}</b>${ref ? ` · mã GD <b>${esc(ref)}</b>` : ''}`;
 }
 $('#payEdit').addEventListener('click', () => { setPayMore($('#payMore').hidden); if (!$('#payMore').hidden) $('#payRef').focus(); });
 ['#payDate', '#payMethod', '#payRef'].forEach((s) => { $(s).addEventListener('input', updatePayRec); $(s).addEventListener('change', updatePayRec); });
@@ -929,9 +938,10 @@ $('#payForm').addEventListener('submit', async (e) => {
   if (!d) { setPayMore(true); return void ($('#payMsg').textContent = 'Chọn ngày đã chuyển.'); }
   if (d > todayStr()) { setPayMore(true); return void ($('#payMsg').textContent = 'Ngày chuyển không được ở tương lai.'); }
   const paidAt = d === todayStr() ? Date.now() : new Date(d + 'T12:00:00').getTime();
+  if (!payFor.orderId) return void ($('#payMsg').textContent = 'Đang cấp mã lệnh, thử lại sau giây lát.');
   $('#payOk').disabled = true;
   try {
-    const r = await api('payout', { phone: payFor.phone, amount, paidAt, method: $('#payMethod').value, ref: $('#payRef').value, note: $('#payNote').value, notify: $('#payNotify').checked });
+    const r = await api('payout', { orderId: payFor.orderId, phone: payFor.phone, amount, paidAt, method: $('#payMethod').value, ref: $('#payRef').value, note: $('#payNote').value, notify: $('#payNotify').checked });
     $('#payDlg').close();
     const mailNote = { sent: ' · đã gửi email báo khách', mock: ' · email chế độ thử (chưa gửi thật)' }[r.notified] || '';
     toast((r.full ? `✓ Đã ghi nhận trả đủ ${money(amount)} cho ${phoneVN(payFor.phone)}` : `✓ Đã ghi nhận ${money(amount)}, còn phải trả ${money(r.owed)}`) + mailNote);

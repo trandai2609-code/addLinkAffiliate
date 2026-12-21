@@ -486,7 +486,12 @@ async function adminApi(req, res, p) {
   // Mã VietQR để chi trả: số tài khoản của khách + số tiền
   if (m === 'GET' && p === '/api/admin/payqr') {
     const phone = String(q.get('phone') || '');
-    return json(res, 200, await vietqr.forPayout(payinfo.get(phone), q.get('amount'), 'LinkDeal hoan tien'));
+    const orderId = String(q.get('orderId') || '');
+    return json(res, 200, { ...(await vietqr.forPayout(payinfo.get(phone), q.get('amount'), orders.transferInfo(orderId))), orderId });
+  }
+  // Cấp mã lệnh chi trả mới (15 số, không trùng trong ngày) khi mở hộp Thanh toán
+  if (m === 'POST' && p === '/api/admin/payout/new-id') {
+    return json(res, 200, { orderId: orders.newOrderId() });
   }
   if (m === 'GET' && p === '/api/admin/payments') {
     return json(res, 200, orders.listPayments({ phone: q.get('phone') || '', q: q.get('q') || '' }));
