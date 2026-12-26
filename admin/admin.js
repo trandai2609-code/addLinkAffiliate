@@ -1052,7 +1052,7 @@ function afterPayment(phone) {
 
 /* ===================== MÃ KHUYẾN MÃI ===================== */
 let vouchers = [], vouEditing = null, vouTimer, vouSeq = 0;
-const VOU_STATE = { active: ['ok', 'Đang dùng được'], soon: ['warn', 'Sắp hết hạn'], upcoming: ['info', 'Chưa bắt đầu'], hidden: ['', 'Đang ẩn'] };
+const VOU_STATE = { active: ['ok', 'Đang dùng được'], soon: ['warn', 'Sắp hết hạn'], upcoming: ['info', 'Chưa bắt đầu'], full: ['bad', 'Hết lượt'], hidden: ['', 'Đang ẩn'] };
 // Ô datetime-local luôn hiểu theo giờ Việt Nam, dù máy đặt múi giờ nào
 const toLocalVN = (t) => (t ? new Date(t + 7 * 3600e3).toISOString().slice(0, 16) : '');
 const fromLocalVN = (s) => (s ? Date.parse(s + ':00+07:00') : null);
@@ -1078,17 +1078,19 @@ async function loadVouchers() {
       <div class="kpi"><span>Đang dùng được</span><b>${int(s.active)}</b></div>
       <div class="kpi"><span>Hết hạn trong 24 giờ</span><b>${int(s.soon)}</b></div>
       <div class="kpi"><span>Chưa bắt đầu</span><b>${int(s.upcoming)}</b></div>
+      <div class="kpi"><span>Đã hết lượt</span><b>${int(s.full)}</b></div>
       <div class="kpi"><span>Đang ẩn</span><b>${int(s.hidden)}</b></div>`;
     if (!vouchers.length) {
       $('#vouTable').innerHTML = `<div class="empty"><div class="ico"><i data-i="ticket"></i></div><b>${s.all ? 'Không có mã phù hợp' : 'Chưa có mã khuyến mãi'}</b><p>${s.all ? 'Thử từ khóa hoặc bộ lọc khác.' : 'Bấm "Thêm mã" để nhập mã giảm giá Shopee cho khách.'}</p></div>`;
       return hydrate($('#vouTable'));
     }
     $('#vouTable').innerHTML = `<div class="table-wrap"><table><thead><tr>
-      <th>Mã</th><th>Ưu đãi</th><th>Áp dụng cho</th><th>Hết hạn</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+      <th>Mã</th><th>Ưu đãi</th><th>Áp dụng cho</th><th>Lượt dùng</th><th>Hết hạn</th><th>Trạng thái</th><th></th></tr></thead><tbody>
       ${vouchers.map((v) => `<tr data-id="${esc(v.id)}">
         <td><div class="t1 vou-code">${v.hot ? '<span title="Nổi bật">★</span> ' : ''}${esc(v.code)}</div>${v.link ? `<a class="t2" href="${esc(v.link)}" target="_blank" rel="noopener noreferrer">Mở link</a>` : ''}</td>
         <td><div>${esc(vouDeal(v))}</div><div class="t2">${v.minSpend ? 'Đơn từ ' + money(v.minSpend) : 'Không yêu cầu đơn tối thiểu'}</div></td>
         <td><div>${esc(v.scope || '–')}</div>${v.note ? `<div class="t2 clip" title="${esc(v.note)}">${esc(v.note)}</div>` : ''}</td>
+        <td><div class="nowrap">${int(v.used)}${v.maxUses ? ' / ' + int(v.maxUses) : ''}</div><div class="t2">${v.maxUses ? `Còn ${int(Math.max(0, v.maxUses - v.used))}` : 'Không giới hạn'}</div></td>
         <td><div class="nowrap">${timeVN7(v.expiresAt)}</div><div class="t2">${v.state === 'upcoming' ? 'Bắt đầu ' + timeVN7(v.startAt) : vouLeft(v.expiresAt - Date.now())}</div></td>
         <td><span class="pill ${VOU_STATE[v.state][0]}">${VOU_STATE[v.state][1]}</span></td>
         <td><div class="row-actions"><button class="btn ghost sm" type="button" data-vou="edit">Sửa</button><button class="btn ghost sm" type="button" data-vou="hide">${v.hidden ? 'Hiện' : 'Ẩn'}</button><button class="btn danger-ghost sm" type="button" data-vou="del">Xóa</button></div></td></tr>`).join('')}
@@ -1109,7 +1111,7 @@ function vouTypeUi() {
   $('#vouValue').placeholder = t === 'amount' ? '50.000' : '10';
 }
 $('#vouType').addEventListener('change', () => { $('#vouValue').value = ''; vouTypeUi(); });
-['vouValue', 'vouMax', 'vouMin'].forEach((id) => $('#' + id).addEventListener('input', (e) => {
+['vouValue', 'vouMax', 'vouMin', 'vouUses'].forEach((id) => $('#' + id).addEventListener('input', (e) => {
   const d = e.target.value.replace(/\D/g, '');
   e.target.value = d ? int(d) : '';
 }));
@@ -1122,6 +1124,7 @@ function openVoucher(v) {
   $('#vouValue').value = num(v?.value);
   $('#vouMax').value = num(v?.maxDiscount);
   $('#vouMin').value = num(v?.minSpend);
+  $('#vouUses').value = num(v?.maxUses);
   $('#vouStart').value = toLocalVN(v?.startAt);
   $('#vouEnd').value = toLocalVN(v?.expiresAt);
   $('#vouScope').value = v?.scope || '';
@@ -1143,7 +1146,7 @@ $('#vouForm').addEventListener('submit', (e) => {
     try {
       const { voucher } = await api('vouchers', {
         id: vouEditing || undefined, code: $('#vouCode').value, type,
-        value: type === 'freeship' ? '' : $('#vouValue').value, maxDiscount: type === 'amount' ? '' : $('#vouMax').value, minSpend: $('#vouMin').value,
+        value: type === 'freeship' ? '' : $('#vouValue').value, maxDiscount: type === 'amount' ? '' : $('#vouMax').value, minSpend: $('#vouMin').value, maxUses: $('#vouUses').value,
         startAt: fromLocalVN($('#vouStart').value), expiresAt: fromLocalVN($('#vouEnd').value),
         scope: $('#vouScope').value, link: $('#vouLink').value, note: $('#vouNote').value,
         hot: $('#vouHot').checked, hidden: $('#vouHidden').checked,

@@ -34,7 +34,8 @@ Phiên hết hạn hoặc bị thay thế → `401` với `code`: `NO_SESSION`, 
 | POST | `/api/devices/logout` | `{ id }` → đăng xuất thiết bị khác |
 | GET | `/api/search?q=&page=&sort=` | `sort`: `discount`, `relevance`, `cashback`, `sales`, `price_asc`, `price_desc`. Mỗi sản phẩm: `{ id, name, price, priceMax, discount, cashback, sales, rating, image, shop, productLink }` (không có % hoa hồng) |
 | POST | `/api/link` | `{ url, product }` → `{ shortLink, entry, stats }` |
-| GET | `/api/vouchers` | Mã khuyến mãi còn hạn, không ẩn: `{ now, items: [{ id, code, type, value, maxDiscount, minSpend, scope, note, link, startAt, expiresAt, hot }] }`. `type`: `amount`, `percent`, `freeship`, `coin` |
+| GET | `/api/vouchers` | Mã khuyến mãi còn hạn, không ẩn: `{ now, items: [{ id, code, type, value, maxDiscount, minSpend, scope, note, link, startAt, expiresAt, hot, maxUses, left, mine, upcoming }] }`. `type`: `amount`, `percent`, `freeship`, `coin`. Mã có giới hạn (`maxUses` > 0) mà khách chưa lấy: `code` và `link` rỗng |
+| POST | `/api/vouchers/claim` | `{ id }` → `{ item }` (có `code`, `link`). Mỗi khách tính 1 lượt; hết lượt → `409`, mã không còn → `404` |
 | GET | `/api/stats` | `{ total, today, week, cashback, streak, activeToday, linkedIds }` |
 | GET | `/api/links?offset=&limit=` | Lịch sử link |
 | DELETE | `/api/links/:id` | Xóa một link khỏi lịch sử |
@@ -81,8 +82,8 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
-| GET | `/api/admin/vouchers?q=&filter=` | `filter`: `active`, `soon` (hết hạn trong 24 giờ), `upcoming`, `hidden`. Trả `{ stats, types, items }`, có phân trang |
-| POST | `/api/admin/vouchers` | Thêm, hoặc sửa nếu có `id`: `{ id?, code, type, value, maxDiscount, minSpend, scope, note, link, startAt, expiresAt, hot, hidden }`. `expiresAt` (mili giây) bắt buộc và phải ở tương lai; `link` chỉ nhận tên miền Shopee; mã trùng → `409` |
+| GET | `/api/admin/vouchers?q=&filter=` | `filter`: `active`, `soon` (hết hạn trong 24 giờ), `upcoming`, `full` (hết lượt), `hidden`. Trả `{ stats, types, items }`, mỗi mã có `used`, `maxUses`, có phân trang |
+| POST | `/api/admin/vouchers` | Thêm, hoặc sửa nếu có `id`: `{ id?, code, type, value, maxDiscount, minSpend, scope, note, link, startAt, expiresAt, maxUses, hot, hidden }`. `maxUses` trống/0 = không giới hạn. `expiresAt` (mili giây) bắt buộc và phải ở tương lai; `link` chỉ nhận tên miền Shopee; mã trùng → `409` |
 | POST | `/api/admin/vouchers/hidden` | `{ id, hidden }` |
 | POST | `/api/admin/vouchers/delete` | `{ id }` → xóa hẳn |
 

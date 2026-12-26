@@ -668,23 +668,48 @@ function renderVouchers() {
   }
   $('#vouList').innerHTML = vou.items.filter((v) => !vou.type || v.type === vou.type).map((v) => {
     const wait = v.startAt && v.startAt > now;
+    const out = !v.mine && v.left === 0;
     const left = v.expiresAt - now;
     const main = { amount: `Giảm ${fmtPrice(v.value)}`, percent: `Giảm ${v.value}%`, freeship: 'Miễn phí vận chuyển', coin: `Hoàn ${v.value}% xu` }[v.type];
     const cond = [v.maxDiscount ? `Tối đa ${fmtPrice(v.maxDiscount)}` : '', v.minSpend ? `Đơn từ ${fmtPrice(v.minSpend)}` : 'Mọi đơn hàng'].filter(Boolean).join(' · ');
-    return `<article class="vou${wait ? ' wait' : ''}">
+    return `<article class="vou${wait || out ? ' wait' : ''}">
       <div class="vou-top"><h3>${main}</h3>${v.hot ? '<span class="pill pill-amber">Nổi bật</span>' : ''}</div>
       <p class="vou-cond">${cond}</p>
       ${v.scope ? `<p class="vou-scope">${esc(v.scope)}</p>` : ''}
       ${v.note ? `<p class="muted small">${esc(v.note)}</p>` : ''}
       <p class="vou-time${!wait && left < 864e5 ? ' soon' : ''}">${wait ? `Dùng được từ ${vouTime(v.startAt)}` : `${vouLeft(left)} · hết hạn ${vouTime(v.expiresAt)}`}</p>
-      <div class="vou-act"><code>${esc(v.code)}</code>
-        <button type="button" class="btn ghost sm" data-vcopy="${esc(v.code)}">${icon('copy')} Copy mã</button>
-        ${v.link && !wait ? `<a class="btn primary sm" href="${esc(v.link)}" target="_blank" rel="noopener noreferrer">Dùng ngay</a>` : ''}</div>
+      ${v.maxUses ? `<p class="vou-time">${out ? 'Đã hết lượt' : `Còn ${v.left.toLocaleString('vi-VN')} / ${v.maxUses.toLocaleString('vi-VN')} lượt${v.mine ? ' · Bạn đã lấy mã này' : ''}`}</p>` : ''}
+      <div class="vou-act">${!v.code ? `<button type="button" class="btn primary block" data-vclaim="${esc(v.id)}"${out || wait ? ' disabled' : ''}>${out ? 'Hết lượt' : wait ? 'Chưa đến giờ' : 'Lấy mã'}</button>` : `<code>${esc(v.code)}</code>
+        <button type="button" class="btn ghost sm" data-vcopy="${esc(v.id)}">${icon('copy')} Copy mã</button>`}
+        ${v.link && !wait ? `<a class="btn primary sm" data-vuse="${esc(v.id)}" href="${esc(v.link)}" target="_blank" rel="noopener noreferrer">Dùng ngay</a>` : ''}</div>
     </article>`;
   }).join('');
 }
 $('#vouChips').addEventListener('click', (e) => { const b = e.target.closest('[data-vtype]'); if (b) { vou.type = b.dataset.vtype; renderVouchers(); } });
-$('#vouList').addEventListener('click', (e) => { const b = e.target.closest('[data-vcopy]'); if (b) copyText(b.dataset.vcopy, `Đã copy mã ${esc(b.dataset.vcopy)}`); });
+// Lấy / copy / dùng mã đều tính 1 lượt cho khách này (server chỉ tính lần đầu)
+async function claimVoucher(id) {
+  const { item } = await api('/api/vouchers/claim', { body: { id } });
+  vou.items = vou.items.map((x) => (x.id === id ? item : x));
+  return item;
+}
+$('#vouList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-vclaim]');
+  if (b) {
+    b.disabled = true;
+    try {
+      const v = await claimVoucher(b.dataset.vclaim);
+      renderVouchers();
+      copyText(v.code, `Đã lấy và copy mã ${esc(v.code)}`);
+    } catch (err) { if (!err.handled) { toast(esc(err.message)); loadVouchers(); } }
+    return;
+  }
+  const c = e.target.closest('[data-vcopy], [data-vuse]');
+  if (!c) return;
+  const v = vou.items.find((x) => x.id === (c.dataset.vcopy || c.dataset.vuse));
+  if (!v) return;
+  if (c.dataset.vcopy) copyText(v.code, `Đã copy mã ${esc(v.code)}`);
+  if (!v.mine) claimVoucher(v.id).catch(() => {}); // mã không giới hạn: chỉ để đếm
+});
 setInterval(() => { if (state.phone && state.view === 'vouchers' && vou.items.length && !document.hidden) renderVouchers(); }, 30e3);
 
 /* ===================== Lịch sử link ===================== */

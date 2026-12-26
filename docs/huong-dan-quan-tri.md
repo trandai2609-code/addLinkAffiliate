@@ -185,6 +185,7 @@ Mọi lần chuyển tiền: ngày chuyển, khách, số tiền, hình thức, 
 Nhập các mã giảm giá Shopee tốt để khách dùng. Khách xem ở mục **Mã khuyến mãi** của trang mua sắm (cần đăng nhập), bấm **Copy mã** hoặc **Dùng ngay**.
 
 - **Thêm mã**: nhập mã, loại ưu đãi (giảm tiền, giảm %, miễn phí vận chuyển, hoàn xu), mức giảm, giảm tối đa, đơn tối thiểu và **thời gian hết hạn** (bắt buộc, giờ Việt Nam). Có thể thêm giờ bắt đầu, phạm vi áp dụng, ghi chú và link Shopee (chỉ nhận link của Shopee).
+- **Số lượt dùng** (để trống = không giới hạn): mỗi khách lấy mã tính 1 lượt, lấy lại không tính thêm. Mã có giới hạn thì khách phải bấm **Lấy mã** mới thấy mã; đủ số lượt thì mã báo **Hết lượt**, chỉ khách đã lấy còn xem được. Mã hết lượt không bị xóa cho đến khi hết hạn; muốn mở thêm thì tăng số lượt. Cột **Lượt dùng** hiện số khách đã lấy mã. Đây là lượt lấy mã trên LinkDeal, không phải lượt dùng thật trên Shopee (Shopee không cung cấp).
 - **Nổi bật**: đưa mã lên đầu danh sách. Các mã còn lại xếp theo mã sắp hết hạn trước.
 - **Ẩn / Hiện**: tạm ngưng một mã mà không xóa.
 - **Tự xóa khi hết hạn**: đến giờ hết hạn, khách không thấy mã nữa ngay lập tức; trong vòng khoảng 30 giây mã bị **xóa hẳn khỏi cơ sở dữ liệu**. Server đang tắt lúc mã hết hạn thì mã bị xóa khi bật lại. Muốn dùng tiếp thì sửa lại thời gian hết hạn trước khi mã hết hạn.

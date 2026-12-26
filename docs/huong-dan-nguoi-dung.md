@@ -32,7 +32,7 @@ Link có hiệu lực 30 phút và chỉ dùng được 1 lần; xin link mới 
 
 ## Các mục khác
 
-- **Mã khuyến mãi**: mã giảm giá Shopee được chọn lọc. Bấm **Copy mã** rồi nhập ở bước thanh toán trên Shopee. Mã hết hạn tự biến mất.
+- **Mã khuyến mãi**: mã giảm giá Shopee được chọn lọc. Bấm **Copy mã** (hoặc **Lấy mã** với mã có số lượt giới hạn) rồi nhập ở bước thanh toán trên Shopee. Mã hết hạn tự biến mất.
 - **Yêu thích ♥**: lưu sản phẩm để mua sau, đồng bộ trên mọi thiết bị.
 - **Lịch sử link**: các link đã tạo, nhóm theo ngày, lọc theo tên, copy lại link, xem tiền hoàn dự kiến.
 - **Thống kê ở trang chủ**: số link hôm nay, 7 ngày, tổng, tiền hoàn dự kiến và chuỗi ngày hoạt động 🔥.

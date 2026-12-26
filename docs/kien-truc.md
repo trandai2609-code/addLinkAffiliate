@@ -72,6 +72,7 @@ Thiết kế này phù hợp với **một tiến trình server** (vài chục n
 | `orders` | `id` | Dòng đơn hàng từ báo cáo Shopee: mã đơn, sản phẩm, `sub_id`, khách, trạng thái, giá trị, hoa hồng, tiền hoàn, trạng thái chi trả (`paid` / `partial` / `unpaid`, tính lại từ sổ chi trả) |
 | `payments` | `id` | Sổ chi trả hoàn tiền: khách, số tiền, ngày chuyển, hình thức, mã giao dịch, ghi chú; `voided_at` khi hủy (không xóa) |
 | `vouchers` | `id` | Mã khuyến mãi Shopee: mã, loại, mức giảm, điều kiện, link, `start_at`, `expires_at`, `hot`, `hidden`. Dòng quá `expires_at` bị xóa khi khởi động và mỗi 30 giây (`lib/vouchers.js`) |
+| `voucher_claims` | `(voucher_id, user_code)` | Lượt lấy mã khuyến mãi: mỗi khách (`users.code`) một dòng mỗi mã; xóa cùng với mã |
 | `settings` | `key` | Cấu hình hệ thống dạng `jsonb` |
 | `admin_account` | `id = 1` | Mật khẩu quản trị (scrypt) |
 | `admin_sessions` | `token_hash` | Phiên quản trị |

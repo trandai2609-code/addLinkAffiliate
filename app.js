@@ -275,7 +275,8 @@ const server = security.createServer(async (req, res) => {
         return json(res, 200, { shortLink, entry: publicItem(entry), stats: userStats(phone) });
       }
 
-      if (req.method === 'GET' && p === '/api/vouchers') return json(res, 200, vouchers.publicList());
+      if (req.method === 'GET' && p === '/api/vouchers') return json(res, 200, vouchers.publicList(db.getUser(phone)?.code));
+      if (req.method === 'POST' && p === '/api/vouchers/claim') return json(res, 200, vouchers.claim((await readJson(req)).id, userCode(phone)));
       if (req.method === 'GET' && p === '/api/stats') return json(res, 200, userStats(phone));
 
       // ===== Yêu thích =====
