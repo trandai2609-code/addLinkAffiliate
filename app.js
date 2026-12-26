@@ -12,6 +12,7 @@ const admin = require('./lib/admin');
 const db = require('./lib/db');
 const mail = require('./lib/mail');
 const orders = require('./lib/orders');
+const vouchers = require('./lib/vouchers'); // mã khuyến mãi Shopee, tự xóa khi hết hạn
 const access = require('./lib/access'); // lịch sử truy cập của khách (10 lần gần nhất)
 const payinfo = require('./lib/payinfo'); // thông tin nhận tiền hoàn của khách
 const vietqr = require('./lib/vietqr'); // mã VietQR khi admin chi trả
@@ -274,6 +275,7 @@ const server = security.createServer(async (req, res) => {
         return json(res, 200, { shortLink, entry: publicItem(entry), stats: userStats(phone) });
       }
 
+      if (req.method === 'GET' && p === '/api/vouchers') return json(res, 200, vouchers.publicList());
       if (req.method === 'GET' && p === '/api/stats') return json(res, 200, userStats(phone));
 
       // ===== Yêu thích =====
@@ -436,6 +438,24 @@ async function adminApi(req, res, p) {
     else return json(res, 400, { error: 'Thao tác không hợp lệ.' });
     console.log(`[Quản trị] Khách ${phone}: ${action}`);
     return json(res, 200, { ...r, customer: customerRow(db.getUser(phone), orders.customerTotals()) });
+  }
+
+  // ----- Mã khuyến mãi -----
+  if (m === 'GET' && p === '/api/admin/vouchers') return json(res, 200, paged(vouchers.adminList({ q: q.get('q') || '', filter: q.get('filter') || '' }), q));
+  if (m === 'POST' && p === '/api/admin/vouchers') {
+    const b = await readJson(req);
+    const v = vouchers.save(b);
+    console.log(`[Quản trị] ${b.id ? 'Sửa' : 'Thêm'} mã khuyến mãi ${v.code}`);
+    return json(res, 200, { voucher: v });
+  }
+  if (m === 'POST' && p === '/api/admin/vouchers/hidden') {
+    const { id, hidden } = await readJson(req);
+    return json(res, 200, { voucher: vouchers.setHidden(id, hidden === true) });
+  }
+  if (m === 'POST' && p === '/api/admin/vouchers/delete') {
+    const r = vouchers.remove((await readJson(req)).id);
+    console.log(`[Quản trị] Xóa mã khuyến mãi ${r.code}`);
+    return json(res, 200, r);
   }
 
   // ----- Doanh thu -----
@@ -607,6 +627,7 @@ async function sendFile(req, res, dir, rel, headers = {}) {
   if (!(await statics.send(req, res, file, headers))) return json(res, 404, { error: 'Không tìm thấy.' });
 }
 
+vouchers.start(); // xóa mã khuyến mãi hết hạn khỏi DB
 backup.start(); // sao lưu tự động mỗi ngày (Cài đặt → Sao lưu)
 sync.start();   // tự đồng bộ đơn Shopee khi đã có key (Cài đặt → Shopee API)
 

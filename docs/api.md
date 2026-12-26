@@ -34,6 +34,7 @@ Phiên hết hạn hoặc bị thay thế → `401` với `code`: `NO_SESSION`, 
 | POST | `/api/devices/logout` | `{ id }` → đăng xuất thiết bị khác |
 | GET | `/api/search?q=&page=&sort=` | `sort`: `discount`, `relevance`, `cashback`, `sales`, `price_asc`, `price_desc`. Mỗi sản phẩm: `{ id, name, price, priceMax, discount, cashback, sales, rating, image, shop, productLink }` (không có % hoa hồng) |
 | POST | `/api/link` | `{ url, product }` → `{ shortLink, entry, stats }` |
+| GET | `/api/vouchers` | Mã khuyến mãi còn hạn, không ẩn: `{ now, items: [{ id, code, type, value, maxDiscount, minSpend, scope, note, link, startAt, expiresAt, hot }] }`. `type`: `amount`, `percent`, `freeship`, `coin` |
 | GET | `/api/stats` | `{ total, today, week, cashback, streak, activeToday, linkedIds }` |
 | GET | `/api/links?offset=&limit=` | Lịch sử link |
 | DELETE | `/api/links/:id` | Xóa một link khỏi lịch sử |
@@ -45,7 +46,7 @@ Phiên hết hạn hoặc bị thay thế → `401` với `code`: `NO_SESSION`, 
 
 Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 
-**Phân trang** (`/customers`, `/orders`, `/refunds`, `/payments`): `?page=1&limit=50`, mặc định 50 dòng/trang, tối đa 200; `limit=all` trả tất cả (dùng khi xuất CSV). Kết quả có thêm `{ total, page, pages, limit }`; `page` vượt quá thì trả trang cuối.
+**Phân trang** (`/customers`, `/orders`, `/refunds`, `/payments`, `/vouchers`): `?page=1&limit=50`, mặc định 50 dòng/trang, tối đa 200; `limit=all` trả tất cả (dùng khi xuất CSV). Kết quả có thêm `{ total, page, pages, limit }`; `page` vượt quá thì trả trang cuối.
 
 ### Đăng nhập
 | Method | Đường dẫn | Mô tả |
@@ -75,6 +76,15 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 | GET | `/api/admin/customers?q=&filter=&sort=` | `q` tìm theo số, email, Sub ID, ghi chú, IP, vị trí. Mỗi dòng có `lastIp`, `lastLoc`, `lastDevice`. `filter`: `online`, `owed`, `disabled`. `sort`: `new`, `login`, `links`, `commission`, `owed`. Trả `{ total, stats, items, page, pages, limit }` |
 | GET | `/api/admin/customer?phone=+849…` | `{ customer, devices, access, payments, links (50), linksTotal, orders (100) }`. `access`: 10 lần truy cập gần nhất `[{ at, type, typeLabel, ip, loc, device, ua }]`, `type`: `register`, `login`, `reset`, `phone`, `visit` |
 | POST | `/api/admin/customer` | `{ phone, action, … }` với `action`: `note` (+`note`), `lock`, `unlock`, `logout`, `password` (+`password`), `delete` |
+
+### Mã khuyến mãi
+
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/admin/vouchers?q=&filter=` | `filter`: `active`, `soon` (hết hạn trong 24 giờ), `upcoming`, `hidden`. Trả `{ stats, types, items }`, có phân trang |
+| POST | `/api/admin/vouchers` | Thêm, hoặc sửa nếu có `id`: `{ id?, code, type, value, maxDiscount, minSpend, scope, note, link, startAt, expiresAt, hot, hidden }`. `expiresAt` (mili giây) bắt buộc và phải ở tương lai; `link` chỉ nhận tên miền Shopee; mã trùng → `409` |
+| POST | `/api/admin/vouchers/hidden` | `{ id, hidden }` |
+| POST | `/api/admin/vouchers/delete` | `{ id }` → xóa hẳn |
 
 ### Doanh thu
 `from`, `to`: mốc thời gian (ms), bỏ trống = không giới hạn.

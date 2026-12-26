@@ -346,7 +346,7 @@ dl.info dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
   .settings { grid-template-columns: 1fr; gap: 12px; }
   .subnav { position: static; flex-direction: row; overflow-x: auto; gap: 4px; }
   .subnav a { white-space: nowrap; }
-  .tabbar { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; inset: auto 0 0 0; z-index: 30; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; inset: auto 0 0 0; z-index: 30; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 9px; color: var(--muted); text-decoration: none; font-size: 11.5px; font-weight: 600; }
   .tabbar a[aria-current="page"] { color: var(--brand); }
   .tabbar i[data-i] { width: 22px; height: 22px; }
@@ -575,3 +575,9 @@ tr.voided td.r b { text-decoration: line-through; }
 /* Email: Gmail (SMTP) */
 .smtp-hp { display: grid; grid-template-columns: 1fr 140px; gap: 12px; }
 @media (max-width: 560px) { .smtp-hp { grid-template-columns: 1fr; } }
+
+/* Mã khuyến mãi */
+.vou-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .02em; white-space: nowrap; }
+.vou-code span { color: var(--accent-ink); }
+.vou-code-in { text-transform: uppercase; }
+.vou-code-in::placeholder { text-transform: none; }

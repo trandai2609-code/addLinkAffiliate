@@ -180,7 +180,17 @@ Mọi lần chuyển tiền: ngày chuyển, khách, số tiền, hình thức, 
 
 ---
 
-## 5. Cài đặt
+## 5. Mã khuyến mãi
+
+Nhập các mã giảm giá Shopee tốt để khách dùng. Khách xem ở mục **Mã khuyến mãi** của trang mua sắm (cần đăng nhập), bấm **Copy mã** hoặc **Dùng ngay**.
+
+- **Thêm mã**: nhập mã, loại ưu đãi (giảm tiền, giảm %, miễn phí vận chuyển, hoàn xu), mức giảm, giảm tối đa, đơn tối thiểu và **thời gian hết hạn** (bắt buộc, giờ Việt Nam). Có thể thêm giờ bắt đầu, phạm vi áp dụng, ghi chú và link Shopee (chỉ nhận link của Shopee).
+- **Nổi bật**: đưa mã lên đầu danh sách. Các mã còn lại xếp theo mã sắp hết hạn trước.
+- **Ẩn / Hiện**: tạm ngưng một mã mà không xóa.
+- **Tự xóa khi hết hạn**: đến giờ hết hạn, khách không thấy mã nữa ngay lập tức; trong vòng khoảng 30 giây mã bị **xóa hẳn khỏi cơ sở dữ liệu**. Server đang tắt lúc mã hết hạn thì mã bị xóa khi bật lại. Muốn dùng tiếp thì sửa lại thời gian hết hạn trước khi mã hết hạn.
+- Hệ thống không tự lấy mã từ Shopee và không kiểm tra mã còn lượt dùng hay không: bạn nhập và kiểm tra trên Shopee.
+
+## 6. Cài đặt
 
 Mọi cài đặt lưu trong PostgreSQL và **áp dụng ngay**, không cần khởi động lại server.
 
@@ -241,7 +251,7 @@ Bật xong, các phiên quản trị khác bị đăng xuất. Tắt cần nhậ
 
 ---
 
-## 6. Quy trình gợi ý hằng tháng
+## 7. Quy trình gợi ý hằng tháng
 
 1. **Hằng tuần**: xem dòng "Lần cuối" ở trang Doanh thu để chắc đồng bộ Shopee vẫn chạy (chưa có Open API key thì tải báo cáo CSV từ Shopee Affiliate và nhập vào).
 2. **Sau khi Shopee thanh toán hoa hồng** (thường vào tháng sau khi đơn hoàn thành): mở **Quản lý hoàn trả**, chọn nhóm "Cần trả ngay", xuất CSV làm danh sách chuyển khoản. Chuyển xong thì **ghi nhận** từng khách (ghi cả mã giao dịch). Trả chưa hết thì nhập đúng số đã chuyển, phần còn lại tự nằm lại trong danh sách.

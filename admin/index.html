@@ -43,6 +43,7 @@
         <a href="#revenue" data-nav="revenue"><i data-i="chart"></i><span>Doanh thu</span></a>
         <a href="#customers" data-nav="customers"><i data-i="users"></i><span>Khách hàng</span></a>
         <a href="#refunds" data-nav="refunds"><i data-i="wallet"></i><span>Quản lý hoàn trả</span><em class="nav-badge" id="refundBadge" hidden></em></a>
+        <a href="#vouchers" data-nav="vouchers"><i data-i="ticket"></i><span>Mã khuyến mãi</span></a>
         <a href="#settings" data-nav="settings"><i data-i="gear"></i><span>Cài đặt</span></a>
       </nav>
       <div class="side-foot">
@@ -181,6 +182,30 @@
             <p class="filter-help" id="refundFilterHelp"></p>
           </div>
           <div id="refundTable"></div>
+        </div>
+      </section>
+
+      <!-- ========== MÃ KHUYẾN MÃI ========== -->
+      <section class="view" data-view="vouchers" hidden>
+        <header class="page-head">
+          <div><h1>Mã khuyến mãi</h1><p class="sub">Mã giảm giá Shopee tốt bạn chọn cho khách, hiện ở mục "Mã khuyến mãi" của trang mua sắm. Mã hết hạn tự xóa khỏi cơ sở dữ liệu.</p></div>
+          <div class="head-actions"><button class="btn primary" type="button" id="vouAdd"><i data-i="plus"></i>Thêm mã</button></div>
+        </header>
+        <div class="kpis small" id="vouStats"></div>
+        <div class="card flush">
+          <div class="card-title pad">
+            <div class="filters grow">
+              <span class="search grow"><i data-i="search"></i><input id="vouQ" type="search" placeholder="Tìm mã, phạm vi áp dụng, ghi chú…" /></span>
+              <select id="vouFilter" aria-label="Lọc">
+                <option value="">Tất cả</option>
+                <option value="active">Đang dùng được</option>
+                <option value="soon">Hết hạn trong 24 giờ</option>
+                <option value="upcoming">Chưa bắt đầu</option>
+                <option value="hidden">Đang ẩn</option>
+              </select>
+            </div>
+          </div>
+          <div id="vouTable"></div>
         </div>
       </section>
 
@@ -382,6 +407,7 @@
       <a href="#revenue" data-nav="revenue"><i data-i="chart"></i><span>Doanh thu</span></a>
       <a href="#customers" data-nav="customers"><i data-i="users"></i><span>Khách hàng</span></a>
       <a href="#refunds" data-nav="refunds"><i data-i="wallet"></i><span>Hoàn trả</span></a>
+      <a href="#vouchers" data-nav="vouchers"><i data-i="ticket"></i><span>Mã KM</span></a>
       <a href="#settings" data-nav="settings"><i data-i="gear"></i><span>Cài đặt</span></a>
     </nav>
   </div>
@@ -419,6 +445,42 @@
       <div class="actions">
         <button class="btn ghost" type="button" id="payCancel">Hủy</button>
         <button class="btn primary" type="submit" id="payOk">Ghi nhận</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Thêm / sửa mã khuyến mãi -->
+  <dialog id="vouDlg" class="ask pay" aria-labelledby="vouTitle">
+    <form id="vouForm" autocomplete="off" novalidate>
+      <h3 id="vouTitle">Thêm mã khuyến mãi</h3>
+      <div class="row-2">
+        <label class="field"><span>Mã</span><input id="vouCode" class="vou-code-in" maxlength="40" spellcheck="false" autocapitalize="characters" placeholder="Ví dụ: SALE50K" /></label>
+        <label class="field"><span>Loại ưu đãi</span><select id="vouType">
+          <option value="amount">Giảm tiền</option>
+          <option value="percent">Giảm %</option>
+          <option value="freeship">Miễn phí vận chuyển</option>
+          <option value="coin">Hoàn xu</option>
+        </select></label>
+      </div>
+      <div class="row-2">
+        <label class="field" id="vouValueRow"><span id="vouValueLabel">Số tiền giảm (₫)</span><input id="vouValue" inputmode="numeric" maxlength="14" /></label>
+        <label class="field" id="vouMaxRow"><span>Giảm tối đa (₫) <em class="opt">(không bắt buộc)</em></span><input id="vouMax" inputmode="numeric" maxlength="14" placeholder="Không giới hạn" /></label>
+        <label class="field"><span>Đơn tối thiểu (₫)</span><input id="vouMin" inputmode="numeric" maxlength="14" placeholder="0" /></label>
+      </div>
+      <div class="row-2">
+        <label class="field"><span>Bắt đầu <em class="opt">(để trống = ngay)</em></span><input id="vouStart" type="datetime-local" /></label>
+        <label class="field"><span>Hết hạn</span><input id="vouEnd" type="datetime-local" /></label>
+      </div>
+      <small class="hint-line">Giờ Việt Nam. Đến giờ hết hạn, mã biến mất khỏi trang khách và bị xóa hẳn, không khôi phục được.</small>
+      <label class="field"><span>Áp dụng cho <em class="opt">(không bắt buộc)</em></span><input id="vouScope" maxlength="100" placeholder="Ví dụ: Toàn sàn, Shopee Mall, Điện tử, tên shop…" /></label>
+      <label class="field"><span>Link Shopee <em class="opt">(không bắt buộc)</em></span><input id="vouLink" type="url" maxlength="1000" spellcheck="false" placeholder="https://s.shopee.vn/…" /><small>Trang lưu mã hoặc trang sản phẩm. Khách bấm "Dùng ngay" sẽ mở link này.</small></label>
+      <label class="field"><span>Ghi chú cho khách <em class="opt">(không bắt buộc)</em></span><input id="vouNote" maxlength="300" placeholder="Ví dụ: Số lượng có hạn, chỉ dùng trên app" /></label>
+      <label class="check-row"><input type="checkbox" id="vouHot" /><span>Nổi bật (đưa lên đầu danh sách)</span></label>
+      <label class="check-row"><input type="checkbox" id="vouHidden" /><span>Tạm ẩn với khách</span></label>
+      <p class="msg" id="vouMsg" role="alert"></p>
+      <div class="actions">
+        <button class="btn ghost" type="button" id="vouCancel">Hủy</button>
+        <button class="btn primary" type="submit" id="vouOk">Lưu mã</button>
       </div>
     </form>
   </dialog>

@@ -26,6 +26,7 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   heart: '<path d="M12 20.5s-7.4-4.5-9.4-9C1.2 8.2 3.2 4.5 6.9 4.5c2 0 3.5 1 5.1 2.9 1.6-1.9 3.1-2.9 5.1-2.9 3.7 0 5.7 3.7 4.3 7-2 4.5-9.4 9-9.4 9z"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  ticket: '<path d="M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6z"/><path d="M14 5v3M14 11v2M14 16v3"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
@@ -295,7 +296,7 @@ async function showApp(me) {
 }
 
 /* ===================== Điều hướng ===================== */
-const VIEWS = ['discover', 'favorites', 'history'];
+const VIEWS = ['discover', 'favorites', 'vouchers', 'history'];
 function route() {
   if (!state.phone) return;
   let v = location.hash.slice(1);
@@ -306,6 +307,7 @@ function route() {
   if (v === 'discover' && !state.discoverLoaded) loadSuggestions();
   if (v === 'favorites') renderFavs();
   if (v === 'history') openHistory();
+  if (v === 'vouchers') loadVouchers();
   window.scrollTo({ top: 0 });
 }
 window.addEventListener('hashchange', () => {
@@ -631,6 +633,59 @@ function showResult(p, link) {
   });
   copyText(link, 'Đã tự động copy link'); // tiện: copy luôn
 }
+
+/* ===================== Mã khuyến mãi ===================== */
+const vou = { items: [], type: '', skew: 0 }; // skew: lệch giờ giữa server và máy khách
+const VOU_TYPES = { amount: 'Giảm tiền', percent: 'Giảm %', freeship: 'Freeship', coin: 'Hoàn xu' };
+const vouNow = () => Date.now() + vou.skew;
+async function loadVouchers() {
+  if (!vou.items.length) $('#vouList').innerHTML = '<div class="skeleton" style="height:130px"></div>'.repeat(3);
+  try {
+    const r = await api('/api/vouchers');
+    vou.items = r.items;
+    vou.skew = r.now - Date.now();
+    renderVouchers();
+  } catch (e) {
+    if (!e.handled) $('#vouList').innerHTML = emptyHTML('⚠️', 'Không tải được mã khuyến mãi', esc(e.message));
+  }
+}
+const vouTime = (t) => new Date(t).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+function vouLeft(ms) {
+  const m = Math.ceil(ms / 60e3);
+  return m < 60 ? `Còn ${m} phút` : m < 48 * 60 ? `Còn ${Math.floor(m / 60)} giờ` : `Còn ${Math.floor(m / 1440)} ngày`;
+}
+function renderVouchers() {
+  const now = vouNow();
+  vou.items = vou.items.filter((v) => v.expiresAt > now); // hết hạn khi đang mở trang thì bỏ luôn
+  const types = Object.keys(VOU_TYPES).filter((t) => vou.items.some((v) => v.type === t));
+  if (!types.includes(vou.type)) vou.type = '';
+  $('#vouChips').hidden = types.length < 2;
+  $('#vouChips').innerHTML = [['', 'Tất cả'], ...types.map((t) => [t, VOU_TYPES[t]])]
+    .map(([t, l]) => `<button type="button" class="chip${t === vou.type ? ' on' : ''}" data-vtype="${t}" aria-pressed="${t === vou.type}">${l}</button>`).join('');
+  if (!vou.items.length) {
+    $('#vouList').innerHTML = emptyHTML('🎟️', 'Chưa có mã khuyến mãi', 'Mã mới sẽ hiện ở đây, bạn quay lại sau nhé.', 'Khám phá sản phẩm', 'discover');
+    return;
+  }
+  $('#vouList').innerHTML = vou.items.filter((v) => !vou.type || v.type === vou.type).map((v) => {
+    const wait = v.startAt && v.startAt > now;
+    const left = v.expiresAt - now;
+    const main = { amount: `Giảm ${fmtPrice(v.value)}`, percent: `Giảm ${v.value}%`, freeship: 'Miễn phí vận chuyển', coin: `Hoàn ${v.value}% xu` }[v.type];
+    const cond = [v.maxDiscount ? `Tối đa ${fmtPrice(v.maxDiscount)}` : '', v.minSpend ? `Đơn từ ${fmtPrice(v.minSpend)}` : 'Mọi đơn hàng'].filter(Boolean).join(' · ');
+    return `<article class="vou${wait ? ' wait' : ''}">
+      <div class="vou-top"><h3>${main}</h3>${v.hot ? '<span class="pill pill-amber">Nổi bật</span>' : ''}</div>
+      <p class="vou-cond">${cond}</p>
+      ${v.scope ? `<p class="vou-scope">${esc(v.scope)}</p>` : ''}
+      ${v.note ? `<p class="muted small">${esc(v.note)}</p>` : ''}
+      <p class="vou-time${!wait && left < 864e5 ? ' soon' : ''}">${wait ? `Dùng được từ ${vouTime(v.startAt)}` : `${vouLeft(left)} · hết hạn ${vouTime(v.expiresAt)}`}</p>
+      <div class="vou-act"><code>${esc(v.code)}</code>
+        <button type="button" class="btn ghost sm" data-vcopy="${esc(v.code)}">${icon('copy')} Copy mã</button>
+        ${v.link && !wait ? `<a class="btn primary sm" href="${esc(v.link)}" target="_blank" rel="noopener noreferrer">Dùng ngay</a>` : ''}</div>
+    </article>`;
+  }).join('');
+}
+$('#vouChips').addEventListener('click', (e) => { const b = e.target.closest('[data-vtype]'); if (b) { vou.type = b.dataset.vtype; renderVouchers(); } });
+$('#vouList').addEventListener('click', (e) => { const b = e.target.closest('[data-vcopy]'); if (b) copyText(b.dataset.vcopy, `Đã copy mã ${esc(b.dataset.vcopy)}`); });
+setInterval(() => { if (state.phone && state.view === 'vouchers' && vou.items.length && !document.hidden) renderVouchers(); }, 30e3);
 
 /* ===================== Lịch sử link ===================== */
 const hist = { offset: 0, items: [], total: 0 };

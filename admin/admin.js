@@ -51,6 +51,8 @@ const ICONS = {
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   receipt: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-3 2-3-2-3 2-3-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   wallet: '<path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.5"/>',
+  ticket: '<path d="M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6z"/><path d="M14 5v3M14 11v2M14 16v3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
   send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
   back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
@@ -199,7 +201,7 @@ $('#logoutBtn').addEventListener('click', async () => {
 
 /* ===================== Phân trang (50 dòng/trang, server cắt trang) ===================== */
 // Trang hiện tại của từng bảng; đổi bộ lọc / tìm kiếm thì về trang 1
-const pg = { orders: 1, customers: 1, refunds: 1, ledger: 1 };
+const pg = { orders: 1, customers: 1, refunds: 1, ledger: 1, vouchers: 1 };
 function pagerHtml(key, r, unit = 'dòng') {
   if (!r || r.total <= r.limit) return r && r.total ? `<div class="pager"><span class="pager-info">${int(r.total)} ${unit}</span></div>` : '';
   const { page, pages, limit, total } = r;
@@ -219,7 +221,7 @@ function pagerHtml(key, r, unit = 'dòng') {
       <button type="button" data-page="${page + 1}" data-pager="${key}" ${page >= pages ? 'disabled' : ''} aria-label="Trang sau">Sau ›</button>
     </span></nav>`;
 }
-const PAGER_LOAD = { orders: () => loadOrders(), customers: () => loadCustomers(), refunds: () => loadRefunds(), ledger: () => loadRefunds() };
+const PAGER_LOAD = { orders: () => loadOrders(), customers: () => loadCustomers(), refunds: () => loadRefunds(), ledger: () => loadRefunds(), vouchers: () => loadVouchers() };
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-pager]');
   if (!b || b.disabled) return;
@@ -240,14 +242,14 @@ let lastView = null, inAppNav = false;
 function route() {
   if ($('#app').hidden) return;
   const [view, sub] = (location.hash.slice(1) || 'revenue').split('/');
-  const v = ['revenue', 'customers', 'customer', 'refunds', 'settings'].includes(view) ? view : 'revenue';
+  const v = ['revenue', 'customers', 'customer', 'refunds', 'vouchers', 'settings'].includes(view) ? view : 'revenue';
   if (lastView) scrollPos[lastView] = window.scrollY;
   const prev = lastView;
   lastView = v;
   $$('.view').forEach((el) => { el.hidden = el.dataset.view !== v; });
   const nav = v === 'customer' ? 'customers' : v;
   $$('[data-nav]').forEach((a) => { if (a.dataset.nav === nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  document.title = { revenue: 'Doanh thu', customers: 'Khách hàng', customer: 'Chi tiết khách', refunds: 'Quản lý hoàn trả', settings: 'Cài đặt' }[v] + ' – LinkDeal Quản trị';
+  document.title = { revenue: 'Doanh thu', customers: 'Khách hàng', customer: 'Chi tiết khách', refunds: 'Quản lý hoàn trả', vouchers: 'Mã khuyến mãi', settings: 'Cài đặt' }[v] + ' – LinkDeal Quản trị';
   if (v === 'customer') {
     if (prev && prev !== 'customer') inAppNav = true;
     loadCustomerPage('+' + String(sub || '').replace(/\D/g, ''));
@@ -260,7 +262,8 @@ function route() {
     $$('.settings-body > .card').forEach((f) => { f.hidden = f.dataset.sub !== s; });
     $$('.subnav a').forEach((a) => a.setAttribute('aria-current', String(a.dataset.sub === s)));
   }
-  if (!loaded[v]) { loaded[v] = true; ({ revenue: loadRevenue, customers: loadCustomers, refunds: loadRefunds, settings: loadSettings })[v](); }
+  if (v === 'vouchers') loaded.vouchers = false; // luôn tải lại: mã hết hạn bị xóa theo thời gian
+  if (!loaded[v]) { loaded[v] = true; ({ revenue: loadRevenue, customers: loadCustomers, refunds: loadRefunds, vouchers: loadVouchers, settings: loadSettings })[v](); }
 }
 window.addEventListener('hashchange', route);
 
@@ -1046,6 +1049,126 @@ function afterPayment(phone) {
   if (v === 'customers') { loaded.customers = true; loadCustomers(); }
   if (v === 'customer' && detail && (!phone || detail.customer.phone === phone)) { custTab = 'payments'; loadCustomerPage(detail.customer.phone); }
 }
+
+/* ===================== MÃ KHUYẾN MÃI ===================== */
+let vouchers = [], vouEditing = null, vouTimer, vouSeq = 0;
+const VOU_STATE = { active: ['ok', 'Đang dùng được'], soon: ['warn', 'Sắp hết hạn'], upcoming: ['info', 'Chưa bắt đầu'], hidden: ['', 'Đang ẩn'] };
+// Ô datetime-local luôn hiểu theo giờ Việt Nam, dù máy đặt múi giờ nào
+const toLocalVN = (t) => (t ? new Date(t + 7 * 3600e3).toISOString().slice(0, 16) : '');
+const fromLocalVN = (s) => (s ? Date.parse(s + ':00+07:00') : null);
+const timeVN7 = (t) => new Date(t).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+function vouLeft(ms) {
+  if (ms <= 0) return 'Đã hết hạn';
+  const m = Math.ceil(ms / 60e3);
+  return 'Còn ' + (m < 60 ? `${m} phút` : m < 48 * 60 ? `${Math.floor(m / 60)} giờ` : `${Math.floor(m / 1440)} ngày`);
+}
+function vouDeal(v) {
+  const main = { amount: `Giảm ${money(v.value)}`, percent: `Giảm ${v.value}%`, freeship: 'Miễn phí vận chuyển', coin: `Hoàn ${v.value}% xu` }[v.type];
+  return main + (v.maxDiscount ? `, tối đa ${money(v.maxDiscount)}` : '');
+}
+async function loadVouchers() {
+  const seq = ++vouSeq;
+  try {
+    const r = await api('vouchers?' + qs({ q: $('#vouQ').value.trim(), filter: $('#vouFilter').value, page: pg.vouchers }));
+    if (seq !== vouSeq) return; // đã có lần tải mới hơn
+    pg.vouchers = r.page;
+    vouchers = r.items;
+    const s = r.stats;
+    $('#vouStats').innerHTML = `
+      <div class="kpi"><span>Đang dùng được</span><b>${int(s.active)}</b></div>
+      <div class="kpi"><span>Hết hạn trong 24 giờ</span><b>${int(s.soon)}</b></div>
+      <div class="kpi"><span>Chưa bắt đầu</span><b>${int(s.upcoming)}</b></div>
+      <div class="kpi"><span>Đang ẩn</span><b>${int(s.hidden)}</b></div>`;
+    if (!vouchers.length) {
+      $('#vouTable').innerHTML = `<div class="empty"><div class="ico"><i data-i="ticket"></i></div><b>${s.all ? 'Không có mã phù hợp' : 'Chưa có mã khuyến mãi'}</b><p>${s.all ? 'Thử từ khóa hoặc bộ lọc khác.' : 'Bấm "Thêm mã" để nhập mã giảm giá Shopee cho khách.'}</p></div>`;
+      return hydrate($('#vouTable'));
+    }
+    $('#vouTable').innerHTML = `<div class="table-wrap"><table><thead><tr>
+      <th>Mã</th><th>Ưu đãi</th><th>Áp dụng cho</th><th>Hết hạn</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+      ${vouchers.map((v) => `<tr data-id="${esc(v.id)}">
+        <td><div class="t1 vou-code">${v.hot ? '<span title="Nổi bật">★</span> ' : ''}${esc(v.code)}</div>${v.link ? `<a class="t2" href="${esc(v.link)}" target="_blank" rel="noopener noreferrer">Mở link</a>` : ''}</td>
+        <td><div>${esc(vouDeal(v))}</div><div class="t2">${v.minSpend ? 'Đơn từ ' + money(v.minSpend) : 'Không yêu cầu đơn tối thiểu'}</div></td>
+        <td><div>${esc(v.scope || '–')}</div>${v.note ? `<div class="t2 clip" title="${esc(v.note)}">${esc(v.note)}</div>` : ''}</td>
+        <td><div class="nowrap">${timeVN7(v.expiresAt)}</div><div class="t2">${v.state === 'upcoming' ? 'Bắt đầu ' + timeVN7(v.startAt) : vouLeft(v.expiresAt - Date.now())}</div></td>
+        <td><span class="pill ${VOU_STATE[v.state][0]}">${VOU_STATE[v.state][1]}</span></td>
+        <td><div class="row-actions"><button class="btn ghost sm" type="button" data-vou="edit">Sửa</button><button class="btn ghost sm" type="button" data-vou="hide">${v.hidden ? 'Hiện' : 'Ẩn'}</button><button class="btn danger-ghost sm" type="button" data-vou="del">Xóa</button></div></td></tr>`).join('')}
+      </tbody></table></div>${pagerHtml('vouchers', r, 'mã')}`;
+  } catch (err) { fail(err); }
+}
+const vouReload = () => { pg.vouchers = 1; loadVouchers(); };
+$('#vouQ').addEventListener('input', () => { clearTimeout(vouTimer); vouTimer = setTimeout(vouReload, 250); });
+$('#vouFilter').addEventListener('change', vouReload);
+// Đang mở trang này thì tự làm mới mỗi phút để mã hết hạn biến mất
+setInterval(() => { if (lastView === 'vouchers' && !$('#app').hidden && !document.hidden && !$('#vouDlg').open) loadVouchers(); }, 60e3);
+
+function vouTypeUi() {
+  const t = $('#vouType').value;
+  $('#vouValueRow').hidden = t === 'freeship';
+  $('#vouMaxRow').hidden = t === 'amount';
+  $('#vouValueLabel').textContent = { amount: 'Số tiền giảm (₫)', percent: 'Giảm (%)', coin: 'Hoàn xu (%)' }[t] || '';
+  $('#vouValue').placeholder = t === 'amount' ? '50.000' : '10';
+}
+$('#vouType').addEventListener('change', () => { $('#vouValue').value = ''; vouTypeUi(); });
+['vouValue', 'vouMax', 'vouMin'].forEach((id) => $('#' + id).addEventListener('input', (e) => {
+  const d = e.target.value.replace(/\D/g, '');
+  e.target.value = d ? int(d) : '';
+}));
+function openVoucher(v) {
+  vouEditing = v?.id || null;
+  $('#vouTitle').textContent = v ? `Sửa mã ${v.code}` : 'Thêm mã khuyến mãi';
+  $('#vouCode').value = v?.code || '';
+  $('#vouType').value = v?.type || 'amount';
+  const num = (n) => (n ? int(n) : '');
+  $('#vouValue').value = num(v?.value);
+  $('#vouMax').value = num(v?.maxDiscount);
+  $('#vouMin').value = num(v?.minSpend);
+  $('#vouStart').value = toLocalVN(v?.startAt);
+  $('#vouEnd').value = toLocalVN(v?.expiresAt);
+  $('#vouScope').value = v?.scope || '';
+  $('#vouLink').value = v?.link || '';
+  $('#vouNote').value = v?.note || '';
+  $('#vouHot').checked = !!v?.hot;
+  $('#vouHidden').checked = !!v?.hidden;
+  say($('#vouMsg'), '');
+  vouTypeUi();
+  $('#vouDlg').showModal();
+  $('#vouCode').focus();
+}
+$('#vouAdd').addEventListener('click', () => openVoucher(null));
+$('#vouCancel').addEventListener('click', () => $('#vouDlg').close());
+$('#vouForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const type = $('#vouType').value;
+  busy($('#vouOk'), async () => {
+    try {
+      const { voucher } = await api('vouchers', {
+        id: vouEditing || undefined, code: $('#vouCode').value, type,
+        value: type === 'freeship' ? '' : $('#vouValue').value, maxDiscount: type === 'amount' ? '' : $('#vouMax').value, minSpend: $('#vouMin').value,
+        startAt: fromLocalVN($('#vouStart').value), expiresAt: fromLocalVN($('#vouEnd').value),
+        scope: $('#vouScope').value, link: $('#vouLink').value, note: $('#vouNote').value,
+        hot: $('#vouHot').checked, hidden: $('#vouHidden').checked,
+      });
+      $('#vouDlg').close();
+      toast(`✓ Đã lưu mã ${voucher.code}`);
+      loadVouchers();
+    } catch (err) { if (err.handled) $('#vouDlg').close(); else say($('#vouMsg'), err.message); }
+  });
+});
+$('#vouTable').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-vou]');
+  if (!b) return;
+  const v = vouchers.find((x) => x.id === b.closest('tr').dataset.id);
+  if (!v) return;
+  if (b.dataset.vou === 'edit') return openVoucher(v);
+  if (b.dataset.vou === 'del' && !(await ask({ title: `Xóa mã ${v.code}?`, text: 'Mã bị xóa hẳn khỏi cơ sở dữ liệu và biến mất khỏi trang khách. Chỉ muốn tạm ngưng thì dùng nút Ẩn.', ok: 'Xóa mã', danger: true }))) return;
+  busy(b, async () => {
+    try {
+      if (b.dataset.vou === 'del') { await api('vouchers/delete', { id: v.id }); toast(`Đã xóa mã ${v.code}`); }
+      else { await api('vouchers/hidden', { id: v.id, hidden: !v.hidden }); toast(v.hidden ? `Mã ${v.code} đã hiện với khách` : `Đã ẩn mã ${v.code}`); }
+    } catch (err) { fail(err); }
+    loadVouchers();
+  });
+});
 
 /* ===================== CÀI ĐẶT ===================== */
 const field = (name) => document.querySelector(`[name="${name}"]`);

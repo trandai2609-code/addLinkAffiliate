@@ -108,6 +108,7 @@
         <nav class="topnav" aria-label="Điều hướng">
           <a href="#discover" data-view="discover"><i data-icon="compass"></i>Khám phá</a>
           <a href="#favorites" data-view="favorites"><i data-icon="heart"></i>Yêu thích <span class="count" id="favCountTop"></span></a>
+          <a href="#vouchers" data-view="vouchers"><i data-icon="ticket"></i>Mã khuyến mãi</a>
           <a href="#history" data-view="history"><i data-icon="clock"></i>Lịch sử link</a>
         </nav>
         <button id="userBtn" class="user-btn" type="button" aria-label="Tài khoản">
@@ -169,6 +170,15 @@
         <div id="favGrid" class="grid"></div>
       </section>
 
+      <!-- ---------- MÃ KHUYẾN MÃI ---------- -->
+      <section id="view-vouchers" class="view" data-view="vouchers" hidden>
+        <div class="page-head">
+          <div><h1>Mã khuyến mãi</h1><p class="muted">Mã giảm giá Shopee được chọn lọc. Copy mã rồi nhập ở bước thanh toán trên Shopee.</p></div>
+        </div>
+        <div class="chips vou-filter" id="vouChips" hidden></div>
+        <div id="vouList" class="vouchers"></div>
+      </section>
+
       <!-- ---------- LỊCH SỬ ---------- -->
       <section id="view-history" class="view" data-view="history" hidden>
         <div class="page-head">
@@ -184,6 +194,7 @@
     <nav class="bottomnav" aria-label="Điều hướng">
       <a href="#discover" data-view="discover"><i data-icon="compass"></i><span>Khám phá</span></a>
       <a href="#favorites" data-view="favorites"><i data-icon="heart"></i><span>Yêu thích</span><em class="count" id="favCountBottom"></em></a>
+      <a href="#vouchers" data-view="vouchers"><i data-icon="ticket"></i><span>Mã KM</span></a>
       <a href="#history" data-view="history"><i data-icon="clock"></i><span>Lịch sử</span></a>
       <button type="button" id="userBtnBottom"><i data-icon="user"></i><span>Tài khoản</span></button>
     </nav>

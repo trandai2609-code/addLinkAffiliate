@@ -415,7 +415,7 @@ h3.sub { margin: 20px 0 8px; font-size: 15px; }
   .p-price .price { font-size: 19px; }
 
   .bottomnav {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr);
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     border-top: 1px solid var(--line);
@@ -496,3 +496,19 @@ h3.sub { margin: 20px 0 8px; font-size: 15px; }
 .choose-ico.vietqr { background: rgba(0, 90, 170, .1); color: #005aaa; }
 .choose-ico.vnpayqr { background: rgba(0, 91, 170, .1); color: #0b5fb0; }
 #paySoonMsg { margin-top: 12px; }
+
+/* ===================== Mã khuyến mãi ===================== */
+.vou-filter { margin: 0 0 16px; }
+.vouchers { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.vou { display: flex; flex-direction: column; gap: 4px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); min-width: 0; overflow-wrap: anywhere; }
+.vou p { margin: 0; }
+.vou-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.vou-top h3 { margin: 0; font-size: 18px; color: var(--price); }
+.vou-top .pill { flex: none; }
+.vou-cond { font-weight: 600; font-size: 14px; }
+.vou-scope { color: var(--text-2); font-size: 14px; }
+.vou-time { color: var(--muted); font-size: 13px; }
+.vou-time.soon { color: var(--danger); font-weight: 600; }
+.vou-act { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; }
+.vou-act code { flex: 1 1 100px; padding: 6px 10px; border: 1px dashed var(--brand); border-radius: 8px; background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: 14px; }
+.vou.wait h3, .vou.wait .vou-cond { color: var(--text-2); }
