@@ -16,7 +16,7 @@ http://<địa-chỉ-server>:3000/admin
    - Nếu không, server tự tạo mã 8 ký tự và in ra cửa sổ chạy server (đổi mỗi lần khởi động).
 3. Đặt **mật khẩu quản trị** (ít nhất 8 ký tự), nhập lại, bấm **Tạo mật khẩu & vào trang quản trị**.
 
-Từ lần sau chỉ cần mật khẩu (và mã 6 số nếu đã bật xác thực 2 bước, xem mục 5 → Bảo mật). Mã thiết lập hết tác dụng khi đã có mật khẩu; bạn nên xóa `ADMIN_SETUP_CODE` khỏi `.env`.
+Từ lần sau chỉ cần mật khẩu (và mã 6 số nếu đã bật xác thực 2 bước, xem mục 6 → Bảo mật). Mã thiết lập hết tác dụng khi đã có mật khẩu; bạn nên xóa `ADMIN_SETUP_CODE` khỏi `.env`.
 
 > **Quên mật khẩu quản trị**: dừng server, xóa tài khoản quản trị trong PostgreSQL
 > (`DELETE FROM admin_account; DELETE FROM admin_sessions;` trong psql, xem [cai-dat.md](cai-dat.md#xem-dữ-liệu-trực-tiếp))
