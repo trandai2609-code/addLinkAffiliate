@@ -82,8 +82,8 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
-| GET | `/api/admin/vouchers?q=&filter=` | `filter`: `active`, `soon` (hết hạn trong 24 giờ), `upcoming`, `full` (hết lượt), `hidden`. Trả `{ stats, types, items }`, mỗi mã có `used`, `maxUses`, có phân trang |
-| POST | `/api/admin/vouchers` | Thêm, hoặc sửa nếu có `id`: `{ id?, code, type, value, maxDiscount, minSpend, scope, note, link, startAt, expiresAt, maxUses, hot, hidden }`. `maxUses` trống/0 = không giới hạn. `expiresAt` (mili giây) bắt buộc và phải ở tương lai; `link` chỉ nhận tên miền Shopee; mã trùng → `409` |
+| GET | `/api/admin/vouchers?q=&filter=` | `filter`: `active`, `soon` (hết hạn trong 3 giờ), `upcoming`, `full` (hết lượt), `hidden`. Trả `{ stats, types, items }`, mỗi mã có `used`, `maxUses`, có phân trang |
+| POST | `/api/admin/vouchers` | Thêm, hoặc sửa nếu có `id`: `{ id?, code, type, value, maxDiscount, minSpend, scope, note, link, day, maxUses, hot, hidden }`. `day` (`YYYY-MM-DD`, giờ Việt Nam): mã có hiệu lực 0h–24h ngày đó; bỏ trống = hôm nay khi thêm, giữ nguyên hạn khi sửa. `maxUses` trống/0 = không giới hạn. `link` chỉ nhận tên miền Shopee; trùng mã trong cùng ngày → `409` |
 | POST | `/api/admin/vouchers/hidden` | `{ id, hidden }` |
 | POST | `/api/admin/vouchers/delete` | `{ id }` → xóa hẳn |
 

@@ -677,7 +677,7 @@ function renderVouchers() {
       <p class="vou-cond">${cond}</p>
       ${v.scope ? `<p class="vou-scope">${esc(v.scope)}</p>` : ''}
       ${v.note ? `<p class="muted small">${esc(v.note)}</p>` : ''}
-      <p class="vou-time${!wait && left < 864e5 ? ' soon' : ''}">${wait ? `Dùng được từ ${vouTime(v.startAt)}` : `${vouLeft(left)} · hết hạn ${vouTime(v.expiresAt)}`}</p>
+      <p class="vou-time${!wait && left < 3 * 3600e3 ? ' soon' : ''}">${wait ? `Dùng được từ ${vouTime(v.startAt)}` : `${vouLeft(left)} · hết hạn ${vouTime(v.expiresAt - 1)}`}</p>
       ${v.maxUses ? `<p class="vou-time">${out ? 'Đã hết lượt' : `Còn ${v.left.toLocaleString('vi-VN')} / ${v.maxUses.toLocaleString('vi-VN')} lượt${v.mine ? ' · Bạn đã lấy mã này' : ''}`}</p>` : ''}
       <div class="vou-act">${!v.code ? `<button type="button" class="btn primary block" data-vclaim="${esc(v.id)}"${out || wait ? ' disabled' : ''}>${out ? 'Hết lượt' : wait ? 'Chưa đến giờ' : 'Lấy mã'}</button>` : `<code>${esc(v.code)}</code>
         <button type="button" class="btn ghost sm" data-vcopy="${esc(v.id)}">${icon('copy')} Copy mã</button>`}

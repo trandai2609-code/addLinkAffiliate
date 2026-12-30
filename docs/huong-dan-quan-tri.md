@@ -184,11 +184,12 @@ Mọi lần chuyển tiền: ngày chuyển, khách, số tiền, hình thức, 
 
 Nhập các mã giảm giá Shopee tốt để khách dùng. Khách xem ở mục **Mã khuyến mãi** của trang mua sắm (cần đăng nhập), bấm **Copy mã** hoặc **Dùng ngay**.
 
-- **Thêm mã**: nhập mã, loại ưu đãi (giảm tiền, giảm %, miễn phí vận chuyển, hoàn xu), mức giảm, giảm tối đa, đơn tối thiểu và **thời gian hết hạn** (bắt buộc, giờ Việt Nam). Có thể thêm giờ bắt đầu, phạm vi áp dụng, ghi chú và link Shopee (chỉ nhận link của Shopee).
+- **Thêm mã**: nhập mã, loại ưu đãi (giảm tiền, giảm %, miễn phí vận chuyển, hoàn xu), mức giảm, giảm tối đa, đơn tối thiểu và **ngày áp dụng** (mặc định hôm nay). Có thể thêm số lượt dùng, phạm vi áp dụng, ghi chú và link Shopee (chỉ nhận link của Shopee).
+- **Ngày áp dụng**: mã đi theo ngày như Shopee, dùng được từ 0h đến hết 24h ngày đó (giờ Việt Nam). Thêm mã lúc 15h thì mã còn dùng được 9 giờ. Chọn ngày sau để đặt trước (tối đa 60 ngày); cùng một mã có thể đăng cho nhiều ngày khác nhau.
 - **Số lượt dùng** (để trống = không giới hạn): mỗi khách lấy mã tính 1 lượt, lấy lại không tính thêm. Mã có giới hạn thì khách phải bấm **Lấy mã** mới thấy mã; đủ số lượt thì mã báo **Hết lượt**, chỉ khách đã lấy còn xem được. Mã hết lượt không bị xóa cho đến khi hết hạn; muốn mở thêm thì tăng số lượt. Cột **Lượt dùng** hiện số khách đã lấy mã. Đây là lượt lấy mã trên LinkDeal, không phải lượt dùng thật trên Shopee (Shopee không cung cấp).
 - **Nổi bật**: đưa mã lên đầu danh sách. Các mã còn lại xếp theo mã sắp hết hạn trước.
 - **Ẩn / Hiện**: tạm ngưng một mã mà không xóa.
-- **Tự xóa khi hết hạn**: đến giờ hết hạn, khách không thấy mã nữa ngay lập tức; trong vòng khoảng 30 giây mã bị **xóa hẳn khỏi cơ sở dữ liệu**. Server đang tắt lúc mã hết hạn thì mã bị xóa khi bật lại. Muốn dùng tiếp thì sửa lại thời gian hết hạn trước khi mã hết hạn.
+- **Tự xóa khi hết ngày**: đúng 24h, khách không thấy mã nữa ngay lập tức; trong vòng khoảng 30 giây mã bị **xóa hẳn khỏi cơ sở dữ liệu**. Server đang tắt lúc đó thì mã bị xóa khi bật lại. Muốn dùng tiếp hôm sau thì thêm mã cho ngày mới.
 - Hệ thống không tự lấy mã từ Shopee và không kiểm tra mã còn lượt dùng hay không: bạn nhập và kiểm tra trên Shopee.
 
 ## 6. Cài đặt

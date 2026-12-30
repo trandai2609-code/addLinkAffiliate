@@ -1053,9 +1053,9 @@ function afterPayment(phone) {
 /* ===================== MÃ KHUYẾN MÃI ===================== */
 let vouchers = [], vouEditing = null, vouTimer, vouSeq = 0;
 const VOU_STATE = { active: ['ok', 'Đang dùng được'], soon: ['warn', 'Sắp hết hạn'], upcoming: ['info', 'Chưa bắt đầu'], full: ['bad', 'Hết lượt'], hidden: ['', 'Đang ẩn'] };
-// Ô datetime-local luôn hiểu theo giờ Việt Nam, dù máy đặt múi giờ nào
-const toLocalVN = (t) => (t ? new Date(t + 7 * 3600e3).toISOString().slice(0, 16) : '');
-const fromLocalVN = (s) => (s ? Date.parse(s + ':00+07:00') : null);
+// Ngày hôm nay theo giờ Việt Nam, dù máy đặt múi giờ nào
+const todayVN = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const dayText = (d) => (d === todayVN() ? 'Hôm nay' : d.split('-').reverse().join('/'));
 const timeVN7 = (t) => new Date(t).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
 function vouLeft(ms) {
   if (ms <= 0) return 'Đã hết hạn';
@@ -1076,7 +1076,7 @@ async function loadVouchers() {
     const s = r.stats;
     $('#vouStats').innerHTML = `
       <div class="kpi"><span>Đang dùng được</span><b>${int(s.active)}</b></div>
-      <div class="kpi"><span>Hết hạn trong 24 giờ</span><b>${int(s.soon)}</b></div>
+      <div class="kpi"><span>Hết hạn trong 3 giờ</span><b>${int(s.soon)}</b></div>
       <div class="kpi"><span>Chưa bắt đầu</span><b>${int(s.upcoming)}</b></div>
       <div class="kpi"><span>Đã hết lượt</span><b>${int(s.full)}</b></div>
       <div class="kpi"><span>Đang ẩn</span><b>${int(s.hidden)}</b></div>`;
@@ -1085,13 +1085,13 @@ async function loadVouchers() {
       return hydrate($('#vouTable'));
     }
     $('#vouTable').innerHTML = `<div class="table-wrap"><table><thead><tr>
-      <th>Mã</th><th>Ưu đãi</th><th>Áp dụng cho</th><th>Lượt dùng</th><th>Hết hạn</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+      <th>Mã</th><th>Ưu đãi</th><th>Áp dụng cho</th><th>Lượt dùng</th><th>Ngày áp dụng</th><th>Trạng thái</th><th></th></tr></thead><tbody>
       ${vouchers.map((v) => `<tr data-id="${esc(v.id)}">
         <td><div class="t1 vou-code">${v.hot ? '<span title="Nổi bật">★</span> ' : ''}${esc(v.code)}</div>${v.link ? `<a class="t2" href="${esc(v.link)}" target="_blank" rel="noopener noreferrer">Mở link</a>` : ''}</td>
         <td><div>${esc(vouDeal(v))}</div><div class="t2">${v.minSpend ? 'Đơn từ ' + money(v.minSpend) : 'Không yêu cầu đơn tối thiểu'}</div></td>
         <td><div>${esc(v.scope || '–')}</div>${v.note ? `<div class="t2 clip" title="${esc(v.note)}">${esc(v.note)}</div>` : ''}</td>
         <td><div class="nowrap">${int(v.used)}${v.maxUses ? ' / ' + int(v.maxUses) : ''}</div><div class="t2">${v.maxUses ? `Còn ${int(Math.max(0, v.maxUses - v.used))}` : 'Không giới hạn'}</div></td>
-        <td><div class="nowrap">${timeVN7(v.expiresAt)}</div><div class="t2">${v.state === 'upcoming' ? 'Bắt đầu ' + timeVN7(v.startAt) : vouLeft(v.expiresAt - Date.now())}</div></td>
+        <td><div class="nowrap">${v.day ? dayText(v.day) : 'Đến ' + timeVN7(v.expiresAt)}</div><div class="t2">${v.startAt > Date.now() ? 'Chưa bắt đầu' : vouLeft(v.expiresAt - Date.now())}</div></td>
         <td><span class="pill ${VOU_STATE[v.state][0]}">${VOU_STATE[v.state][1]}</span></td>
         <td><div class="row-actions"><button class="btn ghost sm" type="button" data-vou="edit">Sửa</button><button class="btn ghost sm" type="button" data-vou="hide">${v.hidden ? 'Hiện' : 'Ẩn'}</button><button class="btn danger-ghost sm" type="button" data-vou="del">Xóa</button></div></td></tr>`).join('')}
       </tbody></table></div>${pagerHtml('vouchers', r, 'mã')}`;
@@ -1125,8 +1125,10 @@ function openVoucher(v) {
   $('#vouMax').value = num(v?.maxDiscount);
   $('#vouMin').value = num(v?.minSpend);
   $('#vouUses').value = num(v?.maxUses);
-  $('#vouStart').value = toLocalVN(v?.startAt);
-  $('#vouEnd').value = toLocalVN(v?.expiresAt);
+  $('#vouDay').min = todayVN();
+  $('#vouDay').value = v ? v.day : todayVN();
+  $('#vouDayHint').textContent = (v && !v.day ? `Mã này đang có hạn đến ${timeVN7(v.expiresAt)}; để trống ngày thì giữ nguyên. ` : '')
+    + 'Mã dùng được từ 0h đến hết 24h ngày này (giờ Việt Nam), sau đó tự xóa hẳn. Chọn ngày sau để đặt trước.';
   $('#vouScope').value = v?.scope || '';
   $('#vouLink').value = v?.link || '';
   $('#vouNote').value = v?.note || '';
@@ -1147,7 +1149,7 @@ $('#vouForm').addEventListener('submit', (e) => {
       const { voucher } = await api('vouchers', {
         id: vouEditing || undefined, code: $('#vouCode').value, type,
         value: type === 'freeship' ? '' : $('#vouValue').value, maxDiscount: type === 'amount' ? '' : $('#vouMax').value, minSpend: $('#vouMin').value, maxUses: $('#vouUses').value,
-        startAt: fromLocalVN($('#vouStart').value), expiresAt: fromLocalVN($('#vouEnd').value),
+        day: $('#vouDay').value,
         scope: $('#vouScope').value, link: $('#vouLink').value, note: $('#vouNote').value,
         hot: $('#vouHot').checked, hidden: $('#vouHidden').checked,
       });

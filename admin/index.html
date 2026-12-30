@@ -188,7 +188,7 @@
       <!-- ========== MÃ KHUYẾN MÃI ========== -->
       <section class="view" data-view="vouchers" hidden>
         <header class="page-head">
-          <div><h1>Mã khuyến mãi</h1><p class="sub">Mã giảm giá Shopee tốt bạn chọn cho khách, hiện ở mục "Mã khuyến mãi" của trang mua sắm. Mã hết hạn tự xóa khỏi cơ sở dữ liệu.</p></div>
+          <div><h1>Mã khuyến mãi</h1><p class="sub">Mã giảm giá Shopee tốt bạn chọn cho khách, hiện ở mục "Mã khuyến mãi" của trang mua sắm. Mỗi mã áp dụng trong một ngày, hết 24h tự xóa khỏi cơ sở dữ liệu.</p></div>
           <div class="head-actions"><button class="btn primary" type="button" id="vouAdd"><i data-i="plus"></i>Thêm mã</button></div>
         </header>
         <div class="kpis small" id="vouStats"></div>
@@ -199,7 +199,7 @@
               <select id="vouFilter" aria-label="Lọc">
                 <option value="">Tất cả</option>
                 <option value="active">Đang dùng được</option>
-                <option value="soon">Hết hạn trong 24 giờ</option>
+                <option value="soon">Hết hạn trong 3 giờ</option>
                 <option value="upcoming">Chưa bắt đầu</option>
                 <option value="full">Đã hết lượt</option>
                 <option value="hidden">Đang ẩn</option>
@@ -470,11 +470,8 @@
         <label class="field"><span>Số lượt dùng</span><input id="vouUses" inputmode="numeric" maxlength="9" placeholder="Không giới hạn" /></label>
       </div>
       <small class="hint-line" id="vouUsesHint">Mỗi khách lấy mã tính 1 lượt. Đủ số lượt thì khách khác không lấy được nữa. Có giới hạn thì khách phải bấm "Lấy mã" mới thấy mã.</small>
-      <div class="row-2">
-        <label class="field"><span>Bắt đầu <em class="opt">(để trống = ngay)</em></span><input id="vouStart" type="datetime-local" /></label>
-        <label class="field"><span>Hết hạn</span><input id="vouEnd" type="datetime-local" /></label>
-      </div>
-      <small class="hint-line">Giờ Việt Nam. Đến giờ hết hạn, mã biến mất khỏi trang khách và bị xóa hẳn, không khôi phục được.</small>
+      <label class="field"><span>Ngày áp dụng</span><input id="vouDay" type="date" /></label>
+      <small class="hint-line" id="vouDayHint"></small>
       <label class="field"><span>Áp dụng cho <em class="opt">(không bắt buộc)</em></span><input id="vouScope" maxlength="100" placeholder="Ví dụ: Toàn sàn, Shopee Mall, Điện tử, tên shop…" /></label>
       <label class="field"><span>Link Shopee <em class="opt">(không bắt buộc)</em></span><input id="vouLink" type="url" maxlength="1000" spellcheck="false" placeholder="https://s.shopee.vn/…" /><small>Trang lưu mã hoặc trang sản phẩm. Khách bấm "Dùng ngay" sẽ mở link này.</small></label>
       <label class="field"><span>Ghi chú cho khách <em class="opt">(không bắt buộc)</em></span><input id="vouNote" maxlength="300" placeholder="Ví dụ: Số lượng có hạn, chỉ dùng trên app" /></label>
