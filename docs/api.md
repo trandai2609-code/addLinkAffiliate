@@ -100,6 +100,11 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 | POST | `/api/admin/bots/auto` | `{ on, hour, botId }`: báo cáo tự động mỗi ngày |
 | GET | `/api/admin/bots/runs`, `/bots/run?id=` | Nhật ký (có phân trang), xem một lần chạy |
 | POST | `/api/admin/bots/runs/clear` | Xóa nhật ký |
+| GET | `/api/admin/bots/ops` | Tự điều hành: cấu hình, quyền (`policies`), tình trạng app (`checks`), việc chờ duyệt (`pending`), việc gần đây (`recent`) |
+| POST | `/api/admin/bots/ops` | Đổi một phần: `{ on?, every?, maxDay?, botId?, policy?: { <việc>: "off" \| "ask" \| "auto" } }`. Việc: `backup`, `sync`, `voucher_hot`, `voucher_hide`, `voucher_add`, `announce` |
+| POST | `/api/admin/bots/ops/patrol` | Kiểm tra app ngay |
+| POST | `/api/admin/bots/ops/command` | `{ text }` → `{ ok, reply, actions, skipped }` |
+| POST | `/api/admin/bots/ops/approve`, `/reject`, `/undo` | `{ id }` → `{ item }`; đã xử lý rồi thì 409 |
 
 ### Doanh thu
 `from`, `to`: mốc thời gian (ms), bỏ trống = không giới hạn.

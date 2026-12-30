@@ -43,6 +43,7 @@ Trình duyệt (khách)        Trình duyệt (quản trị)
 | `lib/mail.js` | Gửi email qua Resend hoặc chế độ thử |
 | `lib/bots.js` | BOT: kết nối AI, việc giao cho AI, báo cáo tự động, nhật ký |
 | `lib/ai.js` | Gọi API Claude, Grok, ChatGPT, Gemini theo cùng một giao diện |
+| `lib/autopilot.js` | BOT tự điều hành: danh sách việc được phép, quyền, duyệt, hoàn tác, kiểm tra định kỳ |
 | `public/` | Trang mua sắm (`index.html`, `app.js`, `style.css`, PWA manifest) |
 | `admin/` | Trang quản trị (`index.html`, `admin.js`, `admin.css`) |
 | `scripts/reset-password.js` | Đặt lại mật khẩu khách từ dòng lệnh (khi server đã dừng) |
@@ -77,6 +78,7 @@ Thiết kế này phù hợp với **một tiến trình server** (vài chục n
 | `voucher_claims` | `(voucher_id, user_code)` | Lượt lấy mã khuyến mãi: mỗi khách (`users.code`) một dòng mỗi mã; xóa cùng với mã |
 | `bots` | `id` | Kết nối AI của trang BOT: hãng, model, `api_key` (đã mã hóa), bật/tắt |
 | `bot_runs` | `id` | Nhật ký việc giao cho AI (giữ 200 lần gần nhất) |
+| `bot_actions` | `id` | Việc BOT đề xuất / đã làm khi tự điều hành: loại việc, trạng thái, lý do, dữ liệu hoàn tác (giữ 300 việc) |
 | `settings` | `key` | Cấu hình hệ thống dạng `jsonb` |
 | `admin_account` | `id = 1` | Mật khẩu quản trị (scrypt) |
 | `admin_sessions` | `token_hash` | Phiên quản trị |

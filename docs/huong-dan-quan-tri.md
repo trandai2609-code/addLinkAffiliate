@@ -194,7 +194,25 @@ Nhập các mã giảm giá Shopee tốt để khách dùng. Khách xem ở mụ
 
 ## 6. BOT
 
-Kết nối nhiều AI (Claude, Grok, ChatGPT, Gemini) và giao việc cho chúng.
+Kết nối nhiều AI (Claude, Grok, ChatGPT, Gemini), giao việc cho chúng, hoặc để BOT tự điều hành app theo quyền bạn đặt. Trang có 4 mục: **Điều hành**, **Giao việc**, **Kết nối AI**, **Nhật ký AI**.
+
+### Tự điều hành
+Bật công tắc **Tự điều hành** (cần ít nhất một AI đang bật). BOT kiểm tra app theo chu kỳ bạn chọn (1–24 giờ), nhận xét tình hình và đề xuất việc nên làm. **Kiểm tra ngay** để chạy tức thì.
+
+Mỗi việc có 3 mức quyền: **Tắt**, **Hỏi trước** (chờ bạn duyệt), **Tự làm**.
+
+| Việc | Mặc định |
+|---|---|
+| Sao lưu dữ liệu, đồng bộ đơn Shopee | Tự làm |
+| Đánh dấu mã nổi bật, ẩn/hiện mã, thêm mã (chỉ mã có trong lệnh của bạn), đăng thông báo | Hỏi trước |
+
+- Khi tắt tự điều hành, mọi việc đều chờ duyệt, kể cả việc để "Tự làm".
+- Có hạn mức số việc tự làm mỗi ngày; vượt thì chuyển sang chờ duyệt.
+- Thông báo để "Tự làm": tối đa 1 lần/ngày; có link, số tiền, số điện thoại hoặc % thì vẫn phải duyệt.
+- **Hoàn tác** được với thông báo và mã khuyến mãi, ở mục "BOT đã làm gì". Đề xuất không duyệt sau 2 ngày thì tự bỏ.
+- BOT không bao giờ: chuyển tiền hay ghi nhận thanh toán, sửa/khóa tài khoản khách, đổi tỉ lệ hoàn tiền, xem/đổi mật khẩu và API key, xóa dữ liệu.
+- **Ra lệnh cho BOT**: gõ điều bạn muốn, ví dụ "Ẩn các mã đã hết lượt". BOT làm hoặc chờ duyệt theo quyền ở trên.
+- **Tình trạng app** là kiểm tra cố định của hệ thống, không cần AI và không tốn phí.
 
 ### Thêm AI
 1. Bấm **Thêm AI**, chọn hãng, bấm link dưới ô API key để tạo key ở trang của hãng (cần tài khoản API có nạp tiền; gói trò chuyện hằng tháng thường không gồm API).
@@ -216,8 +234,8 @@ Thêm được tối đa 20 kết nối, kể cả nhiều key của cùng một
 Bật và chọn giờ: mỗi ngày AI lập báo cáo một lần, xem ở **Nhật ký**. Đang quá giờ đã chọn mà hôm nay chưa chạy thì chạy ngay trong khoảng một phút. Server phải đang bật. Lỗi thì chờ hôm sau, không gọi lại nhiều lần.
 
 ### Lưu ý
-- AI chỉ soạn nội dung: không chuyển tiền, không sửa tài khoản khách, không tự đăng gì.
-- Báo cáo chỉ gửi số liệu tổng. Nội dung bạn tự dán thì được gửi nguyên văn cho hãng AI, nên đừng dán thông tin riêng của khách.
+- Ở mục Giao việc, AI chỉ soạn nội dung, bạn bấm mới đăng/lưu. Chỉ mục Điều hành mới có việc BOT tự làm.
+- Báo cáo và kiểm tra app chỉ gửi số liệu tổng, thông báo đang hiện và danh sách mã khuyến mãi, không gửi thông tin khách. Nội dung bạn tự dán thì được gửi nguyên văn cho hãng AI, nên đừng dán thông tin riêng của khách.
 - Mỗi lần chạy tính phí theo giá của hãng. Nên đặt mức chi tối đa ở trang của hãng.
 - AI có thể sai, hãy đọc lại trước khi dùng.
 

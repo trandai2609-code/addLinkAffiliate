@@ -6,6 +6,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const settings = require('./lib/settings'); // Shopee key, email, tỉ lệ hoàn tiền: lưu trong DB, sửa ở trang quản trị
 const mock = require('./lib/mock');
 const bots = require('./lib/bots');
+const autopilot = require('./lib/autopilot');
 const shopee = require('./lib/shopee');
 const provider = () => (settings.live() ? shopee : mock);
 const auth = require('./lib/auth');
@@ -484,6 +485,19 @@ async function adminApi(req, res, p) {
   if (m === 'GET' && p === '/api/admin/bots/runs') return json(res, 200, paged(bots.listRuns(), q));
   if (m === 'GET' && p === '/api/admin/bots/run') return json(res, 200, { run: bots.getRun(q.get('id') || '') });
   if (m === 'POST' && p === '/api/admin/bots/runs/clear') return json(res, 200, bots.clearRuns());
+  // Tự điều hành: xem tình trạng, đặt quyền, ra lệnh, duyệt / từ chối / hoàn tác
+  if (m === 'GET' && p === '/api/admin/bots/ops') return json(res, 200, autopilot.overview());
+  if (m === 'POST' && p === '/api/admin/bots/ops') {
+    const b = await readJson(req);
+    const r = autopilot.configure(b);
+    if ('on' in b) console.log(`[Quản trị] ${r.on ? 'Bật' : 'Tắt'} BOT tự điều hành`);
+    return json(res, 200, r);
+  }
+  if (m === 'POST' && p === '/api/admin/bots/ops/patrol') return json(res, 200, await autopilot.patrol());
+  if (m === 'POST' && p === '/api/admin/bots/ops/command') return json(res, 200, await autopilot.command(await readJson(req, 30_000)));
+  if (m === 'POST' && p === '/api/admin/bots/ops/approve') return json(res, 200, await autopilot.approve((await readJson(req)).id));
+  if (m === 'POST' && p === '/api/admin/bots/ops/reject') return json(res, 200, autopilot.reject((await readJson(req)).id));
+  if (m === 'POST' && p === '/api/admin/bots/ops/undo') return json(res, 200, autopilot.undo((await readJson(req)).id));
 
   // ----- Doanh thu -----
   const range = { from: Number(q.get('from')) || 0, to: Number(q.get('to')) || 0 };
@@ -656,6 +670,7 @@ async function sendFile(req, res, dir, rel, headers = {}) {
 
 vouchers.start(); // xóa mã khuyến mãi hết hạn khỏi DB
 bots.start(); // báo cáo tự động mỗi ngày của BOT
+autopilot.start(); // BOT tự điều hành
 backup.start(); // sao lưu tự động mỗi ngày (Cài đặt → Sao lưu)
 sync.start();   // tự đồng bộ đơn Shopee khi đã có key (Cài đặt → Shopee API)
 

@@ -263,7 +263,7 @@ function route() {
     $$('.settings-body > .card').forEach((f) => { f.hidden = f.dataset.sub !== s; });
     $$('.subnav a').forEach((a) => a.setAttribute('aria-current', String(a.dataset.sub === s)));
   }
-  if (v === 'bots') loaded.bots = false; // có thể vừa có báo cáo tự động
+  if (v === 'bots') { showBotTab(sub); loaded.bots = false; } // BOT có thể vừa tự làm việc
   if (v === 'vouchers') loaded.vouchers = false; // luôn tải lại: mã hết hạn bị xóa theo thời gian
   if (!loaded[v]) { loaded[v] = true; ({ revenue: loadRevenue, customers: loadCustomers, refunds: loadRefunds, vouchers: loadVouchers, bots: loadBots, settings: loadSettings })[v](); }
 }
@@ -277,6 +277,7 @@ async function openApp() {
   loaded.settings = true;
   route();
   api('refunds?filter=owed').then((r) => setRefundBadge(r.stats.readyCustomers)).catch(() => {});
+  api('bots/ops').then((r) => setBotBadge(r.pending.length)).catch(() => {});
 }
 
 /* ===================== DOANH THU ===================== */
@@ -1189,7 +1190,7 @@ const BOT_HINT = {
 const setOptions = (el, list, value) => { el.innerHTML = list.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); if (value != null) el.value = value; };
 
 async function loadBots() {
-  try { botData = await api('bots'); renderBots(); await loadBotRuns(); } catch (err) { fail(err); }
+  try { [botData, apData] = await Promise.all([api('bots'), api('bots/ops')]); renderBots(); renderOps(); await loadBotRuns(); } catch (err) { fail(err); }
 }
 function renderBots() {
   const { bots, stats, providers, tasks, auto } = botData;
@@ -1198,15 +1199,13 @@ function renderBots() {
     <div class="kpi"><span>Việc hôm nay</span><b>${int(stats.today)}</b></div>
     <div class="kpi"><span>Lỗi hôm nay</span><b>${int(stats.failed)}</b></div>
     <div class="kpi"><span>Token hôm nay</span><b>${int(stats.tokens)}</b></div>`;
-  $('#botTable').innerHTML = bots.length ? `<div class="table-wrap"><table><thead><tr><th>Tên</th><th>Model</th><th>API key</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-    ${bots.map((b) => `<tr data-id="${esc(b.id)}">
-      <td><div class="t1">${esc(b.name)}</div><div class="t2">${esc(b.providerLabel)}</div></td>
-      <td><span class="nowrap">${esc(b.model)}</span></td>
-      <td><span class="nowrap">${esc(b.keyHint)}</span></td>
-      <td><span class="pill ${b.enabled ? 'ok' : ''}">${b.enabled ? 'Đang bật' : 'Đang tắt'}</span></td>
-      <td><div class="row-actions"><button class="btn ghost sm" type="button" data-bot="test">Kiểm tra</button><button class="btn ghost sm" type="button" data-bot="edit">Sửa</button><button class="btn ghost sm" type="button" data-bot="toggle">${b.enabled ? 'Tắt' : 'Bật'}</button><button class="btn danger-ghost sm" type="button" data-bot="del">Xóa</button></div></td></tr>`).join('')}
-    </tbody></table></div>`
-    : `<div class="empty"><div class="ico"><i data-i="bot"></i></div><b>Chưa có AI nào</b><p>Bấm "Thêm AI" để kết nối ${esc(providers.map((p) => p.label).join(', '))}.</p></div>`;
+  const free = providers.filter((p) => !bots.some((b) => b.provider === p.id));
+  $('#botTable').innerHTML = bots.map((b) => `<article class="card ai-card${b.enabled ? '' : ' off'}" data-id="${esc(b.id)}">
+      <header><span class="ai-logo p-${esc(b.provider)}">${esc(b.providerLabel[0])}</span><div class="grow"><b>${esc(b.name)}</b><small>${esc(b.providerLabel)}</small></div>
+        <input type="checkbox" class="toggle" data-bot="toggle" aria-label="Bật ${esc(b.name)}"${b.enabled ? ' checked' : ''} /></header>
+      <dl><div><dt>Model</dt><dd>${esc(b.model)}</dd></div><div><dt>API key</dt><dd>${esc(b.keyHint)}</dd></div></dl>
+      <footer><button class="btn ghost sm" type="button" data-bot="test">Kiểm tra</button><button class="btn ghost sm" type="button" data-bot="edit">Sửa</button><button class="btn danger-ghost sm" type="button" data-bot="del">Xóa</button></footer>
+    </article>`).join('') + free.map((p) => `<button class="ai-card ai-add" type="button" data-addbot="${esc(p.id)}"><span class="ai-logo p-${esc(p.id)}">${esc(p.label[0])}</span><b>${esc(p.label)}</b><small>${esc(p.company)}</small><span class="ai-plus"><i data-i="plus"></i>Kết nối</span></button>`).join('');
   hydrate($('#botTable'));
   const on = bots.filter((b) => b.enabled).map((b) => [b.id, `${b.name} (${b.model})`]);
   const pick = $('#botPick').value;
@@ -1310,7 +1309,7 @@ $('#botOut').addEventListener('click', async (e) => {
 });
 $('#botRuns').addEventListener('click', (e) => {
   const b = e.target.closest('[data-botrun]');
-  if (b) busy(b, async () => { try { showBotRun((await api('bots/run?' + qs({ id: b.closest('tr').dataset.id }))).run); $('#botOut').closest('.card').scrollIntoView({ block: 'center' }); } catch (err) { fail(err); } });
+  if (b) busy(b, async () => { try { showBotRun((await api('bots/run?' + qs({ id: b.closest('tr').dataset.id }))).run); location.hash = '#bots/tasks'; await new Promise((r) => setTimeout(r, 50)); $('#botOut').closest('.card').scrollIntoView({ block: 'center' }); } catch (err) { fail(err); } });
 });
 $('#botClear').addEventListener('click', async () => {
   if (!(await ask({ title: 'Xóa toàn bộ nhật ký?', text: 'Xóa hẳn mọi kết quả AI đã lưu, kể cả báo cáo tự động. Không khôi phục được.', ok: 'Xóa nhật ký', danger: true }))) return;
@@ -1327,6 +1326,109 @@ $('#botAutoForm').addEventListener('submit', (e) => {
   });
 });
 
+/* ----- Tự điều hành ----- */
+let apData = null;
+const AP_CHIPS = ['Tình hình app hôm nay thế nào?', 'Sao lưu dữ liệu ngay', 'Ẩn các mã khuyến mãi đã hết lượt', 'Viết và đăng thông báo chào khách mới'];
+const AP_POLICY = [['off', 'Tắt'], ['ask', 'Hỏi trước'], ['auto', 'Tự làm']];
+const AP_STATUS = { done: ['ok', 'Đã làm'], failed: ['bad', 'Lỗi'], rejected: ['', 'Đã từ chối'], expired: ['', 'Quá hạn duyệt'], undone: ['warn', 'Đã hoàn tác'], pending: ['info', 'Chờ duyệt'] };
+$('#apChips').innerHTML = AP_CHIPS.map((t) => `<button type="button">${esc(t)}</button>`).join('');
+function setBotBadge(n) { $$('[data-bot-badge]').forEach((b) => { b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }); }
+function showBotTab(sub) {
+  const t = ['ops', 'tasks', 'ai', 'log'].includes(sub) ? sub : 'ops';
+  $$('[data-bpane]').forEach((el) => { el.hidden = el.dataset.bpane !== t; });
+  $$('[data-btab]').forEach((a) => { if (a.dataset.btab === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+}
+const apActs = () => `<div class="row-actions"><button class="btn ghost sm" type="button" data-ap="reject">Từ chối</button><button class="btn primary sm" type="button" data-ap="approve"><i data-i="check"></i>Duyệt</button></div>`;
+const apItem = (x) => `<li data-id="${esc(x.id)}"><div class="grow"><b>${esc(x.title)}</b>${x.reason ? `<p>${esc(x.reason)}</p>` : ''}<small>${esc(x.label)} · ${x.source === 'command' ? 'Theo lệnh của bạn' : esc(x.botName || 'BOT')} · ${esc(ago(x.at))}</small></div>${apActs()}</li>`;
+function renderOps() {
+  const d = apData, noAi = !botData.bots.some((b) => b.enabled);
+  setBotBadge(d.pending.length);
+  $('#apHero').classList.toggle('on', d.on);
+  $('#apOn').checked = d.on;
+  $('#apOn').disabled = noAi && !d.on;
+  $('#apPatrol').disabled = noAi || d.busy;
+  $('#apPill').className = 'pill ' + (noAi ? 'warn' : d.on ? 'ok' : '');
+  $('#apPill').textContent = noAi ? 'Chưa có AI' : d.on ? 'Đang chạy' : 'Đang tắt';
+  $('#apText').textContent = noAi ? 'Kết nối ít nhất một AI để BOT bắt đầu làm việc.' : d.last ? d.last.text : d.on ? 'BOT sẽ kiểm tra app lần đầu trong khoảng một phút nữa.' : 'Bật để BOT định kỳ kiểm tra app và làm những việc bạn cho phép. Khi tắt, mọi việc đều chờ bạn duyệt.';
+  $('#apText').classList.toggle('err', !!d.last && !d.last.ok && !noAi);
+  $('#apWhen').textContent = [d.last && !noAi && `${d.last.botName} kiểm tra ${ago(d.last.at).toLowerCase()}`, d.on && !noAi && `Lần tới khoảng ${timeVN7(d.nextAt)}`, d.on && `Hôm nay tự làm ${d.autoToday}/${d.maxDay} việc`].filter(Boolean).join(' · ');
+  $('#apPendCard').hidden = !d.pending.length;
+  $('#apPendCount').textContent = `${d.pending.length} việc`;
+  $('#apPending').innerHTML = `<ul class="ap-list">${d.pending.map(apItem).join('')}</ul>`;
+  $('#apRecent').innerHTML = d.recent.length ? `<ul class="ap-time">${d.recent.map((x) => { const [k, t] = AP_STATUS[x.status] || ['', x.status]; return `<li data-id="${esc(x.id)}" class="${k}"><div class="grow"><b>${esc(x.title)}</b>${x.result ? `<p>${esc(x.result)}</p>` : ''}<small>${esc(t)}${x.mode === 'auto' ? ' tự động' : ''} · ${esc(ago(x.doneAt))}</small></div>${x.canUndo ? '<button class="btn ghost sm" type="button" data-ap="undo">Hoàn tác</button>' : ''}</li>`; }).join('')}</ul>` : '<p class="sub">BOT chưa làm việc nào.</p>';
+  const word = { ok: 'Tốt', warn: 'Cần xem', bad: 'Lỗi' };
+  $('#apChecks').innerHTML = d.checks.map((c) => `<li class="${esc(c.level)}"><a href="${esc(c.link)}"><span class="ap-dot"></span><span class="grow"><b>${esc(c.title)}</b><small>${esc(c.detail)}</small></span><em>${word[c.level]}</em></a></li>`).join('');
+  $('#apPolicies').innerHTML = d.policies.map((p) => `<div class="ap-policy"><div><b>${esc(p.label)}</b><small>${esc(p.hint)}</small></div><div class="seg" role="radiogroup" aria-label="${esc(p.label)}" data-policy="${esc(p.id)}">${AP_POLICY.map(([v, t]) => `<button type="button" role="radio" aria-checked="${p.value === v}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('');
+  $('#apNever').innerHTML = d.never.map((t) => `<li>${esc(t)}</li>`).join('');
+  if (!$('#apCfg').contains(document.activeElement)) {
+    setOptions($('#apEvery'), d.everyOptions.map((h) => [h, h === 24 ? '1 ngày' : `${h} giờ`]), d.every);
+    $('#apMax').value = d.maxDay;
+    setOptions($('#apBot'), [['', 'Tự chọn'], ...botData.bots.filter((b) => b.enabled).map((b) => [b.id, `${b.name} (${b.model})`])], d.botId);
+  }
+  hydrate($('[data-bpane="ops"]'));
+}
+async function apSet(patch) { apData = await api('bots/ops', patch); renderOps(); }
+const reloadOps = async () => { apData = await api('bots/ops'); renderOps(); };
+// Đang mở mục Điều hành thì tự cập nhật mỗi 30 giây
+setInterval(() => { if (apData && !document.hidden && !$('#app').hidden && lastView === 'bots' && !$('[data-bpane="ops"]').hidden && !$('[data-bpane="ops"]').querySelector('button:disabled')) reloadOps().catch(() => {}); }, 30_000);
+
+$('#apOn').addEventListener('change', async (e) => {
+  const on = e.target.checked, autos = apData.policies.filter((p) => p.value === 'auto').map((p) => p.label.toLowerCase());
+  if (on && !(await ask({ title: 'Bật tự điều hành?', text: `BOT sẽ kiểm tra app mỗi ${apData.every} giờ, mỗi lần là một lần gọi AI có tính phí. ${autos.length ? `Được tự làm: ${autos.join(', ')}.` : 'Chưa có việc nào được tự làm.'} Việc khác chờ bạn duyệt.`, ok: 'Bật' }))) { e.target.checked = false; return; }
+  try { await apSet({ on }); toast(on ? '✓ BOT bắt đầu tự điều hành' : 'Đã tắt tự điều hành'); } catch (err) { e.target.checked = !on; fail(err); }
+});
+$('#apPatrol').addEventListener('click', async (e) => {
+  $('#apText').textContent = 'BOT đang kiểm tra app, có thể mất tới 2 phút…';
+  $('#apHero').classList.add('busy');
+  await busy(e.currentTarget, async () => { try { apData = await api('bots/ops/patrol', {}); } catch (err) { fail(err); } });
+  $('#apHero').classList.remove('busy');
+  renderOps();
+  loadBots();
+});
+$('#apPolicies').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-v]');
+  if (!b || b.getAttribute('aria-checked') === 'true') return;
+  const id = b.closest('[data-policy]').dataset.policy;
+  if (b.dataset.v === 'auto' && id === 'announce' && !(await ask({ title: 'Cho BOT tự đăng thông báo?', text: 'Nội dung do AI viết sẽ hiện với mọi khách mà bạn chưa đọc trước. Có thể hoàn tác ở mục "BOT đã làm gì".', ok: 'Cho phép' }))) return;
+  try { await apSet({ policy: { [id]: b.dataset.v } }); } catch (err) { fail(err); }
+});
+$('#apCfg').addEventListener('submit', (e) => {
+  e.preventDefault();
+  busy($('#apCfgBtn'), async () => { try { await apSet({ every: $('#apEvery').value, maxDay: $('#apMax').value, botId: $('#apBot').value }); toast('✓ Đã lưu'); } catch (err) { fail(err); } });
+});
+$('#apChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { $('#apCmdText').value = b.textContent; $('#apCmdText').focus(); } });
+$('#apCmdText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!$('#apCmdBtn').disabled) $('#apCmd').requestSubmit(); } });
+$('#apCmd').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = $('#apCmdText').value.trim();
+  say($('#apCmdMsg'), '');
+  if (!text) return say($('#apCmdMsg'), 'Nhập điều bạn muốn BOT làm.');
+  busy($('#apCmdBtn'), async () => {
+    const mine = `<div class="ap-msg me">${esc(text)}</div>`;
+    $('#apReply').innerHTML = mine + '<div class="ap-msg wait"><span></span><span></span><span></span></div>';
+    try {
+      const r = await api('bots/ops/command', { text });
+      $('#apCmdText').value = '';
+      const line = (x) => { const [k, t] = AP_STATUS[x.status]; return `<li><span class="pill ${k}">${t}</span> ${esc(x.title)}${x.status === 'failed' ? `: ${esc(x.result)}` : ''}</li>`; };
+      $('#apReply').innerHTML = mine + `<div class="ap-msg${r.ok ? '' : ' err'}"><div class="bot-text">${esc(r.reply)}</div>${r.actions.length ? `<ul>${r.actions.map(line).join('')}</ul>` : ''}${r.skipped.length ? `<small>Không làm: ${esc(r.skipped.join(' · '))}</small>` : ''}<small>${esc(r.botName)}</small></div>`;
+      loadBots();
+    } catch (err) { $('#apReply').innerHTML = ''; if (!err.handled) say($('#apCmdMsg'), err.message); }
+  });
+});
+$('[data-bpane="ops"]').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ap]');
+  if (!b) return;
+  const act = b.dataset.ap;
+  busy(b, async () => {
+    try {
+      const { item } = await api('bots/ops/' + act, { id: b.closest('[data-id]').dataset.id });
+      if (item.status === 'failed') toast(item.result, true); else toast({ approve: '✓ Đã làm: ', reject: 'Đã từ chối: ', undo: 'Đã hoàn tác: ' }[act] + item.title);
+      if (item.action === 'announce') loaded.settings = false;
+    } catch (err) { fail(err); }
+    await reloadOps().catch(() => {});
+  });
+});
+
 let botEditing = null;
 function botProviderUi() {
   const p = botData.providers.find((x) => x.id === $('#botProvider').value);
@@ -1337,10 +1439,10 @@ function botProviderUi() {
   $('#botModelPick').hidden = true;
 }
 $('#botProvider').addEventListener('change', () => { $('#botModel').value = ''; $('#botKey').value = ''; say($('#botMsg'), ''); botProviderUi(); });
-function openBot(b) {
+function openBot(b, provider) {
   botEditing = b || null;
   $('#botTitle').textContent = b ? `Sửa ${b.name}` : 'Thêm kết nối AI';
-  setOptions($('#botProvider'), botData.providers.map((p) => [p.id, `${p.label} (${p.company})`]), b?.provider || botData.providers[0].id);
+  setOptions($('#botProvider'), botData.providers.map((p) => [p.id, `${p.label} (${p.company})`]), b?.provider || provider || botData.providers[0].id);
   $('#botName').value = b?.name || '';
   $('#botKey').value = '';
   $('#botKey').type = 'password';
@@ -1379,7 +1481,9 @@ $('#botForm').addEventListener('submit', (e) => {
 });
 $('#botTable').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-bot]');
-  const bot = b && botData.bots.find((x) => x.id === b.closest('tr').dataset.id);
+  const add = e.target.closest('[data-addbot]');
+  if (add) return openBot(null, add.dataset.addbot);
+  const bot = b && botData.bots.find((x) => x.id === b.closest('[data-id]').dataset.id);
   if (!bot) return;
   const act = b.dataset.bot;
   if (act === 'edit') return openBot(bot);

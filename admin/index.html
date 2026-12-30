@@ -44,7 +44,7 @@
         <a href="#customers" data-nav="customers"><i data-i="users"></i><span>Khách hàng</span></a>
         <a href="#refunds" data-nav="refunds"><i data-i="wallet"></i><span>Quản lý hoàn trả</span><em class="nav-badge" id="refundBadge" hidden></em></a>
         <a href="#vouchers" data-nav="vouchers"><i data-i="ticket"></i><span>Mã khuyến mãi</span></a>
-        <a href="#bots" data-nav="bots"><i data-i="bot"></i><span>BOT</span></a>
+        <a href="#bots" data-nav="bots"><i data-i="bot"></i><span>BOT</span><em class="nav-badge" data-bot-badge hidden></em></a>
         <a href="#settings" data-nav="settings"><i data-i="gear"></i><span>Cài đặt</span></a>
       </nav>
       <div class="side-foot">
@@ -214,14 +214,74 @@
       <!-- ========== BOT ========== -->
       <section class="view" data-view="bots" hidden>
         <header class="page-head">
-          <div><h1>BOT</h1><p class="sub">Kết nối nhiều AI và giao việc cho chúng. AI chỉ soạn nội dung; đăng hay lưu là do bạn bấm.</p></div>
-          <div class="head-actions"><button class="btn primary" type="button" id="botAdd"><i data-i="plus"></i>Thêm AI</button></div>
+          <div><h1>BOT</h1><p class="sub">Trợ lý AI trông coi và vận hành app theo quyền bạn đặt.</p></div>
+          <div class="head-actions"><button class="btn ghost" type="button" id="botAdd"><i data-i="plus"></i>Thêm AI</button></div>
         </header>
-        <div class="kpis small" id="botStats"></div>
-        <div class="card flush">
-          <div class="card-title pad"><div><h2>Kết nối AI</h2><p class="sub">Khi chọn "Tự chọn", AI đứng trên được dùng trước; nếu lỗi thì chuyển sang AI kế tiếp.</p></div></div>
-          <div id="botTable"></div>
+
+        <div class="ap-hero" id="apHero">
+          <div class="ap-face"><i data-i="bot"></i></div>
+          <div class="ap-main">
+            <div class="ap-title"><h2>Trạng thái</h2><span class="pill" id="apPill"></span></div>
+            <p id="apText"></p>
+            <small id="apWhen"></small>
+          </div>
+          <div class="ap-ctl">
+            <label class="ap-switch"><span>Tự điều hành</span><input type="checkbox" class="toggle" id="apOn" /></label>
+            <button class="btn primary" type="button" id="apPatrol"><i data-i="refresh"></i>Kiểm tra ngay</button>
+          </div>
         </div>
+
+        <nav class="ap-tabs" aria-label="Mục của BOT">
+          <a href="#bots" data-btab="ops">Điều hành<em class="nav-badge" data-bot-badge hidden></em></a>
+          <a href="#bots/tasks" data-btab="tasks">Giao việc</a>
+          <a href="#bots/ai" data-btab="ai">Kết nối AI</a>
+          <a href="#bots/log" data-btab="log">Nhật ký AI</a>
+        </nav>
+
+        <div data-bpane="ops" class="ap-grid">
+          <div class="ap-col">
+            <form class="card" id="apCmd" autocomplete="off" novalidate>
+              <div class="card-title"><h2>Ra lệnh cho BOT</h2></div>
+              <div class="ap-input">
+                <textarea id="apCmdText" rows="2" maxlength="4000" aria-label="Lệnh cho BOT" placeholder="Ví dụ: Đăng thông báo nghỉ Tết từ 15 đến 20/2"></textarea>
+                <button class="btn primary" type="submit" id="apCmdBtn"><i data-i="send"></i>Gửi</button>
+              </div>
+              <div class="ap-chips" id="apChips"></div>
+              <p class="msg" id="apCmdMsg" role="alert"></p>
+              <div id="apReply" aria-live="polite"></div>
+            </form>
+            <div class="card" id="apPendCard">
+              <div class="card-title"><h2>Chờ bạn duyệt</h2><span class="sub" id="apPendCount"></span></div>
+              <div id="apPending"></div>
+            </div>
+            <div class="card">
+              <div class="card-title"><h2>BOT đã làm gì</h2><span class="sub">30 việc gần nhất</span></div>
+              <div id="apRecent"></div>
+            </div>
+          </div>
+          <div class="ap-col">
+            <div class="card">
+              <div class="card-title"><h2>Tình trạng app</h2></div>
+              <ul class="ap-checks" id="apChecks"></ul>
+            </div>
+            <div class="card">
+              <div class="card-title"><div><h2>Quyền của BOT</h2><p class="sub">"Tự làm" chỉ có hiệu lực khi đang bật tự điều hành.</p></div></div>
+              <div id="apPolicies"></div>
+              <div class="ap-never"><b><i data-i="shield"></i>BOT không bao giờ được làm</b><ul id="apNever"></ul></div>
+            </div>
+            <form class="card" id="apCfg" novalidate>
+              <div class="card-title"><h2>Cách hoạt động</h2></div>
+              <div class="row-2">
+                <label class="field"><span>Kiểm tra app mỗi</span><select id="apEvery"></select></label>
+                <label class="field"><span>Tự làm tối đa mỗi ngày</span><input id="apMax" type="number" min="1" max="50" inputmode="numeric" /></label>
+              </div>
+              <label class="field"><span>AI điều hành</span><select id="apBot"></select><small>Mỗi lần kiểm tra là một lần gọi AI có tính phí.</small></label>
+              <div class="actions"><button class="btn ghost" type="submit" id="apCfgBtn">Lưu</button></div>
+            </form>
+          </div>
+        </div>
+
+        <div data-bpane="tasks" hidden>
         <div class="bot-grid">
           <form class="card" id="botRunForm" autocomplete="off" novalidate>
             <div class="card-title"><h2>Giao việc</h2></div>
@@ -249,9 +309,19 @@
             <button class="btn ghost" type="submit" id="botAutoBtn">Lưu</button>
           </div>
         </form>
-        <div class="card flush">
-          <div class="card-title pad"><div><h2>Nhật ký</h2><p class="sub">200 lần chạy gần nhất.</p></div><button class="btn ghost sm" type="button" id="botClear">Xóa nhật ký</button></div>
-          <div id="botRuns"></div>
+        </div>
+
+        <div data-bpane="ai" hidden>
+          <p class="sub ap-note">Khi chọn "Tự chọn", AI thêm trước được dùng trước; nếu lỗi thì chuyển sang AI kế tiếp.</p>
+          <div class="ai-grid" id="botTable"></div>
+        </div>
+
+        <div data-bpane="log" hidden>
+          <div class="kpis small" id="botStats"></div>
+          <div class="card flush">
+            <div class="card-title pad"><div><h2>Nhật ký gọi AI</h2><p class="sub">200 lần chạy gần nhất.</p></div><button class="btn ghost sm" type="button" id="botClear">Xóa nhật ký</button></div>
+            <div id="botRuns"></div>
+          </div>
         </div>
       </section>
 
@@ -454,7 +524,7 @@
       <a href="#customers" data-nav="customers"><i data-i="users"></i><span>Khách hàng</span></a>
       <a href="#refunds" data-nav="refunds"><i data-i="wallet"></i><span>Hoàn trả</span></a>
       <a href="#vouchers" data-nav="vouchers"><i data-i="ticket"></i><span>Mã KM</span></a>
-      <a href="#bots" data-nav="bots"><i data-i="bot"></i><span>BOT</span></a>
+      <a href="#bots" data-nav="bots"><i data-i="bot"></i><span>BOT</span><em class="nav-badge" data-bot-badge hidden></em></a>
       <a href="#settings" data-nav="settings"><i data-i="gear"></i><span>Cài đặt</span></a>
     </nav>
   </div>
