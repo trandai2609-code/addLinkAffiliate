@@ -41,6 +41,8 @@ Trình duyệt (khách)        Trình duyệt (quản trị)
 | `lib/shopee.js` | Gọi Shopee Affiliate API (tìm sản phẩm, tạo link, báo cáo đơn), ký request SHA256 |
 | `lib/mock.js` | 90 sản phẩm giả, cùng giao diện hàm với `shopee.js` |
 | `lib/mail.js` | Gửi email qua Resend hoặc chế độ thử |
+| `lib/bots.js` | BOT: kết nối AI, việc giao cho AI, báo cáo tự động, nhật ký |
+| `lib/ai.js` | Gọi API Claude, Grok, ChatGPT, Gemini theo cùng một giao diện |
 | `public/` | Trang mua sắm (`index.html`, `app.js`, `style.css`, PWA manifest) |
 | `admin/` | Trang quản trị (`index.html`, `admin.js`, `admin.css`) |
 | `scripts/reset-password.js` | Đặt lại mật khẩu khách từ dòng lệnh (khi server đã dừng) |
@@ -72,8 +74,6 @@ Thiết kế này phù hợp với **một tiến trình server** (vài chục n
 | `orders` | `id` | Dòng đơn hàng từ báo cáo Shopee: mã đơn, sản phẩm, `sub_id`, khách, trạng thái, giá trị, hoa hồng, tiền hoàn, trạng thái chi trả (`paid` / `partial` / `unpaid`, tính lại từ sổ chi trả) |
 | `payments` | `id` | Sổ chi trả hoàn tiền: khách, số tiền, ngày chuyển, hình thức, mã giao dịch, ghi chú; `voided_at` khi hủy (không xóa) |
 | `vouchers` | `id` | Mã khuyến mãi Shopee: mã, loại, mức giảm, điều kiện, link, `start_at`, `expires_at`, `hot`, `hidden`. Dòng quá `expires_at` bị xóa khi khởi động và mỗi 30 giây (`lib/vouchers.js`) |
-| `vouchers` | `id` | Mã khuyến mãi Shopee: mã, loại, mức giảm, điều kiện, link, `start_at`, `expires_at`, `hot`, `hidden`. Dòng quá `expires_at` bị xóa khi khởi động và mỗi 30 giây (`lib/bots.js      BOT: kết nối AI, việc giao cho AI, báo cáo tự động
-| `vouchers` | `id` | Mã khuyến mãi Shopee: mã, loại, mức giảm, điều kiện, link, `start_at`, `expires_at`, `hot`, `hidden`. Dòng quá `expires_at` bị xóa khi khởi động và mỗi 30 giây (`lib/ai.js        gọi API Claude, Grok, ChatGPT, Gemini
 | `voucher_claims` | `(voucher_id, user_code)` | Lượt lấy mã khuyến mãi: mỗi khách (`users.code`) một dòng mỗi mã; xóa cùng với mã |
 | `bots` | `id` | Kết nối AI của trang BOT: hãng, model, `api_key` (đã mã hóa), bật/tắt |
 | `bot_runs` | `id` | Nhật ký việc giao cho AI (giữ 200 lần gần nhất) |
