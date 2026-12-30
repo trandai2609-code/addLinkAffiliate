@@ -192,7 +192,36 @@ Nhập các mã giảm giá Shopee tốt để khách dùng. Khách xem ở mụ
 - **Tự xóa khi hết ngày**: đúng 24h, khách không thấy mã nữa ngay lập tức; trong vòng khoảng 30 giây mã bị **xóa hẳn khỏi cơ sở dữ liệu**. Server đang tắt lúc đó thì mã bị xóa khi bật lại. Muốn dùng tiếp hôm sau thì thêm mã cho ngày mới.
 - Hệ thống không tự lấy mã từ Shopee và không kiểm tra mã còn lượt dùng hay không: bạn nhập và kiểm tra trên Shopee.
 
-## 6. Cài đặt
+## 6. BOT
+
+Kết nối nhiều AI (Claude, Grok, ChatGPT, Gemini) và giao việc cho chúng.
+
+### Thêm AI
+1. Bấm **Thêm AI**, chọn hãng, bấm link dưới ô API key để tạo key ở trang của hãng (cần tài khoản API có nạp tiền; gói trò chuyện hằng tháng thường không gồm API).
+2. Dán key, bấm **Tải danh sách model** (cũng là bước kiểm tra key), chọn model rồi **Lưu kết nối**.
+3. Bấm **Kiểm tra** ở danh sách để AI trả lời thử.
+
+Thêm được tối đa 20 kết nối, kể cả nhiều key của cùng một hãng. Key được mã hóa trong cơ sở dữ liệu, màn hình chỉ hiện 4 ký tự cuối.
+
+### Giao việc
+- **Báo cáo kinh doanh**: đọc số liệu tổng 7 và 30 ngày qua, viết nhận xét và gợi ý việc nên làm.
+- **Đọc mã khuyến mãi từ văn bản**: dán bài đăng có mã, AI tách từng mã; bạn bỏ chọn mã không cần rồi bấm lưu. Mã không có trong văn bản gốc bị loại tự động, nhưng mức giảm và điều kiện thì bạn nên đối chiếu lại.
+- **Viết thông báo cho khách**: xem lại rồi bấm **Đăng lên trang mua sắm**.
+- **Soạn trả lời khách**: dán câu hỏi, AI soạn theo quy định hoàn tiền đang cài đặt; bạn đọc lại rồi tự gửi.
+- **Yêu cầu tự do**: việc bất kỳ.
+
+**AI thực hiện = Tự chọn**: dùng AI đang bật được thêm trước; nếu lỗi (hết tiền, quá tải…) thì tự chuyển sang AI kế tiếp.
+
+### Báo cáo tự động
+Bật và chọn giờ: mỗi ngày AI lập báo cáo một lần, xem ở **Nhật ký**. Đang quá giờ đã chọn mà hôm nay chưa chạy thì chạy ngay trong khoảng một phút. Server phải đang bật. Lỗi thì chờ hôm sau, không gọi lại nhiều lần.
+
+### Lưu ý
+- AI chỉ soạn nội dung: không chuyển tiền, không sửa tài khoản khách, không tự đăng gì.
+- Báo cáo chỉ gửi số liệu tổng. Nội dung bạn tự dán thì được gửi nguyên văn cho hãng AI, nên đừng dán thông tin riêng của khách.
+- Mỗi lần chạy tính phí theo giá của hãng. Nên đặt mức chi tối đa ở trang của hãng.
+- AI có thể sai, hãy đọc lại trước khi dùng.
+
+## 7. Cài đặt
 
 Mọi cài đặt lưu trong PostgreSQL và **áp dụng ngay**, không cần khởi động lại server.
 
@@ -253,7 +282,7 @@ Bật xong, các phiên quản trị khác bị đăng xuất. Tắt cần nhậ
 
 ---
 
-## 7. Quy trình gợi ý hằng tháng
+## 8. Quy trình gợi ý hằng tháng
 
 1. **Hằng tuần**: xem dòng "Lần cuối" ở trang Doanh thu để chắc đồng bộ Shopee vẫn chạy (chưa có Open API key thì tải báo cáo CSV từ Shopee Affiliate và nhập vào).
 2. **Sau khi Shopee thanh toán hoa hồng** (thường vào tháng sau khi đơn hoàn thành): mở **Quản lý hoàn trả**, chọn nhóm "Cần trả ngay", xuất CSV làm danh sách chuyển khoản. Chuyển xong thì **ghi nhận** từng khách (ghi cả mã giao dịch). Trả chưa hết thì nhập đúng số đã chuyển, phần còn lại tự nằm lại trong danh sách.

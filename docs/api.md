@@ -87,6 +87,20 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 | POST | `/api/admin/vouchers/hidden` | `{ id, hidden }` |
 | POST | `/api/admin/vouchers/delete` | `{ id }` → xóa hẳn |
 
+### BOT
+
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/admin/bots` | `{ providers, tasks, bots, auto, stats }`; mỗi bot có `keyHint` (4 ký tự cuối), không bao giờ có key |
+| POST | `/api/admin/bots` | Thêm, hoặc sửa nếu có `id`: `{ id?, provider, name, key, model, enabled }`. `provider`: `claude`, `grok`, `chatgpt`, `gemini`. Khi sửa, `key` trống = giữ nguyên (đổi hãng thì phải nhập key mới) |
+| POST | `/api/admin/bots/models` | `{ id?, provider, key }` → `{ models, suggest }` |
+| POST | `/api/admin/bots/test` | `{ id }` → `{ ok, ms, sample }` hoặc `{ ok: false, error }` |
+| POST | `/api/admin/bots/enabled`, `/bots/delete` | `{ id, enabled }`, `{ id }` |
+| POST | `/api/admin/bots/run` | `{ task, botId?, input? }` → `{ run }`. `task`: `report`, `vouchers`, `announce`, `support`, `ask`; `botId` trống = tự chọn. `run.ok = false` thì `output` là lý do lỗi; việc `vouchers` có thêm `drafts` |
+| POST | `/api/admin/bots/auto` | `{ on, hour, botId }`: báo cáo tự động mỗi ngày |
+| GET | `/api/admin/bots/runs`, `/bots/run?id=` | Nhật ký (có phân trang), xem một lần chạy |
+| POST | `/api/admin/bots/runs/clear` | Xóa nhật ký |
+
 ### Doanh thu
 `from`, `to`: mốc thời gian (ms), bỏ trống = không giới hạn.
 

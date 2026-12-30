@@ -52,6 +52,7 @@ const ICONS = {
   receipt: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-3 2-3-2-3 2-3-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   wallet: '<path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.5"/>',
   ticket: '<path d="M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6z"/><path d="M14 5v3M14 11v2M14 16v3"/>',
+  bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13v2M15 13v2M2 13v3M22 13v3"/><circle cx="12" cy="3" r="1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
   back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
@@ -201,7 +202,7 @@ $('#logoutBtn').addEventListener('click', async () => {
 
 /* ===================== Phân trang (50 dòng/trang, server cắt trang) ===================== */
 // Trang hiện tại của từng bảng; đổi bộ lọc / tìm kiếm thì về trang 1
-const pg = { orders: 1, customers: 1, refunds: 1, ledger: 1, vouchers: 1 };
+const pg = { orders: 1, customers: 1, refunds: 1, ledger: 1, vouchers: 1, botRuns: 1 };
 function pagerHtml(key, r, unit = 'dòng') {
   if (!r || r.total <= r.limit) return r && r.total ? `<div class="pager"><span class="pager-info">${int(r.total)} ${unit}</span></div>` : '';
   const { page, pages, limit, total } = r;
@@ -221,7 +222,7 @@ function pagerHtml(key, r, unit = 'dòng') {
       <button type="button" data-page="${page + 1}" data-pager="${key}" ${page >= pages ? 'disabled' : ''} aria-label="Trang sau">Sau ›</button>
     </span></nav>`;
 }
-const PAGER_LOAD = { orders: () => loadOrders(), customers: () => loadCustomers(), refunds: () => loadRefunds(), ledger: () => loadRefunds(), vouchers: () => loadVouchers() };
+const PAGER_LOAD = { orders: () => loadOrders(), customers: () => loadCustomers(), refunds: () => loadRefunds(), ledger: () => loadRefunds(), vouchers: () => loadVouchers(), botRuns: () => loadBotRuns() };
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-pager]');
   if (!b || b.disabled) return;
@@ -242,14 +243,14 @@ let lastView = null, inAppNav = false;
 function route() {
   if ($('#app').hidden) return;
   const [view, sub] = (location.hash.slice(1) || 'revenue').split('/');
-  const v = ['revenue', 'customers', 'customer', 'refunds', 'vouchers', 'settings'].includes(view) ? view : 'revenue';
+  const v = ['revenue', 'customers', 'customer', 'refunds', 'vouchers', 'bots', 'settings'].includes(view) ? view : 'revenue';
   if (lastView) scrollPos[lastView] = window.scrollY;
   const prev = lastView;
   lastView = v;
   $$('.view').forEach((el) => { el.hidden = el.dataset.view !== v; });
   const nav = v === 'customer' ? 'customers' : v;
   $$('[data-nav]').forEach((a) => { if (a.dataset.nav === nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  document.title = { revenue: 'Doanh thu', customers: 'Khách hàng', customer: 'Chi tiết khách', refunds: 'Quản lý hoàn trả', vouchers: 'Mã khuyến mãi', settings: 'Cài đặt' }[v] + ' – LinkDeal Quản trị';
+  document.title = { revenue: 'Doanh thu', customers: 'Khách hàng', customer: 'Chi tiết khách', refunds: 'Quản lý hoàn trả', vouchers: 'Mã khuyến mãi', bots: 'BOT', settings: 'Cài đặt' }[v] + ' – LinkDeal Quản trị';
   if (v === 'customer') {
     if (prev && prev !== 'customer') inAppNav = true;
     loadCustomerPage('+' + String(sub || '').replace(/\D/g, ''));
@@ -262,8 +263,9 @@ function route() {
     $$('.settings-body > .card').forEach((f) => { f.hidden = f.dataset.sub !== s; });
     $$('.subnav a').forEach((a) => a.setAttribute('aria-current', String(a.dataset.sub === s)));
   }
+  if (v === 'bots') loaded.bots = false; // có thể vừa có báo cáo tự động
   if (v === 'vouchers') loaded.vouchers = false; // luôn tải lại: mã hết hạn bị xóa theo thời gian
-  if (!loaded[v]) { loaded[v] = true; ({ revenue: loadRevenue, customers: loadCustomers, refunds: loadRefunds, vouchers: loadVouchers, settings: loadSettings })[v](); }
+  if (!loaded[v]) { loaded[v] = true; ({ revenue: loadRevenue, customers: loadCustomers, refunds: loadRefunds, vouchers: loadVouchers, bots: loadBots, settings: loadSettings })[v](); }
 }
 window.addEventListener('hashchange', route);
 
@@ -1172,6 +1174,226 @@ $('#vouTable').addEventListener('click', async (e) => {
       else { await api('vouchers/hidden', { id: v.id, hidden: !v.hidden }); toast(v.hidden ? `Mã ${v.code} đã hiện với khách` : `Đã ẩn mã ${v.code}`); }
     } catch (err) { fail(err); }
     loadVouchers();
+  });
+});
+
+/* ===================== BOT ===================== */
+let botData = null, botRun = null;
+const BOT_HINT = {
+  report: ['AI đọc số liệu tổng 7 và 30 ngày qua rồi viết báo cáo ngắn. Không cần nhập gì.'],
+  vouchers: ['Dán bài đăng hoặc tin nhắn có mã giảm giá. AI tách từng mã, bạn chọn mã muốn lưu.', 'Văn bản có mã', 'Ví dụ: Mã SALE50K giảm 50k cho đơn từ 250k, chỉ áp dụng hôm nay…'],
+  announce: ['AI viết một thông báo ngắn. Bạn xem lại rồi bấm đăng lên đầu trang mua sắm.', 'Ý chính cần thông báo', 'Ví dụ: Tết này hoàn tiền chậm hơn 3 ngày, mong khách thông cảm'],
+  support: ['Dán câu hỏi của khách, AI soạn câu trả lời theo quy định hoàn tiền của web. Bạn đọc lại rồi tự gửi.', 'Câu hỏi của khách', 'Ví dụ: Em mua hôm qua sao chưa thấy tiền hoàn?'],
+  ask: ['Yêu cầu bất kỳ: viết bài đăng Facebook, gợi ý chương trình khuyến mãi, dịch…', 'Yêu cầu', 'Ví dụ: Viết 3 bài Facebook giới thiệu LinkDeal'],
+};
+const setOptions = (el, list, value) => { el.innerHTML = list.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); if (value != null) el.value = value; };
+
+async function loadBots() {
+  try { botData = await api('bots'); renderBots(); await loadBotRuns(); } catch (err) { fail(err); }
+}
+function renderBots() {
+  const { bots, stats, providers, tasks, auto } = botData;
+  $('#botStats').innerHTML = `
+    <div class="kpi"><span>AI đang bật</span><b>${int(stats.enabled)}</b></div>
+    <div class="kpi"><span>Việc hôm nay</span><b>${int(stats.today)}</b></div>
+    <div class="kpi"><span>Lỗi hôm nay</span><b>${int(stats.failed)}</b></div>
+    <div class="kpi"><span>Token hôm nay</span><b>${int(stats.tokens)}</b></div>`;
+  $('#botTable').innerHTML = bots.length ? `<div class="table-wrap"><table><thead><tr><th>Tên</th><th>Model</th><th>API key</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+    ${bots.map((b) => `<tr data-id="${esc(b.id)}">
+      <td><div class="t1">${esc(b.name)}</div><div class="t2">${esc(b.providerLabel)}</div></td>
+      <td><span class="nowrap">${esc(b.model)}</span></td>
+      <td><span class="nowrap">${esc(b.keyHint)}</span></td>
+      <td><span class="pill ${b.enabled ? 'ok' : ''}">${b.enabled ? 'Đang bật' : 'Đang tắt'}</span></td>
+      <td><div class="row-actions"><button class="btn ghost sm" type="button" data-bot="test">Kiểm tra</button><button class="btn ghost sm" type="button" data-bot="edit">Sửa</button><button class="btn ghost sm" type="button" data-bot="toggle">${b.enabled ? 'Tắt' : 'Bật'}</button><button class="btn danger-ghost sm" type="button" data-bot="del">Xóa</button></div></td></tr>`).join('')}
+    </tbody></table></div>`
+    : `<div class="empty"><div class="ico"><i data-i="bot"></i></div><b>Chưa có AI nào</b><p>Bấm "Thêm AI" để kết nối ${esc(providers.map((p) => p.label).join(', '))}.</p></div>`;
+  hydrate($('#botTable'));
+  const on = bots.filter((b) => b.enabled).map((b) => [b.id, `${b.name} (${b.model})`]);
+  const pick = $('#botPick').value;
+  setOptions($('#botPick'), [['', 'Tự chọn'], ...on], on.some(([v]) => v === pick) ? pick : '');
+  if (!$('#botTask').options.length) setOptions($('#botTask'), tasks.map((t) => [t.id, t.label]));
+  setOptions($('#botAutoPick'), [['', 'Tự chọn'], ...on], on.some(([v]) => v === auto.botId) ? auto.botId : '');
+  setOptions($('#botAutoHour'), Array.from({ length: 24 }, (_, h) => [h, `${String(h).padStart(2, '0')}:00`]), auto.hour);
+  $('#botAutoOn').checked = auto.on;
+  $('#botRunBtn').disabled = !on.length;
+  botTaskUi();
+  if (!botRun) $('#botOut').innerHTML = `<p class="sub">${on.length ? 'Kết quả hiện ở đây sau khi bạn giao việc.' : 'Thêm ít nhất một AI để bắt đầu giao việc.'}</p>`;
+}
+function botTaskUi() {
+  const [hint, label, ph] = BOT_HINT[$('#botTask').value] || [''];
+  $('#botTaskHint').textContent = hint;
+  $('#botInputRow').hidden = !label;
+  $('#botInputLabel').textContent = label || '';
+  $('#botInput').placeholder = ph || '';
+}
+$('#botTask').addEventListener('change', () => { say($('#botRunMsg'), ''); botTaskUi(); });
+
+async function loadBotRuns() {
+  try {
+    const r = await api('bots/runs?' + qs({ page: pg.botRuns }));
+    pg.botRuns = r.page;
+    $('#botClear').hidden = !r.total;
+    $('#botRuns').innerHTML = r.items.length ? `<div class="table-wrap"><table><thead><tr><th>Lúc</th><th>Việc</th><th>AI</th><th>Token</th><th>Kết quả</th><th></th></tr></thead><tbody>
+      ${r.items.map((x) => `<tr data-id="${esc(x.id)}">
+        <td><span class="nowrap">${timeVN7(x.at)}</span></td>
+        <td><div>${esc(x.taskLabel)}${x.auto ? ' <span class="pill info">Tự động</span>' : ''}</div>${x.input ? `<div class="t2 clip">${esc(x.input)}</div>` : ''}</td>
+        <td><div>${esc(x.botName)}</div><div class="t2">${esc(x.model)}</div></td>
+        <td><div class="nowrap">${int((x.tokensIn || 0) + (x.tokensOut || 0))}</div><div class="t2">${((x.ms || 0) / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây</div></td>
+        <td><span class="pill ${x.ok ? 'ok' : 'bad'}">${x.ok ? 'Xong' : 'Lỗi'}</span></td>
+        <td><div class="row-actions"><button class="btn ghost sm" type="button" data-botrun>Xem</button></div></td></tr>`).join('')}
+      </tbody></table></div>${pagerHtml('botRuns', r, 'lần')}` : '<div class="empty"><b>Chưa có lần chạy nào</b></div>';
+  } catch (err) { fail(err); }
+}
+
+function showBotRun(r) {
+  botRun = r;
+  $('#botOutMeta').textContent = `${r.taskLabel} · ${r.botName} · ${timeVN7(r.at)}`;
+  const out = $('#botOut');
+  if (!r.ok) { out.innerHTML = `<p class="msg bot-text">${esc(r.output)}</p>`; return; }
+  const note = r.skipped?.length ? `<p class="hint-line">Đã chuyển AI vì: ${esc(r.skipped.join(' · '))}</p>` : '';
+  if (r.task === 'vouchers' && r.drafts) {
+    out.innerHTML = r.drafts.length ? `<p class="sub">Tìm thấy ${r.drafts.length} mã. Kiểm tra lại rồi bấm lưu.</p><ul class="bot-drafts">
+      ${r.drafts.map((v, i) => `<li><label class="check-row"><input type="checkbox" data-draft="${i}" checked /><span><b class="vou-code">${esc(v.code)}</b> ${esc(vouDeal(v))}
+        <small>${v.minSpend ? 'Đơn từ ' + money(v.minSpend) : 'Không yêu cầu đơn tối thiểu'} · ${esc(dayText(v.day))}${v.scope ? ' · ' + esc(v.scope) : ''}${v.note ? ' · ' + esc(v.note) : ''}</small><small class="bot-err" data-err="${i}"></small></span></label></li>`).join('')}</ul>
+      <div class="actions"><button class="btn primary" type="button" data-botact="vouchers">Lưu các mã đã chọn</button></div>${note}`
+      : `<p class="sub">Không tìm thấy mã khuyến mãi nào trong văn bản.</p>${note}`;
+    return;
+  }
+  const act = r.task === 'announce' ? '<button class="btn primary" type="button" data-botact="announce">Đăng lên trang mua sắm</button>' : '';
+  out.innerHTML = `<div class="bot-text">${esc(r.output)}</div><div class="actions"><button class="btn ghost" type="button" data-botact="copy"><i data-i="copy"></i>Copy</button>${act}</div>${note}`;
+  hydrate(out);
+}
+$('#botRunForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  say($('#botRunMsg'), '');
+  busy($('#botRunBtn'), async () => {
+    $('#botOutMeta').textContent = '';
+    $('#botOut').innerHTML = '<p class="sub">AI đang làm, có thể mất tới 2 phút…</p>';
+    botRun = null;
+    try {
+      const { run } = await api('bots/run', { task: $('#botTask').value, botId: $('#botPick').value, input: $('#botInput').value });
+      showBotRun(run);
+      loadBots();
+    } catch (err) {
+      $('#botOut').innerHTML = '<p class="sub">Chưa có kết quả.</p>';
+      if (!err.handled) say($('#botRunMsg'), err.message);
+    }
+  });
+});
+$('#botOut').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-botact]');
+  if (!b || !botRun) return;
+  const r = botRun;
+  if (b.dataset.botact === 'copy') {
+    try { await navigator.clipboard.writeText(r.output); toast('Đã copy'); } catch { toast('Trình duyệt không cho copy. Bôi đen rồi copy tay.', true); }
+  }
+  if (b.dataset.botact === 'announce') {
+    const text = r.output.replace(/\s+/g, ' ').trim();
+    if (text.length > 300) return toast('Thông báo dài hơn 300 ký tự. Giao lại cho AI viết ngắn hơn.', true);
+    if (!(await ask({ title: 'Đăng thông báo này?', text: `"${text}" – hiện với mọi khách ở đầu trang mua sắm, thay cho thông báo đang có. Tắt ở Cài đặt → Cài đặt chung.`, ok: 'Đăng' }))) return;
+    busy(b, async () => { try { await api('settings', { announcement: text }); loaded.settings = false; toast('✓ Đã đăng thông báo'); } catch (err) { fail(err); } });
+  }
+  if (b.dataset.botact === 'vouchers') {
+    const picks = $$('[data-draft]', $('#botOut')).filter((c) => c.checked && !c.disabled);
+    if (!picks.length) return toast('Chọn ít nhất một mã.', true);
+    busy(b, async () => {
+      let n = 0;
+      for (const c of picks) {
+        const err = $(`[data-err="${c.dataset.draft}"]`, $('#botOut'));
+        try { await api('vouchers', r.drafts[c.dataset.draft]); c.disabled = true; err.textContent = '✓ Đã lưu'; err.classList.add('ok'); n++; }
+        catch (x) { if (x.handled) return; err.textContent = x.message; err.classList.remove('ok'); }
+      }
+      if (n) toast(`✓ Đã lưu ${n} mã khuyến mãi`);
+      if (n < picks.length) toast(`${picks.length - n} mã chưa lưu được, xem lý do ở từng mã.`, true);
+    });
+  }
+});
+$('#botRuns').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-botrun]');
+  if (b) busy(b, async () => { try { showBotRun((await api('bots/run?' + qs({ id: b.closest('tr').dataset.id }))).run); $('#botOut').closest('.card').scrollIntoView({ block: 'center' }); } catch (err) { fail(err); } });
+});
+$('#botClear').addEventListener('click', async () => {
+  if (!(await ask({ title: 'Xóa toàn bộ nhật ký?', text: 'Xóa hẳn mọi kết quả AI đã lưu, kể cả báo cáo tự động. Không khôi phục được.', ok: 'Xóa nhật ký', danger: true }))) return;
+  try { await api('bots/runs/clear', {}); loadBots(); } catch (err) { fail(err); }
+});
+$('#botAutoForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  busy($('#botAutoBtn'), async () => {
+    try {
+      const { auto } = await api('bots/auto', { on: $('#botAutoOn').checked, hour: $('#botAutoHour').value, botId: $('#botAutoPick').value });
+      toast(auto.on ? `✓ Mỗi ngày lập báo cáo lúc ${String(auto.hour).padStart(2, '0')}:00` : 'Đã tắt báo cáo tự động');
+      botData.auto = auto;
+    } catch (err) { fail(err); }
+  });
+});
+
+let botEditing = null;
+function botProviderUi() {
+  const p = botData.providers.find((x) => x.id === $('#botProvider').value);
+  const keep = botEditing && botEditing.provider === p.id;
+  $('#botKey').placeholder = keep ? `${botEditing.keyHint} (để trống = giữ nguyên)` : '';
+  $('#botKeyHint').innerHTML = `Tạo key ở <a href="${esc(p.keyUrl)}" target="_blank" rel="noopener noreferrer">trang của ${esc(p.company)}</a>. Key được mã hóa khi lưu.`;
+  $('#botName').placeholder = p.label;
+  $('#botModelPick').hidden = true;
+}
+$('#botProvider').addEventListener('change', () => { $('#botModel').value = ''; $('#botKey').value = ''; say($('#botMsg'), ''); botProviderUi(); });
+function openBot(b) {
+  botEditing = b || null;
+  $('#botTitle').textContent = b ? `Sửa ${b.name}` : 'Thêm kết nối AI';
+  setOptions($('#botProvider'), botData.providers.map((p) => [p.id, `${p.label} (${p.company})`]), b?.provider || botData.providers[0].id);
+  $('#botName').value = b?.name || '';
+  $('#botKey').value = '';
+  $('#botKey').type = 'password';
+  $('#botModel').value = b?.model || '';
+  $('#botEnabled').checked = b ? b.enabled : true;
+  say($('#botMsg'), '');
+  botProviderUi();
+  $('#botDlg').showModal();
+}
+$('#botAdd').addEventListener('click', () => { if (botData) openBot(null); });
+$('#botCancel').addEventListener('click', () => $('#botDlg').close());
+$('#botDlg').addEventListener('close', () => { $('#botKey').value = ''; });
+$('#botLoadModels').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+  say($('#botMsg'), '');
+  try {
+    const r = await api('bots/models', { id: botEditing?.id, provider: $('#botProvider').value, key: $('#botKey').value });
+    if (!r.models.length) return say($('#botMsg'), 'Key đúng nhưng không có model nào dùng được.');
+    const cur = $('#botModel').value || (r.models.some((m) => m.id === r.suggest) ? r.suggest : '');
+    setOptions($('#botModelPick'), [['', `Chọn trong ${r.models.length} model…`], ...r.models.map((m) => [m.id, m.label === m.id ? m.id : `${m.label} (${m.id})`])], r.models.some((m) => m.id === cur) ? cur : '');
+    $('#botModel').value = cur;
+    $('#botModelPick').hidden = false;
+    say($('#botMsg'), '✓ Key đúng, đã tải danh sách model.', true);
+  } catch (err) { if (err.handled) $('#botDlg').close(); else say($('#botMsg'), err.message); }
+}));
+$('#botModelPick').addEventListener('change', (e) => { if (e.target.value) $('#botModel').value = e.target.value; });
+$('#botForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  busy($('#botOk'), async () => {
+    try {
+      const { bot } = await api('bots', { id: botEditing?.id, provider: $('#botProvider').value, name: $('#botName').value, key: $('#botKey').value, model: $('#botModel').value, enabled: $('#botEnabled').checked });
+      $('#botDlg').close();
+      toast(`✓ Đã lưu ${bot.name}`);
+      loadBots();
+    } catch (err) { if (err.handled) $('#botDlg').close(); else say($('#botMsg'), err.message); }
+  });
+});
+$('#botTable').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-bot]');
+  const bot = b && botData.bots.find((x) => x.id === b.closest('tr').dataset.id);
+  if (!bot) return;
+  const act = b.dataset.bot;
+  if (act === 'edit') return openBot(bot);
+  if (act === 'del' && !(await ask({ title: `Xóa ${bot.name}?`, text: 'API key đã lưu bị xóa khỏi cơ sở dữ liệu. Nhật ký vẫn giữ. Muốn tạm ngưng thì dùng nút Tắt.', ok: 'Xóa kết nối', danger: true }))) return;
+  busy(b, async () => {
+    try {
+      if (act === 'test') {
+        const r = await api('bots/test', { id: bot.id });
+        return r.ok ? toast(`✓ ${bot.name} trả lời sau ${(r.ms / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây: ${r.sample}`) : toast(r.error, true);
+      }
+      if (act === 'del') { await api('bots/delete', { id: bot.id }); toast(`Đã xóa ${bot.name}`); }
+      if (act === 'toggle') await api('bots/enabled', { id: bot.id, enabled: !bot.enabled });
+      loadBots();
+    } catch (err) { fail(err); }
   });
 });
 

@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const PORT = Number(process.env.PORT) || 3000;
 const settings = require('./lib/settings'); // Shopee key, email, tỉ lệ hoàn tiền: lưu trong DB, sửa ở trang quản trị
 const mock = require('./lib/mock');
+const bots = require('./lib/bots');
 const shopee = require('./lib/shopee');
 const provider = () => (settings.live() ? shopee : mock);
 const auth = require('./lib/auth');
@@ -459,6 +460,31 @@ async function adminApi(req, res, p) {
     return json(res, 200, r);
   }
 
+  // ----- BOT (kết nối AI và việc giao cho AI) -----
+  if (m === 'GET' && p === '/api/admin/bots') return json(res, 200, bots.overview());
+  if (m === 'POST' && p === '/api/admin/bots') {
+    const b = await readJson(req);
+    const v = bots.save(b);
+    console.log(`[Quản trị] ${b.id ? 'Sửa' : 'Thêm'} kết nối AI ${v.name} (${v.providerLabel})`);
+    return json(res, 200, { bot: v });
+  }
+  if (m === 'POST' && p === '/api/admin/bots/models') return json(res, 200, await bots.models(await readJson(req)));
+  if (m === 'POST' && p === '/api/admin/bots/enabled') {
+    const { id, enabled } = await readJson(req);
+    return json(res, 200, { bot: bots.setEnabled(id, enabled === true) });
+  }
+  if (m === 'POST' && p === '/api/admin/bots/delete') {
+    const r = bots.remove((await readJson(req)).id);
+    console.log(`[Quản trị] Xóa kết nối AI ${r.name}`);
+    return json(res, 200, r);
+  }
+  if (m === 'POST' && p === '/api/admin/bots/test') return json(res, 200, await bots.test((await readJson(req)).id));
+  if (m === 'POST' && p === '/api/admin/bots/auto') return json(res, 200, { auto: bots.setAuto(await readJson(req)) });
+  if (m === 'POST' && p === '/api/admin/bots/run') return json(res, 200, { run: await bots.run(await readJson(req, 60_000)) });
+  if (m === 'GET' && p === '/api/admin/bots/runs') return json(res, 200, paged(bots.listRuns(), q));
+  if (m === 'GET' && p === '/api/admin/bots/run') return json(res, 200, { run: bots.getRun(q.get('id') || '') });
+  if (m === 'POST' && p === '/api/admin/bots/runs/clear') return json(res, 200, bots.clearRuns());
+
   // ----- Doanh thu -----
   const range = { from: Number(q.get('from')) || 0, to: Number(q.get('to')) || 0 };
   if (m === 'GET' && p === '/api/admin/revenue') {
@@ -629,6 +655,7 @@ async function sendFile(req, res, dir, rel, headers = {}) {
 }
 
 vouchers.start(); // xóa mã khuyến mãi hết hạn khỏi DB
+bots.start(); // báo cáo tự động mỗi ngày của BOT
 backup.start(); // sao lưu tự động mỗi ngày (Cài đặt → Sao lưu)
 sync.start();   // tự đồng bộ đơn Shopee khi đã có key (Cài đặt → Shopee API)
 
