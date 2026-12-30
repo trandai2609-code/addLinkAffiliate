@@ -346,7 +346,7 @@ dl.info dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
   .settings { grid-template-columns: 1fr; gap: 12px; }
   .subnav { position: static; flex-direction: row; overflow-x: auto; gap: 4px; }
   .subnav a { white-space: nowrap; }
-  .tabbar { display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; inset: auto 0 0 0; z-index: 30; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); position: fixed; inset: auto 0 0 0; z-index: 30; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 9px; color: var(--muted); text-decoration: none; font-size: 11.5px; font-weight: 600; }
   .tabbar a[aria-current="page"] { color: var(--brand); }
   .tabbar i[data-i] { width: 22px; height: 22px; }
@@ -591,9 +591,6 @@ tr.voided td.r b { text-decoration: line-through; }
 .bot-model input { flex: 1; min-width: 0; }
 .bot-model .btn { flex: none; }
 #botModelPick { width: 100%; margin-top: 8px; }
-.bot-auto { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
-.bot-auto .field { margin: 0; min-width: 150px; }
-.bot-auto .check-row { margin: 0 0 9px; }
 .bot-drafts { list-style: none; margin: 10px 0 0; padding: 0; max-height: 420px; overflow-y: auto; }
 .bot-drafts li { border-top: 1px solid var(--line); padding: 8px 0; }
 .bot-drafts .check-row { margin: 0; align-items: flex-start; }
@@ -601,7 +598,7 @@ tr.voided td.r b { text-decoration: line-through; }
 .bot-drafts .bot-err { color: var(--danger); }
 .bot-drafts .bot-err.ok { color: var(--brand); }
 @media (max-width: 960px) { .main .bot-grid { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 480px) { .bot-model { flex-direction: column; } .tabbar a { font-size: 10.5px; } }
+@media (max-width: 480px) { .bot-model { flex-direction: column; } .tabbar a { font-size: 10px; } .tabbar span { white-space: nowrap; } }
 
 /* BOT: tự điều hành */
 .ap-hero { display: flex; gap: 16px; align-items: center; padding: 18px; margin-bottom: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
@@ -694,3 +691,38 @@ tr.voided td.r b { text-decoration: line-through; }
   .ap-list li { flex-direction: column; align-items: stretch; } .ap-list .row-actions { justify-content: flex-end; }
 }
 @media (prefers-reduced-motion: reduce) { .ap-hero.busy .ap-face, .ap-msg.wait span { animation: none; } }
+
+/* Nhiệm vụ */
+.mis-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.main .mis-grid .card { margin: 0; }
+.mis-card { display: flex; flex-direction: column; }
+.mis-card header { display: flex; align-items: center; gap: 11px; }
+.mis-card header .grow { min-width: 0; }
+.mis-card h2 a { color: inherit; text-decoration: none; } .mis-card h2 a:hover { color: var(--brand); }
+.mis-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
+.mis-card > p { margin: 10px 0; font-size: 13px; color: var(--text-2); }
+.mis-card ul { list-style: none; margin: auto 0 0; padding: 0; display: grid; gap: 5px; font-size: 12.5px; color: var(--text-2); }
+.mis-card li { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.mis-card li i[data-i] { width: 14px; height: 14px; color: var(--muted); }
+.mis-card footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-2); }
+.mis-card .ap-switch { font-weight: 500; font-size: 12.5px; }
+.note-bar { margin-bottom: 12px; padding: 10px 14px; border-radius: 10px; font-size: 13px; background: var(--warn-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); }
+.mis-new { max-width: 760px; }
+.mis-sum { margin: 0 0 14px; padding: 10px 13px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13.5px; white-space: pre-line; overflow-wrap: anywhere; }
+.mis-sum.err { color: var(--danger); }
+.mis-steps { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+.mis-steps li { counter-increment: s; position: relative; padding: 2px 0 16px 38px; }
+.mis-steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--line); }
+.mis-steps li.done::before { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
+.mis-steps li::after { content: ""; position: absolute; left: 12.5px; top: 29px; bottom: 3px; width: 1px; background: var(--line); }
+.mis-steps li:last-child { padding-bottom: 4px; } .mis-steps li:last-child::after { display: none; }
+.mis-steps b { display: block; font-size: 13px; }
+.mis-steps p { margin: 3px 0 0; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+.mis-out { margin: 12px 0 0; padding-top: 11px; border-top: 1px solid var(--line-2); font-size: 12.5px; color: var(--text-2); }
+.main .mis-gap { margin-top: 20px; }
+.mis-perms { font-size: 12.5px; } .mis-perms ul { list-style: none; margin: 4px 0 12px; padding: 0; } .mis-perms li { padding: 3px 0; color: var(--text-2); display: flex; justify-content: space-between; gap: 8px; } .mis-perms small { color: var(--muted); }
+.mis-checks .check-row { margin: 6px 0 0; }
+.mis-left { margin-right: auto; }
+#misCfg select { width: 100%; }
+.mis-more td { background: var(--surface-2); }
+@media (max-width: 640px) { [data-view="missions"] .cust-head { flex-wrap: wrap; } [data-view="missions"] .cust-head .grow { flex-basis: 100%; order: 3; } [data-view="missions"] .cust-head .head-actions { margin-left: auto; } .mis-perm { grid-template-columns: 1fr; } }

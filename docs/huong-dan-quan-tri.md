@@ -16,7 +16,7 @@ http://<địa-chỉ-server>:3000/admin
    - Nếu không, server tự tạo mã 8 ký tự và in ra cửa sổ chạy server (đổi mỗi lần khởi động).
 3. Đặt **mật khẩu quản trị** (ít nhất 8 ký tự), nhập lại, bấm **Tạo mật khẩu & vào trang quản trị**.
 
-Từ lần sau chỉ cần mật khẩu (và mã 6 số nếu đã bật xác thực 2 bước, xem mục 7 → Bảo mật). Mã thiết lập hết tác dụng khi đã có mật khẩu; bạn nên xóa `ADMIN_SETUP_CODE` khỏi `.env`.
+Từ lần sau chỉ cần mật khẩu (và mã 6 số nếu đã bật xác thực 2 bước, xem mục 8 → Bảo mật). Mã thiết lập hết tác dụng khi đã có mật khẩu; bạn nên xóa `ADMIN_SETUP_CODE` khỏi `.env`.
 
 > **Quên mật khẩu quản trị**: dừng server, xóa tài khoản quản trị trong PostgreSQL
 > (`DELETE FROM admin_account; DELETE FROM admin_sessions;` trong psql, xem [cai-dat.md](cai-dat.md#xem-dữ-liệu-trực-tiếp))
@@ -192,7 +192,28 @@ Nhập các mã giảm giá Shopee tốt để khách dùng. Khách xem ở mụ
 - **Tự xóa khi hết ngày**: đúng 24h, khách không thấy mã nữa ngay lập tức; trong vòng khoảng 30 giây mã bị **xóa hẳn khỏi cơ sở dữ liệu**. Server đang tắt lúc đó thì mã bị xóa khi bật lại. Muốn dùng tiếp hôm sau thì thêm mã cho ngày mới.
 - Hệ thống không tự lấy mã từ Shopee và không kiểm tra mã còn lượt dùng hay không: bạn nhập và kiểm tra trên Shopee.
 
-## 6. BOT
+## 6. Nhiệm vụ
+
+Mỗi nhiệm vụ là một kịch bản AI làm theo từng bước, có dữ liệu được xem, việc được đề xuất, lịch chạy, AI và **model riêng**. Cần kết nối ít nhất một AI ở trang BOT.
+
+| Nhiệm vụ có sẵn | Làm gì | Lịch gợi ý | Có thể đề xuất |
+|---|---|---|---|
+| Bảo vệ dữ liệu | Kiểm tra sao lưu, kết nối Shopee, email; xếp việc gấp | 7:00 mỗi ngày | Sao lưu, đồng bộ đơn |
+| Báo cáo kinh doanh | So sánh 7 ngày qua với tuần trước, gợi ý việc hôm nay | 8:00 mỗi ngày | – |
+| Chăm sóc mã khuyến mãi | Ẩn mã hết lượt, chọn mã nổi bật | 9:00 mỗi ngày | Nổi bật, ẩn/hiện mã |
+| Nhắc trả tiền hoàn | Bao nhiêu khách chờ, chờ bao lâu, soạn tin nhắn mẫu | 10:00 mỗi ngày | – |
+| Đối soát đơn hàng | Đơn không khớp khách, chờ duyệt lâu, tỉ lệ hủy | 11:00 mỗi ngày | Đồng bộ đơn |
+| Thông báo cho khách | Xem lại và viết thông báo đầu trang | 9:00 thứ hai | Đăng thông báo |
+| Giữ chân khách hàng | Chọn nhóm khách nên chăm sóc, soạn tin nhắn | 9:00 thứ ba | – |
+| Viết bài quảng bá | Bài Facebook và bài ngắn cho Zalo | 10:00 thứ năm | – |
+
+- Lịch của nhiệm vụ có sẵn đều **tắt** lúc đầu. Bấm **Chạy ngay** để thử, ưng ý thì bật **Chạy theo lịch**.
+- **Chọn model**: mở nhiệm vụ, chọn Kết nối AI rồi chọn Model, bấm Lưu cài đặt. "Tự chọn" dùng AI đang bật đầu tiên và tự chuyển AI khi lỗi; đã chọn AI cụ thể thì không tự chuyển. AI đã chọn bị tắt hoặc xóa thì nhiệm vụ quay về "Tự chọn".
+- **Sửa kịch bản**: mỗi dòng là một bước (tối đa 10). Nhiệm vụ có sẵn có nút **Về kịch bản gốc**. **Tạo nhiệm vụ** để viết kịch bản riêng (tối đa 30 nhiệm vụ).
+- Việc AI đề xuất vẫn theo quyền ở BOT → Điều hành, có hạn mức và hoàn tác. Nhiệm vụ không gửi tin nhắn cho khách và không chuyển tiền.
+- Server phải đang bật. Nếu tắt đúng lúc tới giờ thì khi bật lại sẽ chạy bù một lần.
+
+## 7. BOT
 
 Kết nối nhiều AI (Claude, Grok, ChatGPT, Gemini), giao việc cho chúng, hoặc để BOT tự điều hành app theo quyền bạn đặt. Trang có 4 mục: **Điều hành**, **Giao việc**, **Kết nối AI**, **Nhật ký AI**.
 
@@ -230,16 +251,13 @@ Thêm được tối đa 20 kết nối, kể cả nhiều key của cùng một
 
 **AI thực hiện = Tự chọn**: dùng AI đang bật được thêm trước; nếu lỗi (hết tiền, quá tải…) thì tự chuyển sang AI kế tiếp.
 
-### Báo cáo tự động
-Bật và chọn giờ: mỗi ngày AI lập báo cáo một lần, xem ở **Nhật ký**. Đang quá giờ đã chọn mà hôm nay chưa chạy thì chạy ngay trong khoảng một phút. Server phải đang bật. Lỗi thì chờ hôm sau, không gọi lại nhiều lần.
-
 ### Lưu ý
 - Ở mục Giao việc, AI chỉ soạn nội dung, bạn bấm mới đăng/lưu. Chỉ mục Điều hành mới có việc BOT tự làm.
 - Báo cáo và kiểm tra app chỉ gửi số liệu tổng, thông báo đang hiện và danh sách mã khuyến mãi, không gửi thông tin khách. Nội dung bạn tự dán thì được gửi nguyên văn cho hãng AI, nên đừng dán thông tin riêng của khách.
 - Mỗi lần chạy tính phí theo giá của hãng. Nên đặt mức chi tối đa ở trang của hãng.
 - AI có thể sai, hãy đọc lại trước khi dùng.
 
-## 7. Cài đặt
+## 8. Cài đặt
 
 Mọi cài đặt lưu trong PostgreSQL và **áp dụng ngay**, không cần khởi động lại server.
 
@@ -300,7 +318,7 @@ Bật xong, các phiên quản trị khác bị đăng xuất. Tắt cần nhậ
 
 ---
 
-## 8. Quy trình gợi ý hằng tháng
+## 9. Quy trình gợi ý hằng tháng
 
 1. **Hằng tuần**: xem dòng "Lần cuối" ở trang Doanh thu để chắc đồng bộ Shopee vẫn chạy (chưa có Open API key thì tải báo cáo CSV từ Shopee Affiliate và nhập vào).
 2. **Sau khi Shopee thanh toán hoa hồng** (thường vào tháng sau khi đơn hoàn thành): mở **Quản lý hoàn trả**, chọn nhóm "Cần trả ngay", xuất CSV làm danh sách chuyển khoản. Chuyển xong thì **ghi nhận** từng khách (ghi cả mã giao dịch). Trả chưa hết thì nhập đúng số đã chuyển, phần còn lại tự nằm lại trong danh sách.

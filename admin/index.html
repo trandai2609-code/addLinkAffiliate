@@ -44,6 +44,7 @@
         <a href="#customers" data-nav="customers"><i data-i="users"></i><span>Khách hàng</span></a>
         <a href="#refunds" data-nav="refunds"><i data-i="wallet"></i><span>Quản lý hoàn trả</span><em class="nav-badge" id="refundBadge" hidden></em></a>
         <a href="#vouchers" data-nav="vouchers"><i data-i="ticket"></i><span>Mã khuyến mãi</span></a>
+        <a href="#missions" data-nav="missions"><i data-i="target"></i><span>Nhiệm vụ</span></a>
         <a href="#bots" data-nav="bots"><i data-i="bot"></i><span>BOT</span><em class="nav-badge" data-bot-badge hidden></em></a>
         <a href="#settings" data-nav="settings"><i data-i="gear"></i><span>Cài đặt</span></a>
       </nav>
@@ -211,6 +212,20 @@
         </div>
       </section>
 
+      <!-- ========== NHIỆM VỤ ========== -->
+      <section class="view" data-view="missions" hidden>
+        <div id="misList">
+          <header class="page-head">
+            <div><h1>Nhiệm vụ</h1><p class="sub">Mỗi nhiệm vụ là một kịch bản AI làm theo từng bước, có lịch chạy và model riêng.</p></div>
+            <div class="head-actions"><a class="btn primary" href="#missions/new"><i data-i="plus"></i>Tạo nhiệm vụ</a></div>
+          </header>
+          <div class="note-bar" id="misNoAi" hidden>Chưa có AI nào đang bật nên chưa chạy được nhiệm vụ. <a href="#bots/ai">Kết nối AI</a></div>
+          <div class="kpis small" id="misStats"></div>
+          <div class="mis-grid" id="misGrid"></div>
+        </div>
+        <div id="misPage" hidden></div>
+      </section>
+
       <!-- ========== BOT ========== -->
       <section class="view" data-view="bots" hidden>
         <header class="page-head">
@@ -300,15 +315,7 @@
             <div id="botOut" aria-live="polite"></div>
           </div>
         </div>
-        <form class="card" id="botAutoForm" novalidate>
-          <div class="card-title"><div><h2>Báo cáo tự động</h2><p class="sub">Mỗi ngày AI tự lập báo cáo kinh doanh và lưu vào nhật ký bên dưới. Chỉ gửi số liệu tổng, không gửi thông tin khách.</p></div></div>
-          <div class="bot-auto">
-            <label class="check-row"><input type="checkbox" id="botAutoOn" /><span>Bật</span></label>
-            <label class="field"><span>Giờ chạy</span><select id="botAutoHour"></select></label>
-            <label class="field"><span>AI thực hiện</span><select id="botAutoPick"></select></label>
-            <button class="btn ghost" type="submit" id="botAutoBtn">Lưu</button>
-          </div>
-        </form>
+        <p class="sub ap-note">Muốn AI làm đều đặn theo lịch, dùng menu <a href="#missions">Nhiệm vụ</a>.</p>
         </div>
 
         <div data-bpane="ai" hidden>
@@ -521,9 +528,10 @@
     <!-- Thanh điều hướng dưới (điện thoại) -->
     <nav class="tabbar" aria-label="Mục quản trị">
       <a href="#revenue" data-nav="revenue"><i data-i="chart"></i><span>Doanh thu</span></a>
-      <a href="#customers" data-nav="customers"><i data-i="users"></i><span>Khách hàng</span></a>
+      <a href="#customers" data-nav="customers"><i data-i="users"></i><span>Khách</span></a>
       <a href="#refunds" data-nav="refunds"><i data-i="wallet"></i><span>Hoàn trả</span></a>
       <a href="#vouchers" data-nav="vouchers"><i data-i="ticket"></i><span>Mã KM</span></a>
+      <a href="#missions" data-nav="missions"><i data-i="target"></i><span>Nhiệm vụ</span></a>
       <a href="#bots" data-nav="bots"><i data-i="bot"></i><span>BOT</span><em class="nav-badge" data-bot-badge hidden></em></a>
       <a href="#settings" data-nav="settings"><i data-i="gear"></i><span>Cài đặt</span></a>
     </nav>

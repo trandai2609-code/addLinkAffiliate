@@ -7,6 +7,7 @@ const settings = require('./lib/settings'); // Shopee key, email, tỉ lệ hoà
 const mock = require('./lib/mock');
 const bots = require('./lib/bots');
 const autopilot = require('./lib/autopilot');
+const missions = require('./lib/missions');
 const shopee = require('./lib/shopee');
 const provider = () => (settings.live() ? shopee : mock);
 const auth = require('./lib/auth');
@@ -480,7 +481,6 @@ async function adminApi(req, res, p) {
     return json(res, 200, r);
   }
   if (m === 'POST' && p === '/api/admin/bots/test') return json(res, 200, await bots.test((await readJson(req)).id));
-  if (m === 'POST' && p === '/api/admin/bots/auto') return json(res, 200, { auto: bots.setAuto(await readJson(req)) });
   if (m === 'POST' && p === '/api/admin/bots/run') return json(res, 200, { run: await bots.run(await readJson(req, 60_000)) });
   if (m === 'GET' && p === '/api/admin/bots/runs') return json(res, 200, paged(bots.listRuns(), q));
   if (m === 'GET' && p === '/api/admin/bots/run') return json(res, 200, { run: bots.getRun(q.get('id') || '') });
@@ -498,6 +498,20 @@ async function adminApi(req, res, p) {
   if (m === 'POST' && p === '/api/admin/bots/ops/approve') return json(res, 200, await autopilot.approve((await readJson(req)).id));
   if (m === 'POST' && p === '/api/admin/bots/ops/reject') return json(res, 200, autopilot.reject((await readJson(req)).id));
   if (m === 'POST' && p === '/api/admin/bots/ops/undo') return json(res, 200, autopilot.undo((await readJson(req)).id));
+
+  // ----- Nhiệm vụ -----
+  if (m === 'GET' && p === '/api/admin/missions') return json(res, 200, missions.overview());
+  if (m === 'POST' && p === '/api/admin/missions') return json(res, 200, { mission: missions.save(await readJson(req, 60_000)) });
+  if (m === 'GET' && p === '/api/admin/missions/runs') return json(res, 200, missions.history(q.get('id') || ''));
+  if (m === 'POST' && p === '/api/admin/missions/enabled') {
+    const { id, enabled } = await readJson(req);
+    const v = missions.setEnabled(id, enabled === true);
+    console.log(`[Quản trị] ${v.enabled ? 'Bật' : 'Tắt'} lịch nhiệm vụ ${v.name}`);
+    return json(res, 200, { mission: v });
+  }
+  if (m === 'POST' && p === '/api/admin/missions/run') return json(res, 200, await missions.run((await readJson(req)).id));
+  if (m === 'POST' && p === '/api/admin/missions/reset') return json(res, 200, { mission: missions.reset((await readJson(req)).id) });
+  if (m === 'POST' && p === '/api/admin/missions/delete') return json(res, 200, missions.remove((await readJson(req)).id));
 
   // ----- Doanh thu -----
   const range = { from: Number(q.get('from')) || 0, to: Number(q.get('to')) || 0 };
@@ -669,8 +683,8 @@ async function sendFile(req, res, dir, rel, headers = {}) {
 }
 
 vouchers.start(); // xóa mã khuyến mãi hết hạn khỏi DB
-bots.start(); // báo cáo tự động mỗi ngày của BOT
 autopilot.start(); // BOT tự điều hành
+missions.start(); // nhiệm vụ chạy theo lịch
 backup.start(); // sao lưu tự động mỗi ngày (Cài đặt → Sao lưu)
 sync.start();   // tự đồng bộ đơn Shopee khi đã có key (Cài đặt → Shopee API)
 

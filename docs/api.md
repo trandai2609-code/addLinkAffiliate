@@ -97,7 +97,6 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 | POST | `/api/admin/bots/test` | `{ id }` → `{ ok, ms, sample }` hoặc `{ ok: false, error }` |
 | POST | `/api/admin/bots/enabled`, `/bots/delete` | `{ id, enabled }`, `{ id }` |
 | POST | `/api/admin/bots/run` | `{ task, botId?, input? }` → `{ run }`. `task`: `report`, `vouchers`, `announce`, `support`, `ask`; `botId` trống = tự chọn. `run.ok = false` thì `output` là lý do lỗi; việc `vouchers` có thêm `drafts` |
-| POST | `/api/admin/bots/auto` | `{ on, hour, botId }`: báo cáo tự động mỗi ngày |
 | GET | `/api/admin/bots/runs`, `/bots/run?id=` | Nhật ký (có phân trang), xem một lần chạy |
 | POST | `/api/admin/bots/runs/clear` | Xóa nhật ký |
 | GET | `/api/admin/bots/ops` | Tự điều hành: cấu hình, quyền (`policies`), tình trạng app (`checks`), việc chờ duyệt (`pending`), việc gần đây (`recent`) |
@@ -105,6 +104,17 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 | POST | `/api/admin/bots/ops/patrol` | Kiểm tra app ngay |
 | POST | `/api/admin/bots/ops/command` | `{ text }` → `{ ok, reply, actions, skipped }` |
 | POST | `/api/admin/bots/ops/approve`, `/reject`, `/undo` | `{ id }` → `{ item }`; đã xử lý rồi thì 409 |
+
+### Nhiệm vụ
+
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/admin/missions` | `{ missions, data, actions, freq, bots, stats }`; `missions[].last` là kết quả lần gần nhất |
+| POST | `/api/admin/missions` | Tạo, hoặc sửa một phần nếu có `id`: `{ id?, name, goal, steps[], output, data[], actions[], freq, hour, weekday, botId, model }`. `freq`: `h6`, `h12`, `day`, `week`; `weekday`: 0 = chủ nhật; `model` trống = model của kết nối |
+| POST | `/api/admin/missions/run` | `{ id }` → `{ mission }`, đợi AI xong mới trả về; BOT đang bận thì 409 |
+| POST | `/api/admin/missions/enabled` | `{ id, enabled }`: bật/tắt lịch |
+| POST | `/api/admin/missions/reset`, `/delete` | `{ id }`: về kịch bản gốc (nhiệm vụ có sẵn), xóa (nhiệm vụ tự tạo) |
+| GET | `/api/admin/missions/runs?id=` | 20 lần chạy gần nhất |
 
 ### Doanh thu
 `from`, `to`: mốc thời gian (ms), bỏ trống = không giới hạn.

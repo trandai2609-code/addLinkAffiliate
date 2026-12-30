@@ -52,6 +52,10 @@ const ICONS = {
   receipt: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-3 2-3-2-3 2-3-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   wallet: '<path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.5"/>',
   ticket: '<path d="M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6z"/><path d="M14 5v3M14 11v2M14 16v3"/>',
+  target: '<path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>',
+  play: '<path d="M7 4v16l13-8Z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13v2M15 13v2M2 13v3M22 13v3"/><circle cx="12" cy="3" r="1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
@@ -243,26 +247,27 @@ let lastView = null, inAppNav = false;
 function route() {
   if ($('#app').hidden) return;
   const [view, sub] = (location.hash.slice(1) || 'revenue').split('/');
-  const v = ['revenue', 'customers', 'customer', 'refunds', 'vouchers', 'bots', 'settings'].includes(view) ? view : 'revenue';
+  const v = ['revenue', 'customers', 'customer', 'refunds', 'vouchers', 'missions', 'bots', 'settings'].includes(view) ? view : 'revenue';
   if (lastView) scrollPos[lastView] = window.scrollY;
   const prev = lastView;
   lastView = v;
   $$('.view').forEach((el) => { el.hidden = el.dataset.view !== v; });
   const nav = v === 'customer' ? 'customers' : v;
   $$('[data-nav]').forEach((a) => { if (a.dataset.nav === nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  document.title = { revenue: 'Doanh thu', customers: 'Khách hàng', customer: 'Chi tiết khách', refunds: 'Quản lý hoàn trả', vouchers: 'Mã khuyến mãi', bots: 'BOT', settings: 'Cài đặt' }[v] + ' – LinkDeal Quản trị';
+  document.title = { revenue: 'Doanh thu', customers: 'Khách hàng', customer: 'Chi tiết khách', refunds: 'Quản lý hoàn trả', vouchers: 'Mã khuyến mãi', missions: 'Nhiệm vụ', bots: 'BOT', settings: 'Cài đặt' }[v] + ' – LinkDeal Quản trị';
   if (v === 'customer') {
     if (prev && prev !== 'customer') inAppNav = true;
     loadCustomerPage('+' + String(sub || '').replace(/\D/g, ''));
     return window.scrollTo(0, 0);
   }
-  requestAnimationFrame(() => window.scrollTo(0, scrollPos[v] || 0));
+  if (v !== 'missions' || !sub) requestAnimationFrame(() => window.scrollTo(0, scrollPos[v] || 0));
   if (v === 'settings') {
     const s = ['general', 'shopee', 'cashback', 'mail', 'backup', 'security'].includes(sub) ? sub : 'general';
     if (s === 'backup') loadBackups();
     $$('.settings-body > .card').forEach((f) => { f.hidden = f.dataset.sub !== s; });
     $$('.subnav a').forEach((a) => a.setAttribute('aria-current', String(a.dataset.sub === s)));
   }
+  if (v === 'missions') { loadMissions(sub || ''); if (sub) window.scrollTo(0, 0); return; }
   if (v === 'bots') { showBotTab(sub); loaded.bots = false; } // BOT có thể vừa tự làm việc
   if (v === 'vouchers') loaded.vouchers = false; // luôn tải lại: mã hết hạn bị xóa theo thời gian
   if (!loaded[v]) { loaded[v] = true; ({ revenue: loadRevenue, customers: loadCustomers, refunds: loadRefunds, vouchers: loadVouchers, bots: loadBots, settings: loadSettings })[v](); }
@@ -1193,7 +1198,7 @@ async function loadBots() {
   try { [botData, apData] = await Promise.all([api('bots'), api('bots/ops')]); renderBots(); renderOps(); await loadBotRuns(); } catch (err) { fail(err); }
 }
 function renderBots() {
-  const { bots, stats, providers, tasks, auto } = botData;
+  const { bots, stats, providers, tasks } = botData;
   $('#botStats').innerHTML = `
     <div class="kpi"><span>AI đang bật</span><b>${int(stats.enabled)}</b></div>
     <div class="kpi"><span>Việc hôm nay</span><b>${int(stats.today)}</b></div>
@@ -1211,9 +1216,6 @@ function renderBots() {
   const pick = $('#botPick').value;
   setOptions($('#botPick'), [['', 'Tự chọn'], ...on], on.some(([v]) => v === pick) ? pick : '');
   if (!$('#botTask').options.length) setOptions($('#botTask'), tasks.map((t) => [t.id, t.label]));
-  setOptions($('#botAutoPick'), [['', 'Tự chọn'], ...on], on.some(([v]) => v === auto.botId) ? auto.botId : '');
-  setOptions($('#botAutoHour'), Array.from({ length: 24 }, (_, h) => [h, `${String(h).padStart(2, '0')}:00`]), auto.hour);
-  $('#botAutoOn').checked = auto.on;
   $('#botRunBtn').disabled = !on.length;
   botTaskUi();
   if (!botRun) $('#botOut').innerHTML = `<p class="sub">${on.length ? 'Kết quả hiện ở đây sau khi bạn giao việc.' : 'Thêm ít nhất một AI để bắt đầu giao việc.'}</p>`;
@@ -1314,16 +1316,6 @@ $('#botRuns').addEventListener('click', (e) => {
 $('#botClear').addEventListener('click', async () => {
   if (!(await ask({ title: 'Xóa toàn bộ nhật ký?', text: 'Xóa hẳn mọi kết quả AI đã lưu, kể cả báo cáo tự động. Không khôi phục được.', ok: 'Xóa nhật ký', danger: true }))) return;
   try { await api('bots/runs/clear', {}); loadBots(); } catch (err) { fail(err); }
-});
-$('#botAutoForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  busy($('#botAutoBtn'), async () => {
-    try {
-      const { auto } = await api('bots/auto', { on: $('#botAutoOn').checked, hour: $('#botAutoHour').value, botId: $('#botAutoPick').value });
-      toast(auto.on ? `✓ Mỗi ngày lập báo cáo lúc ${String(auto.hour).padStart(2, '0')}:00` : 'Đã tắt báo cáo tự động');
-      botData.auto = auto;
-    } catch (err) { fail(err); }
-  });
 });
 
 /* ----- Tự điều hành ----- */
@@ -1499,6 +1491,210 @@ $('#botTable').addEventListener('click', async (e) => {
       loadBots();
     } catch (err) { fail(err); }
   });
+});
+
+/* ===================== NHIỆM VỤ ===================== */
+let misData = null, misSub = '', misEdit = false, misModels = {}; // misModels: id kết nối -> danh sách model đã tải
+const WEEKDAY = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+const hh = (h) => String(h).padStart(2, '0') + ':00';
+const misWhen = (m) => (m.freq === 'day' ? `${hh(m.hour)} mỗi ngày` : m.freq === 'week' ? `${hh(m.hour)} ${WEEKDAY[m.weekday].toLowerCase()} hằng tuần` : misData.freq[m.freq]);
+const misAi = (m) => { const b = misData.bots.find((x) => x.id === m.botId); return b ? `${b.name} · ${m.model || b.model}` : 'Tự chọn AI'; };
+const misOf = (id) => misData.missions.find((m) => m.id === id);
+const misState = (m) => (m.running ? ['info', 'Đang chạy'] : !m.last ? ['', 'Chưa chạy'] : m.last.ok ? ['ok', 'Xong'] : ['bad', 'Lỗi']);
+
+async function loadMissions(sub = misSub) {
+  if (sub !== misSub) misEdit = false;
+  misSub = sub;
+  $('#misList').hidden = !!sub;
+  $('#misPage').hidden = !sub;
+  if (!misData) $(sub ? '#misPage' : '#misGrid').innerHTML = '<div class="skeleton"></div>';
+  try { misData = await api('missions'); renderMissions(); } catch (err) { fail(err); }
+}
+function renderMissions() {
+  if (misSub) return renderMission();
+  const { missions, stats, bots } = misData;
+  $('#misNoAi').hidden = bots.length > 0;
+  $('#misStats').innerHTML = `
+    <div class="kpi"><span>Chạy theo lịch</span><b>${int(stats.scheduled)}/${int(missions.length)}</b></div>
+    <div class="kpi"><span>Đã chạy hôm nay</span><b>${int(stats.today)}</b></div>
+    <div class="kpi"><span>Lỗi hôm nay</span><b>${int(stats.failed)}</b></div>
+    <div class="kpi"><span>Đề xuất chờ duyệt</span><b>${int(stats.waiting)}</b></div>`;
+  $('#misGrid').innerHTML = missions.map((m) => {
+    const [k, t] = misState(m);
+    return `<article class="card mis-card" data-id="${esc(m.id)}">
+      <header><span class="mis-ico"><i data-i="${esc(m.icon)}"></i></span><div class="grow"><h2><a href="#missions/${esc(m.id)}">${esc(m.name)}</a></h2></div><span class="pill ${k}">${t}</span></header>
+      <p>${esc(m.goal)}</p>
+      <ul><li><i data-i="target"></i>${m.steps.length} bước</li><li><i data-i="bot"></i>${esc(misAi(m))}</li><li><i data-i="clock"></i>${m.enabled ? esc(misWhen(m)) : 'Chưa bật lịch'}</li></ul>
+      <footer><label class="ap-switch"><input type="checkbox" class="toggle" data-mis="toggle"${m.enabled ? ' checked' : ''}${bots.length || m.enabled ? '' : ' disabled'} /><span>Chạy theo lịch</span></label>
+        <button class="btn ghost sm" type="button" data-mis="run"${bots.length && !misData.busy ? '' : ' disabled'}><i data-i="play"></i>Chạy ngay</button></footer>
+    </article>`;
+  }).join('');
+  hydrate($('#misGrid'));
+}
+
+const misBack = '<a class="btn ghost back-btn" href="#missions"><i data-i="back"></i>Quay lại</a>';
+const misChecks = (name, list, on) => `<div class="mis-checks">${list.map((x) => `<label class="check-row"><input type="checkbox" name="${name}" value="${esc(x.id)}"${on.includes(x.id) ? ' checked' : ''} /><span>${esc(x.label)}</span></label>`).join('')}</div>`;
+function misForm(m) {
+  return `<form class="card" id="misForm" autocomplete="off" novalidate>
+    <div class="card-title"><h2>${m ? 'Sửa kịch bản' : 'Kịch bản mới'}</h2></div>
+    <label class="field"><span>Tên nhiệm vụ</span><input name="name" maxlength="80" value="${esc(m?.name || '')}" placeholder="Ví dụ: Theo dõi đơn hủy" /></label>
+    <label class="field"><span>Mục tiêu</span><input name="goal" maxlength="300" value="${esc(m?.goal || '')}" placeholder="Nhiệm vụ này giúp được gì cho app" /></label>
+    <label class="field"><span>Các bước</span><textarea name="steps" rows="7" placeholder="Kiểm tra số đơn bị hủy trong 30 ngày&#10;So với tỉ lệ hủy bình thường&#10;Đề xuất cách giảm đơn hủy">${esc((m?.steps || []).join('\n'))}</textarea><small>Mỗi dòng là một bước, tối đa 10 bước. AI làm lần lượt từ trên xuống.</small></label>
+    <label class="field"><span>Kết quả cần có</span><textarea name="output" rows="2" maxlength="500" placeholder="Ví dụ: Danh sách 3 việc nên làm">${esc(m?.output || '')}</textarea></label>
+    <div class="row-2 mis-perm"><div class="field"><span>Dữ liệu AI được xem</span>${misChecks('data', misData.data, m?.data || [])}<small>Chỉ gồm số tổng, không có thông tin cá nhân của khách.</small></div>
+      <div class="field"><span>Việc AI được đề xuất</span>${misChecks('actions', misData.actions, m?.actions || [])}<small>Không chọn thì nhiệm vụ chỉ phân tích và soạn nội dung.</small></div></div>
+    <p class="msg" id="misFormMsg" role="alert"></p>
+    <div class="actions">${m && !m.custom ? '<button class="btn ghost mis-left" type="button" data-mis="reset">Về kịch bản gốc</button>' : ''}<button class="btn ghost" type="button" data-mis="cancel">Hủy</button><button class="btn primary" type="submit" id="misSave">Lưu kịch bản</button></div>
+  </form>`;
+}
+function renderMission() {
+  const page = $('#misPage');
+  if (misSub === 'new') {
+    page.innerHTML = `<header class="page-head cust-head">${misBack}<div><h1>Tạo nhiệm vụ</h1><p class="sub">Viết kịch bản trước, chọn AI và lịch chạy ở bước sau.</p></div></header><div class="mis-new">${misForm(null)}</div>`;
+    return hydrate(page);
+  }
+  const m = misOf(misSub);
+  if (!m) { page.innerHTML = `<header class="page-head cust-head">${misBack}</header><div class="card"><div class="empty"><b>Nhiệm vụ này không còn</b></div></div>`; return hydrate(page); }
+  const l = m.last, [k, t] = misState(m), noAi = !misData.bots.length;
+  const label = (list, ids) => list.filter((x) => ids.includes(x.id));
+  const pol = { off: ['', 'Tắt'], ask: ['warn', 'Hỏi trước'], auto: misData.autopilotOn ? ['ok', 'Tự làm'] : ['warn', 'Hỏi trước'] };
+  page.innerHTML = `<header class="page-head cust-head">${misBack}<div class="grow"><h1>${esc(m.name)}</h1><p class="sub">${esc(m.goal)}</p></div>
+      <div class="head-actions"><button class="btn primary" type="button" data-mis="run"${noAi || misData.busy ? ' disabled' : ''}><i data-i="play"></i>${m.running ? 'Đang chạy…' : 'Chạy ngay'}</button></div></header>
+    ${noAi ? '<div class="note-bar">Chưa có AI nào đang bật nên chưa chạy được nhiệm vụ. <a href="#bots/ai">Kết nối AI</a></div>' : ''}
+    <div class="ap-grid"><div class="ap-col">
+      ${misEdit ? misForm(m) : `<div class="card">
+        <div class="card-title"><div><h2>Kịch bản</h2><p class="sub">${l ? `${l.auto ? 'Chạy theo lịch' : 'Bạn chạy'} ${esc(ago(l.at).toLowerCase())}${l.botName ? ` bằng ${esc(l.botName)} (${esc(l.model)})` : ''}` : 'Chưa chạy lần nào'}</p></div><div class="row-actions"><span class="pill ${k}">${t}</span><button class="btn ghost sm" type="button" data-mis="edit"><i data-i="edit"></i>Sửa kịch bản</button></div></div>
+        ${l ? `<p class="mis-sum${l.ok ? '' : ' err'}">${esc(l.summary)}</p>` : ''}
+        <ol class="mis-steps">${m.steps.map((s) => { const r = l?.steps.find((x) => x.title === s)?.result; return `<li class="${r ? 'done' : ''}"><b>${esc(s)}</b>${r ? `<p>${esc(r)}</p>` : ''}</li>`; }).join('')}</ol>
+        ${m.output ? `<p class="mis-out"><b>Kết quả cần có:</b> ${esc(m.output)}</p>` : ''}
+      </div>`}
+      ${l?.actions.length || l?.skipped?.length ? `<div class="card"><div class="card-title"><h2>Việc đề xuất</h2></div><ul class="ap-list">${l.actions.map((x) => { const [c, tt] = AP_STATUS[x.status]; return `<li data-id="${esc(x.id)}"><div class="grow"><b>${esc(x.title)}</b>${x.reason ? `<p>${esc(x.reason)}</p>` : ''}${x.status === 'failed' ? `<p>${esc(x.result)}</p>` : ''}</div>${x.status === 'pending' ? apActs() : `<div class="row-actions"><span class="pill ${c}">${tt}</span>${x.canUndo ? '<button class="btn ghost sm" type="button" data-ap="undo">Hoàn tác</button>' : ''}</div>`}</li>`; }).join('')}</ul>${l.skipped?.length ? `<p class="sub">Không làm: ${esc(l.skipped.join(' · '))}</p>` : ''}</div>` : ''}
+      ${l?.content ? `<div class="card"><div class="card-title"><h2>Kết quả</h2><button class="btn ghost sm" type="button" data-mis="copy"><i data-i="copy"></i>Copy</button></div><div class="bot-text">${esc(l.content)}</div></div>` : ''}
+      <div class="card flush"><div class="card-title pad"><h2>Các lần chạy</h2></div><div id="misRuns"></div></div>
+    </div><div class="ap-col">
+      <form class="card" id="misCfg" novalidate>
+        <div class="card-title"><h2>AI xử lý</h2></div>
+        <label class="field"><span>Kết nối AI</span><select name="botId" id="misBot"></select></label>
+        <label class="field" id="misModelRow"><span>Model</span><select name="model" id="misModel"></select><small id="misModelHint">Model mạnh cho việc phân tích, model nhỏ cho việc đơn giản để tiết kiệm phí.</small></label>
+        <div class="card-title mis-gap"><h2>Lịch chạy</h2></div>
+        <label class="switch-row"><span><b>Chạy theo lịch</b><small>${m.nextAt ? `Lần tới: ${esc(timeVN7(m.nextAt))}` : 'Đang tắt, chỉ chạy khi bạn bấm.'}</small></span><input type="checkbox" class="toggle" data-mis="toggle"${m.enabled ? ' checked' : ''}${noAi && !m.enabled ? ' disabled' : ''} /></label>
+        <div class="row-2"><label class="field"><span>Tần suất</span><select name="freq" id="misFreq"></select></label><label class="field" id="misHourRow"><span>Giờ chạy</span><select name="hour" id="misHour"></select></label></div>
+        <label class="field" id="misDayRow"><span>Ngày trong tuần</span><select name="weekday" id="misDay"></select></label>
+        <p class="msg" id="misCfgMsg" role="alert"></p>
+        <div class="actions"><button class="btn primary" type="submit" id="misCfgBtn">Lưu cài đặt</button></div>
+      </form>
+      <div class="card"><div class="card-title"><h2>Quyền hạn</h2></div>
+        <div class="mis-perms"><b>Dữ liệu AI được xem</b><ul>${label(misData.data, m.data).map((x) => `<li>${esc(x.label)}</li>`).join('') || '<li>Không xem dữ liệu nào</li>'}</ul>
+        <b>Việc AI được đề xuất</b><ul>${label(misData.actions, m.actions).map((x) => `<li>${esc(x.label)} <span class="pill plain ${pol[x.policy][0]}">${pol[x.policy][1]}</span></li>`).join('') || '<li>Chỉ phân tích và soạn nội dung</li>'}</ul>
+        ${m.actions.length ? '<small>Mức quyền đặt ở <a href="#bots">BOT → Điều hành</a>.</small>' : ''}</div>
+      </div>
+      ${m.custom ? '<button class="btn danger-ghost" type="button" data-mis="del">Xóa nhiệm vụ</button>' : ''}
+    </div></div>`;
+  setOptions($('#misBot'), [['', 'Tự chọn (AI đang bật đầu tiên)'], ...misData.bots.map((b) => [b.id, `${b.name} (${b.providerLabel})`])], m.botId);
+  setOptions($('#misFreq'), Object.entries(misData.freq), m.freq);
+  setOptions($('#misHour'), Array.from({ length: 24 }, (_, h) => [h, hh(h)]), m.hour);
+  setOptions($('#misDay'), [1, 2, 3, 4, 5, 6, 0].map((d) => [d, WEEKDAY[d]]), m.weekday);
+  misCfgUi(m.model);
+  hydrate(page);
+  api('missions/runs?' + qs({ id: m.id })).then(({ items }) => {
+    if (misSub !== m.id || !$('#misRuns')) return;
+    $('#misRuns').innerHTML = items.length ? `<div class="table-wrap"><table><thead><tr><th>Lúc</th><th>AI</th><th>Token</th><th>Kết quả</th><th></th></tr></thead><tbody>${items.map((x) => `<tr data-id="${esc(x.id)}"><td><span class="nowrap">${timeVN7(x.at)}</span><div class="t2">${x.auto ? 'Theo lịch' : 'Bấm chạy'}</div></td><td><div>${esc(x.botName)}</div><div class="t2">${esc(x.model)}</div></td><td>${int((x.tokensIn || 0) + (x.tokensOut || 0))}</td><td><span class="pill ${x.ok ? 'ok' : 'bad'}">${x.ok ? 'Xong' : 'Lỗi'}</span></td><td><div class="row-actions"><button class="btn ghost sm" type="button" data-mis="view">Xem</button></div></td></tr><tr hidden class="mis-more"><td colspan="5"><div class="bot-text"></div></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><p>Chưa chạy lần nào.</p></div>';
+  }).catch(() => {});
+}
+// Chọn kết nối thì tải danh sách model của kết nối đó (nhớ lại, không tải lần hai)
+async function misCfgUi(model = '') {
+  const f = $('#misFreq').value, id = $('#misBot').value, b = misData.bots.find((x) => x.id === id);
+  $('#misHourRow').hidden = !['day', 'week'].includes(f);
+  $('#misDayRow').hidden = f !== 'week';
+  $('#misModelRow').hidden = !b;
+  if (!b) return setOptions($('#misModel'), [['', '']], '');
+  const base = [['', `Theo kết nối (${b.model})`]];
+  const fill = (list) => setOptions($('#misModel'), [...base, ...(model && !list.some((x) => x.id === model) ? [[model, model]] : []), ...list.map((x) => [x.id, x.label === x.id ? x.id : `${x.label} (${x.id})`])], model);
+  fill(misModels[id] || []);
+  if (misModels[id]) return;
+  const hint = $('#misModelHint'), text = hint.textContent;
+  hint.textContent = 'Đang tải danh sách model…';
+  try {
+    misModels[id] = (await api('bots/models', { id, provider: b.provider, key: '' })).models;
+    if ($('#misBot')?.value === id) { model = $('#misModel').value; fill(misModels[id]); hint.textContent = text; }
+  } catch (err) { hint.textContent = `Chưa tải được danh sách model: ${err.message}`; }
+}
+const misCfgValues = () => { const v = Object.fromEntries(new FormData($('#misCfg'))); return { botId: v.botId, model: v.botId ? v.model : '', freq: v.freq, hour: Number(v.hour), weekday: Number(v.weekday) }; };
+// Đang sửa kịch bản thì chỉ tải dữ liệu, không vẽ lại để khỏi mất phần chưa lưu
+const refreshMissions = async () => { if (!misEdit) return loadMissions(); try { misData = await api('missions'); } catch (err) { fail(err); } };
+const reloadBadge = () => api('bots/ops').then((r) => setBotBadge(r.pending.length)).catch(() => {});
+
+$('[data-view="missions"]').addEventListener('change', async (e) => {
+  if (e.target.id === 'misFreq') return misCfgUi($('#misModel').value);
+  if (e.target.id === 'misBot') return misCfgUi('');
+  if (e.target.dataset.mis !== 'toggle') return;
+  const on = e.target.checked, saved = misOf(e.target.closest('[data-id]')?.dataset.id || misSub);
+  const cfg = misSub ? misCfgValues() : null, m = { ...saved, ...cfg }; // ở trang chi tiết: bật lịch thì lưu luôn AI và lịch đang chọn
+  if (on && !(await ask({ title: `Bật lịch "${m.name}"?`, text: `Chạy ${misWhen(m).toLowerCase()} bằng ${misAi(m)}. Mỗi lần chạy là một lần gọi AI có tính phí.`, ok: 'Bật lịch' }))) { e.target.checked = false; return; }
+  try { if (on && cfg) await api('missions', { id: m.id, ...cfg }); await api('missions/enabled', { id: m.id, enabled: on }); toast(on ? '✓ Đã bật lịch' : 'Đã tắt lịch'); } catch (err) { fail(err); e.target.checked = !on; }
+  refreshMissions();
+});
+$('[data-view="missions"]').addEventListener('click', async (e) => {
+  const ap = e.target.closest('[data-ap]'), b = e.target.closest('button[data-mis]');
+  if (ap) return busy(ap, async () => {
+    try {
+      const { item } = await api('bots/ops/' + ap.dataset.ap, { id: ap.closest('[data-id]').dataset.id });
+      if (item.status === 'failed') toast(item.result, true); else toast({ approve: '✓ Đã làm: ', reject: 'Đã từ chối: ', undo: 'Đã hoàn tác: ' }[ap.dataset.ap] + item.title);
+      if (item.action === 'announce') loaded.settings = false;
+    } catch (err) { fail(err); }
+    refreshMissions(); reloadBadge();
+  });
+  if (!b) return;
+  const act = b.dataset.mis, m = misOf(b.closest('.mis-card')?.dataset.id || misSub);
+  if (act === 'edit') { misEdit = true; return renderMission(); }
+  if (act === 'cancel') { if (misSub === 'new') { location.hash = '#missions'; return; } misEdit = false; return renderMission(); }
+  if (act === 'copy') { try { await navigator.clipboard.writeText(m.last.content); toast('Đã copy'); } catch { toast('Trình duyệt không cho copy. Bôi đen rồi copy tay.', true); } return; }
+  if (act === 'view') {
+    const tr = b.closest('tr'), more = tr.nextElementSibling;
+    if (!more.hidden) { more.hidden = true; b.textContent = 'Xem'; return; }
+    return busy(b, async () => { try { $('.bot-text', more).textContent = (await api('bots/run?' + qs({ id: tr.dataset.id }))).run.output; more.hidden = false; b.textContent = 'Ẩn'; } catch (err) { fail(err); } });
+  }
+  if (act === 'reset') {
+    if (!(await ask({ title: 'Về kịch bản gốc?', text: 'Tên, mục tiêu, các bước và quyền hạn bạn đã sửa sẽ bị thay. Lịch và AI giữ nguyên.', ok: 'Về bản gốc', danger: true }))) return;
+    try { await api('missions/reset', { id: m.id }); misEdit = false; toast('Đã về kịch bản gốc'); loadMissions(); } catch (err) { fail(err); }
+  }
+  if (act === 'del') {
+    if (!(await ask({ title: `Xóa "${m.name}"?`, text: 'Kịch bản và lịch bị xóa hẳn. Kết quả cũ vẫn còn trong Nhật ký AI.', ok: 'Xóa nhiệm vụ', danger: true }))) return;
+    try { await api('missions/delete', { id: m.id }); toast('Đã xóa nhiệm vụ'); location.hash = '#missions'; } catch (err) { fail(err); }
+  }
+  if (act === 'run') {
+    const at = misSub;
+    if (misEdit && !(await ask({ title: 'Bỏ phần đang sửa?', text: 'Nhiệm vụ sẽ chạy theo kịch bản đã lưu.', ok: 'Chạy' }))) return;
+    misEdit = false;
+    Object.assign(m, { running: true }); misData.busy = true; renderMissions();
+    toast(`"${m.name}" đang chạy, có thể mất tới 2 phút`);
+    try {
+      const { mission } = await api('missions/run', { id: m.id });
+      if (mission.last.ok) toast(`✓ ${mission.name}: xong`); else toast(`${mission.name}: ${mission.last.summary}`, true);
+    } catch (err) { fail(err); }
+    if (lastView === 'missions' && misSub === at && !misEdit) loadMissions(); else misData = null;
+    reloadBadge();
+  }
+});
+$('[data-view="missions"]').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target, v = Object.fromEntries(new FormData(f));
+  if (f.id === 'misForm') {
+    busy($('#misSave'), async () => {
+      const on = (n) => $$(`input[name="${n}"]`, f).filter((x) => x.checked).map((x) => x.value);
+      try {
+        const { mission } = await api('missions', { ...(misSub === 'new' ? {} : { id: misSub }), name: v.name, goal: v.goal, output: v.output, steps: v.steps.split('\n'), data: on('data'), actions: on('actions') });
+        misEdit = false; toast(`✓ Đã lưu ${mission.name}`);
+        if (misSub === 'new') { history.replaceState(null, '', '#missions/' + mission.id); route(); } else loadMissions();
+      } catch (err) { if (!err.handled) say($('#misFormMsg'), err.message); }
+    });
+  }
+  if (f.id === 'misCfg') {
+    busy($('#misCfgBtn'), async () => {
+      try { await api('missions', { id: misSub, ...misCfgValues() }); toast('✓ Đã lưu cài đặt'); refreshMissions(); }
+      catch (err) { if (!err.handled) say($('#misCfgMsg'), err.message); }
+    });
+  }
 });
 
 /* ===================== CÀI ĐẶT ===================== */
