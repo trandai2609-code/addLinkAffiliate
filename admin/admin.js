@@ -267,6 +267,7 @@ function route() {
     $$('.settings-body > .card').forEach((f) => { f.hidden = f.dataset.sub !== s; });
     $$('.subnav a').forEach((a) => a.setAttribute('aria-current', String(a.dataset.sub === s)));
   }
+  if (v !== 'bots' || sub !== 'claude') mcpToken = '';
   if (v === 'missions') { loadMissions(sub || ''); if (sub) window.scrollTo(0, 0); return; }
   if (v === 'bots') { showBotTab(sub); loaded.bots = false; } // BOT có thể vừa tự làm việc
   if (v === 'vouchers') loaded.vouchers = false; // luôn tải lại: mã hết hạn bị xóa theo thời gian
@@ -1195,7 +1196,7 @@ const BOT_HINT = {
 const setOptions = (el, list, value) => { el.innerHTML = list.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); if (value != null) el.value = value; };
 
 async function loadBots() {
-  try { [botData, apData] = await Promise.all([api('bots'), api('bots/ops')]); renderBots(); renderOps(); await loadBotRuns(); } catch (err) { fail(err); }
+  try { [botData, apData, mcpData] = await Promise.all([api('bots'), api('bots/ops'), api('mcp')]); renderBots(); renderOps(); renderMcp(); await loadBotRuns(); } catch (err) { fail(err); }
 }
 function renderBots() {
   const { bots, stats, providers, tasks } = botData;
@@ -1319,6 +1320,48 @@ $('#botClear').addEventListener('click', async () => {
 });
 
 /* ----- Tự điều hành ----- */
+/* ----- Claude MCP ----- */
+let mcpData = null, mcpToken = ''; // mã mới tạo chỉ giữ trong trang tới khi rời đi, không lấy lại được từ máy chủ
+const MCP_LEVEL = [['read', 'Chỉ xem'], ['propose', 'Xem và đề xuất']];
+function renderMcp() {
+  const d = mcpData, state = !d.connected ? ['', 'Chưa có mã'] : d.lastAt ? ['ok', 'Đã kết nối'] : ['warn', 'Chờ Claude kết nối'];
+  const line = (label, v) => `<div class="mcp-line"><code>${esc(v)}</code><button class="btn ghost sm" type="button" data-mcp-copy="${esc(v)}" aria-label="Copy ${label}"><i data-i="copy"></i>Copy</button></div>`;
+  $('#mcpBox').innerHTML = `<div class="ap-col"><div class="card">
+      <div class="card-title"><div><h2>Kết nối Claude</h2>${d.connected ? `<p class="sub">Mã ••••${esc(d.hint)}, ${d.lastAt ? `Claude dùng ${esc(ago(d.lastAt).toLowerCase())}` : `tạo ${esc(ago(d.createdAt).toLowerCase())}`}</p>` : ''}</div><span class="pill ${state[0]}">${state[1]}</span></div>
+      <ol class="mcp-steps">
+        <li><b>Tạo mã kết nối</b>${mcpToken ? `<p>Copy ngay. Rời trang là không xem lại được, và đừng gửi mã này cho ai.</p>${line('mã kết nối', mcpToken)}` : `<p>${d.connected ? 'Tạo mã mới thì mã cũ hết hiệu lực.' : 'Mã riêng cho Claude, thu hồi được bất cứ lúc nào.'}</p><button class="btn ${d.connected ? 'ghost' : 'primary'} sm" type="button" data-mcp="token">${d.connected ? 'Tạo mã mới' : 'Tạo mã kết nối'}</button>`}</li>
+        <li><b>Chạy lệnh này trong PowerShell, dán mã khi được hỏi</b>${line('lệnh', d.command)}</li>
+        <li><b>Thoát hẳn Claude rồi mở lại</b><p>Hỏi thử: “Tình hình LinkDeal hôm nay thế nào?”</p></li>
+      </ol>
+      ${d.connected ? '<div class="actions"><button class="btn danger-ghost" type="button" data-mcp="revoke">Ngắt kết nối</button></div>' : ''}
+    </div></div>
+    <div class="ap-col"><div class="card">
+      <div class="card-title"><h2>Quyền của Claude</h2></div>
+      <label class="field"><span>Mức quyền</span><select id="mcpLevel"></select><small>Việc Claude đề xuất vẫn theo quyền và hạn mức ở <a href="#bots">Điều hành</a>.</small></label>
+      <ul class="mcp-tools">${d.tools.map((t) => { const on = !t.write || d.level === 'propose'; return `<li class="${on ? 'on' : ''}"><i data-i="${on ? 'check' : 'x'}"></i>${esc(t.title)}</li>`; }).join('')}</ul>
+      <div class="ap-never"><b><i data-i="shield"></i>Claude không bao giờ được làm</b><ul><li>Chuyển tiền, ghi nhận thanh toán</li><li>Xem tên, số điện thoại, email của khách</li><li>Xem hay đổi mật khẩu, API key</li><li>Tự duyệt đề xuất, xóa dữ liệu</li></ul></div>
+    </div></div>`;
+  setOptions($('#mcpLevel'), MCP_LEVEL, d.level);
+  hydrate($('#mcpBox'));
+}
+$('#mcpBox').addEventListener('change', async (e) => {
+  if (e.target.id !== 'mcpLevel') return;
+  try { mcpData = await api('mcp', { level: e.target.value }); toast('✓ Đã đổi quyền của Claude'); } catch (err) { fail(err); }
+  renderMcp();
+});
+$('#mcpBox').addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-mcp-copy]');
+  if (c) { try { await navigator.clipboard.writeText(c.dataset.mcpCopy); toast('Đã copy'); } catch { toast('Trình duyệt không cho copy. Bôi đen rồi copy tay.', true); } return; }
+  const b = e.target.closest('[data-mcp]');
+  if (!b) return;
+  const act = b.dataset.mcp;
+  if (act === 'token' && mcpData.connected && !(await ask({ title: 'Tạo mã kết nối mới?', text: 'Mã cũ hết hiệu lực ngay. Bạn cần chạy lại lệnh kết nối với mã mới.', ok: 'Tạo mã mới' }))) return;
+  if (act === 'revoke' && !(await ask({ title: 'Ngắt kết nối Claude?', text: 'Claude không xem được số liệu nữa. Muốn dùng lại thì tạo mã mới.', ok: 'Ngắt kết nối', danger: true }))) return;
+  busy(b, async () => {
+    try { const { token = '', ...d } = await api('mcp/' + act, {}); mcpToken = token; mcpData = d; renderMcp(); toast(act === 'token' ? '✓ Đã tạo mã kết nối' : 'Đã ngắt kết nối Claude'); } catch (err) { fail(err); }
+  });
+});
+
 let apData = null;
 const AP_CHIPS = ['Tình hình app hôm nay thế nào?', 'Sao lưu dữ liệu ngay', 'Ẩn các mã khuyến mãi đã hết lượt', 'Viết và đăng thông báo chào khách mới'];
 const AP_POLICY = [['off', 'Tắt'], ['ask', 'Hỏi trước'], ['auto', 'Tự làm']];
@@ -1326,7 +1369,7 @@ const AP_STATUS = { done: ['ok', 'Đã làm'], failed: ['bad', 'Lỗi'], rejecte
 $('#apChips').innerHTML = AP_CHIPS.map((t) => `<button type="button">${esc(t)}</button>`).join('');
 function setBotBadge(n) { $$('[data-bot-badge]').forEach((b) => { b.hidden = !n; b.textContent = n > 99 ? '99+' : n; }); }
 function showBotTab(sub) {
-  const t = ['ops', 'tasks', 'ai', 'log'].includes(sub) ? sub : 'ops';
+  const t = ['ops', 'tasks', 'ai', 'claude', 'log'].includes(sub) ? sub : 'ops';
   $$('[data-bpane]').forEach((el) => { el.hidden = el.dataset.bpane !== t; });
   $$('[data-btab]').forEach((a) => { if (a.dataset.btab === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
 }
@@ -1563,7 +1606,7 @@ function renderMission() {
     ${noAi ? '<div class="note-bar">Chưa có AI nào đang bật nên chưa chạy được nhiệm vụ. <a href="#bots/ai">Kết nối AI</a></div>' : ''}
     <div class="ap-grid"><div class="ap-col">
       ${misEdit ? misForm(m) : `<div class="card">
-        <div class="card-title"><div><h2>Kịch bản</h2><p class="sub">${l ? `${l.auto ? 'Chạy theo lịch' : 'Bạn chạy'} ${esc(ago(l.at).toLowerCase())}${l.botName ? ` bằng ${esc(l.botName)} (${esc(l.model)})` : ''}` : 'Chưa chạy lần nào'}</p></div><div class="row-actions"><span class="pill ${k}">${t}</span><button class="btn ghost sm" type="button" data-mis="edit"><i data-i="edit"></i>Sửa kịch bản</button></div></div>
+        <div class="card-title"><div><h2>Kịch bản</h2><p class="sub">${l ? `${l.auto ? 'Chạy theo lịch' : 'Bạn chạy'} ${esc(ago(l.at).toLowerCase())}${l.botName ? ` bằng ${esc(l.botName)}${l.model ? ` (${esc(l.model)})` : ''}` : ''}` : 'Chưa chạy lần nào'}</p></div><div class="row-actions"><span class="pill ${k}">${t}</span><button class="btn ghost sm" type="button" data-mis="edit"><i data-i="edit"></i>Sửa kịch bản</button></div></div>
         ${l ? `<p class="mis-sum${l.ok ? '' : ' err'}">${esc(l.summary)}</p>` : ''}
         <ol class="mis-steps">${m.steps.map((s) => { const r = l?.steps.find((x) => x.title === s)?.result; return `<li class="${r ? 'done' : ''}"><b>${esc(s)}</b>${r ? `<p>${esc(r)}</p>` : ''}</li>`; }).join('')}</ol>
         ${m.output ? `<p class="mis-out"><b>Kết quả cần có:</b> ${esc(m.output)}</p>` : ''}
@@ -1598,7 +1641,7 @@ function renderMission() {
   hydrate(page);
   api('missions/runs?' + qs({ id: m.id })).then(({ items }) => {
     if (misSub !== m.id || !$('#misRuns')) return;
-    $('#misRuns').innerHTML = items.length ? `<div class="table-wrap"><table><thead><tr><th>Lúc</th><th>AI</th><th>Token</th><th>Kết quả</th><th></th></tr></thead><tbody>${items.map((x) => `<tr data-id="${esc(x.id)}"><td><span class="nowrap">${timeVN7(x.at)}</span><div class="t2">${x.auto ? 'Theo lịch' : 'Bấm chạy'}</div></td><td><div>${esc(x.botName)}</div><div class="t2">${esc(x.model)}</div></td><td>${int((x.tokensIn || 0) + (x.tokensOut || 0))}</td><td><span class="pill ${x.ok ? 'ok' : 'bad'}">${x.ok ? 'Xong' : 'Lỗi'}</span></td><td><div class="row-actions"><button class="btn ghost sm" type="button" data-mis="view">Xem</button></div></td></tr><tr hidden class="mis-more"><td colspan="5"><div class="bot-text"></div></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><p>Chưa chạy lần nào.</p></div>';
+    $('#misRuns').innerHTML = items.length ? `<div class="table-wrap"><table><thead><tr><th>Lúc</th><th>AI</th><th>Token</th><th>Kết quả</th><th></th></tr></thead><tbody>${items.map((x) => `<tr data-id="${esc(x.id)}"><td><span class="nowrap">${timeVN7(x.at)}</span><div class="t2">${x.auto ? 'Theo lịch' : x.provider === 'mcp' ? 'Qua Claude' : 'Bấm chạy'}</div></td><td><div>${esc(x.botName)}</div><div class="t2">${esc(x.model)}</div></td><td>${int((x.tokensIn || 0) + (x.tokensOut || 0))}</td><td><span class="pill ${x.ok ? 'ok' : 'bad'}">${x.ok ? 'Xong' : 'Lỗi'}</span></td><td><div class="row-actions"><button class="btn ghost sm" type="button" data-mis="view">Xem</button></div></td></tr><tr hidden class="mis-more"><td colspan="5"><div class="bot-text"></div></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><p>Chưa chạy lần nào.</p></div>';
   }).catch(() => {});
 }
 // Chọn kết nối thì tải danh sách model của kết nối đó (nhớ lại, không tải lần hai)

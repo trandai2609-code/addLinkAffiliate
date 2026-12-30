@@ -726,3 +726,17 @@ tr.voided td.r b { text-decoration: line-through; }
 #misCfg select { width: 100%; }
 .mis-more td { background: var(--surface-2); }
 @media (max-width: 640px) { [data-view="missions"] .cust-head { flex-wrap: wrap; } [data-view="missions"] .cust-head .grow { flex-basis: 100%; order: 3; } [data-view="missions"] .cust-head .head-actions { margin-left: auto; } .mis-perm { grid-template-columns: 1fr; } }
+/* Kết nối Claude (MCP) */
+.mcp-steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+.mcp-steps li { position: relative; padding: 0 0 18px 36px; counter-increment: s; }
+.mcp-steps li::before { content: counter(s); position: absolute; left: 0; top: -1px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--brand-soft); color: var(--brand); }
+.mcp-steps b { display: block; font-size: 13.5px; }
+.mcp-steps p { margin: 3px 0 0; font-size: 12.5px; color: var(--text-2); }
+.mcp-steps li > .btn { margin-top: 9px; }
+.mcp-line { display: flex; gap: 8px; align-items: center; margin-top: 8px; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+.mcp-line code { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
+.mcp-line .btn { flex: none; }
+.mcp-tools { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 7px; font-size: 13px; }
+.mcp-tools li { display: flex; align-items: center; gap: 9px; color: var(--muted); }
+.mcp-tools li.on { color: var(--text); }
+.mcp-tools i[data-i] { width: 15px; height: 15px; } .mcp-tools .on i[data-i] { color: var(--ok); }

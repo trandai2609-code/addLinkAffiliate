@@ -250,6 +250,7 @@
           <a href="#bots" data-btab="ops">Điều hành<em class="nav-badge" data-bot-badge hidden></em></a>
           <a href="#bots/tasks" data-btab="tasks">Giao việc</a>
           <a href="#bots/ai" data-btab="ai">Kết nối AI</a>
+          <a href="#bots/claude" data-btab="claude">Claude MCP</a>
           <a href="#bots/log" data-btab="log">Nhật ký AI</a>
         </nav>
 
@@ -321,6 +322,11 @@
         <div data-bpane="ai" hidden>
           <p class="sub ap-note">Khi chọn "Tự chọn", AI thêm trước được dùng trước; nếu lỗi thì chuyển sang AI kế tiếp.</p>
           <div class="ai-grid" id="botTable"></div>
+        </div>
+
+        <div data-bpane="claude" hidden>
+          <p class="sub ap-note">Hỏi số liệu và giao việc cho app ngay trong Claude trên máy này. Dùng gói Claude của bạn, không cần API key.</p>
+          <div class="ap-grid" id="mcpBox"></div>
         </div>
 
         <div data-bpane="log" hidden>

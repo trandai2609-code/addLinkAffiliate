@@ -8,6 +8,7 @@ const mock = require('./lib/mock');
 const bots = require('./lib/bots');
 const autopilot = require('./lib/autopilot');
 const missions = require('./lib/missions');
+const mcp = require('./lib/mcp'); // Claude trên máy này gọi vào app
 const shopee = require('./lib/shopee');
 const provider = () => (settings.live() ? shopee : mock);
 const auth = require('./lib/auth');
@@ -127,6 +128,12 @@ const server = security.createServer(async (req, res) => {
       // Chặn gửi form từ trang khác: mọi POST phải là JSON
       if (req.method === 'POST' && !String(req.headers['content-type']).startsWith('application/json')) {
         return json(res, 415, { error: 'Yêu cầu không hợp lệ.' });
+      }
+
+      // ===== Claude trên máy này (MCP) =====
+      if (req.method === 'POST' && p === '/api/mcp/call') {
+        mcp.authorize(req);
+        return json(res, 200, await mcp.call(await readJson(req, 60_000)));
       }
 
       // ===== Quản trị =====
@@ -498,6 +505,12 @@ async function adminApi(req, res, p) {
   if (m === 'POST' && p === '/api/admin/bots/ops/approve') return json(res, 200, await autopilot.approve((await readJson(req)).id));
   if (m === 'POST' && p === '/api/admin/bots/ops/reject') return json(res, 200, autopilot.reject((await readJson(req)).id));
   if (m === 'POST' && p === '/api/admin/bots/ops/undo') return json(res, 200, autopilot.undo((await readJson(req)).id));
+
+  // ----- Kết nối Claude (MCP) -----
+  if (m === 'GET' && p === '/api/admin/mcp') return json(res, 200, mcp.view());
+  if (m === 'POST' && p === '/api/admin/mcp') return json(res, 200, mcp.setLevel((await readJson(req)).level));
+  if (m === 'POST' && p === '/api/admin/mcp/token') { console.log('[Quản trị] Tạo mã kết nối Claude'); return json(res, 200, mcp.createToken()); }
+  if (m === 'POST' && p === '/api/admin/mcp/revoke') { console.log('[Quản trị] Thu hồi mã kết nối Claude'); return json(res, 200, mcp.revoke()); }
 
   // ----- Nhiệm vụ -----
   if (m === 'GET' && p === '/api/admin/missions') return json(res, 200, missions.overview());

@@ -215,7 +215,7 @@ Mỗi nhiệm vụ là một kịch bản AI làm theo từng bước, có dữ 
 
 ## 7. BOT
 
-Kết nối nhiều AI (Claude, Grok, ChatGPT, Gemini), giao việc cho chúng, hoặc để BOT tự điều hành app theo quyền bạn đặt. Trang có 4 mục: **Điều hành**, **Giao việc**, **Kết nối AI**, **Nhật ký AI**.
+Kết nối nhiều AI (Claude, Grok, ChatGPT, Gemini), giao việc cho chúng, hoặc để BOT tự điều hành app theo quyền bạn đặt. Trang có 5 mục: **Điều hành**, **Giao việc**, **Kết nối AI**, **Claude MCP**, **Nhật ký AI**.
 
 ### Tự điều hành
 Bật công tắc **Tự điều hành** (cần ít nhất một AI đang bật). BOT kiểm tra app theo chu kỳ bạn chọn (1–24 giờ), nhận xét tình hình và đề xuất việc nên làm. **Kiểm tra ngay** để chạy tức thì.
@@ -250,6 +250,19 @@ Thêm được tối đa 20 kết nối, kể cả nhiều key của cùng một
 - **Yêu cầu tự do**: việc bất kỳ.
 
 **AI thực hiện = Tự chọn**: dùng AI đang bật được thêm trước; nếu lỗi (hết tiền, quá tải…) thì tự chuyển sang AI kế tiếp.
+
+### Claude MCP
+Hỏi số liệu và giao việc cho app ngay trong app Claude trên máy này. Dùng gói Claude của bạn, không cần API key.
+
+1. Mở **BOT → Claude MCP**, bấm **Tạo mã kết nối** rồi copy mã.
+2. Chạy lệnh hiện ở bước 2 trong PowerShell, dán mã khi được hỏi. Lệnh kiểm tra mã rồi ghi vào cấu hình của Claude, giữ nguyên các mục khác và lưu bản cũ thành `.bak-linkdeal`.
+3. Thoát hẳn Claude (cả ở khay hệ thống) rồi mở lại. Hỏi thử: "Tình hình LinkDeal hôm nay thế nào?", "Chạy nhiệm vụ Báo cáo kinh doanh".
+
+- Claude xem được số liệu tổng, mã khuyến mãi, kịch bản nhiệm vụ. Với quyền **Xem và đề xuất**, Claude lưu được kết quả nhiệm vụ và đề xuất việc; việc đó vẫn theo quyền và hạn mức ở mục Điều hành.
+- Claude không chuyển tiền, không xem thông tin riêng của khách, không tự duyệt đề xuất, không xóa dữ liệu.
+- Chỉ dùng được trên máy đang chạy app, khi app đang bật. Chưa dùng được với Claude trên web hay điện thoại.
+- Mã nằm trong file cấu hình Claude trên máy bạn. Lộ mã hoặc đổi máy thì bấm **Ngắt kết nối**. Gỡ khỏi Claude: `node scripts/connect-claude.js --remove`.
+- Dùng Claude Code bản dòng lệnh: `claude mcp add --env LINKDEAL_TOKEN=<mã> --transport stdio --scope user linkdeal -- node <thư mục app>/scripts/mcp.js`.
 
 ### Lưu ý
 - Ở mục Giao việc, AI chỉ soạn nội dung, bạn bấm mới đăng/lưu. Chỉ mục Điều hành mới có việc BOT tự làm.

@@ -45,6 +45,8 @@ Trình duyệt (khách)        Trình duyệt (quản trị)
 | `lib/ai.js` | Gọi API Claude, Grok, ChatGPT, Gemini theo cùng một giao diện |
 | `lib/autopilot.js` | BOT tự điều hành: danh sách việc được phép, quyền, duyệt, hoàn tác, kiểm tra định kỳ |
 | `lib/missions.js` | Nhiệm vụ: 8 kịch bản có sẵn, dữ liệu cho AI, lịch chạy, chọn model |
+| `lib/mcp.js`, `lib/mcp-tools.js` | Claude gọi vào app (MCP): mã kết nối, quyền, các công cụ xem số liệu và đề xuất việc |
+| `scripts/mcp.js`, `scripts/connect-claude.js` | Cầu nối MCP do Claude chạy (stdio); lệnh thêm LinkDeal vào cấu hình Claude |
 | `public/` | Trang mua sắm (`index.html`, `app.js`, `style.css`, PWA manifest) |
 | `admin/` | Trang quản trị (`index.html`, `admin.js`, `admin.css`) |
 | `scripts/reset-password.js` | Đặt lại mật khẩu khách từ dòng lệnh (khi server đã dừng) |

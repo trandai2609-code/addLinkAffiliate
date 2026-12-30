@@ -105,6 +105,16 @@ Chưa đăng nhập / hết phiên → `401` với `code: "admin_auth"`.
 | POST | `/api/admin/bots/ops/command` | `{ text }` → `{ ok, reply, actions, skipped }` |
 | POST | `/api/admin/bots/ops/approve`, `/reject`, `/undo` | `{ id }` → `{ item }`; đã xử lý rồi thì 409 |
 
+### Claude MCP
+
+| Method | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/api/admin/mcp` | `{ connected, hint, createdAt, lastAt, level, command, tools }` |
+| POST | `/api/admin/mcp` | `{ level }`: `read` hoặc `propose` |
+| POST | `/api/admin/mcp/token` | Tạo mã kết nối, trả `token` một lần duy nhất; mã cũ hết hiệu lực |
+| POST | `/api/admin/mcp/revoke` | Thu hồi mã |
+| POST | `/api/mcp/call` | Cho `scripts/mcp.js`: `Authorization: Bearer <mã>`, `{ name, arguments }` → `{ data }`. Chỉ nhận từ chính máy chạy app. Danh sách công cụ: `lib/mcp-tools.js` |
+
 ### Nhiệm vụ
 
 | Method | Đường dẫn | Mô tả |
